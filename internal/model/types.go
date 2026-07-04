@@ -109,6 +109,13 @@ type KeyGenerationRequest struct {
 	RememberSecret bool
 }
 
+// KeyExportRequest selects which key material and encoding to export.
+type KeyExportRequest struct {
+	Fingerprint      string
+	IncludeSecretKey bool
+	Armor            bool
+}
+
 // EncryptRequest defines public-key or password-based encryption.
 type EncryptRequest struct {
 	Plaintext             []byte

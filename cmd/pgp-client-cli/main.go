@@ -101,8 +101,8 @@ Usage:
   pgp-client-cli list [--json]
   pgp-client-cli generate --name NAME --email EMAIL [--algorithm rsa|ecdsa|eddsa] [--bits 3072] [--expires 730]
   pgp-client-cli import FILE [FILE...]
-  pgp-client-cli export-public  --key FINGERPRINT --out FILE
-  pgp-client-cli export-private --key FINGERPRINT --out FILE
+  pgp-client-cli export-public  --key FINGERPRINT --out FILE [--armor=false]
+  pgp-client-cli export-private --key FINGERPRINT --out FILE [--armor=false]
   pgp-client-cli set-expiration --key FINGERPRINT --date YYYY-MM-DD|never
   pgp-client-cli revocation-generate --key FINGERPRINT --out FILE [--reason no|superseded|compromised|retired] [--text TEXT]
   pgp-client-cli revocation-apply --key FINGERPRINT CERTIFICATE.asc
@@ -220,19 +220,18 @@ func exportKey(service *pgpcore.Service, args []string, private bool) error {
 	fs := flag.NewFlagSet("export", flag.ContinueOnError)
 	fingerprint := fs.String("key", "", "fingerprint")
 	out := fs.String("out", "", "output file")
+	armor := fs.Bool("armor", true, "ASCII armor output")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if *fingerprint == "" || *out == "" {
 		return errors.New("--key and --out are required")
 	}
-	var data []byte
-	var err error
-	if private {
-		data, err = service.ExportPrivate(*fingerprint)
-	} else {
-		data, err = service.ExportPublic(*fingerprint)
-	}
+	data, err := service.ExportKey(model.KeyExportRequest{
+		Fingerprint:      *fingerprint,
+		IncludeSecretKey: private,
+		Armor:            *armor,
+	})
 	if err != nil {
 		return err
 	}

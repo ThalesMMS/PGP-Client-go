@@ -25,7 +25,7 @@ Status values:
 | Expiration enforcement | Expired keys are excluded/rejected for encryption and signing | Parity | Go recipient and signer selectors filter expired keys; service extraction recomputes expiration from loaded key material. |
 | Revocation workflow | Generate, import and apply revocation certificates; manage revocation from key details | Parity | Go can revoke a local secret key in place, generate armored revocation certificates from key details or CLI, and apply a saved certificate to the matching local key. |
 | Import keys | Public and private key import | Parity | Go accepts binary or ASCII-armored OpenPGP key bundles. |
-| Export keys | Public and private key export for sharing or backup | Partial | Go exports ASCII-armored public or private keys. It does not offer a binary key export option. |
+| Export keys | Public and private key export for sharing or backup | Parity | Go exports public or private keys as ASCII-armored text by default or binary OpenPGP packets from the GUI format chooser and CLI `--armor=false`. |
 | Delete keys | Delete local keyring entries | Parity | Go deletes local key material, cache entries and stored passphrases. |
 | Keyring browsing | Searchable key list with key metadata and details | Parity | Go supports search, public/secret/invalid filters, sorting, key details, identities, algorithm, dates and status. |
 | Fingerprint review | Fingerprint display and verification support | Parity | Go supports formatted fingerprint display, copy, manual comparison and a local verified flag. |

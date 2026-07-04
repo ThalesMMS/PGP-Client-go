@@ -462,18 +462,34 @@ func (d *Desktop) exportKeyDialog(info model.KeyInfo, private bool) {
 		dialog.ShowError(model.ErrNoPrivateKey, d.window)
 		return
 	}
-	if private {
-		dialog.ShowConfirm("Export secret key", "The file will contain private cryptographic material. Store it in a secure location.", func(ok bool) {
-			if ok {
-				d.saveExport(info, true)
-			}
-		}, d.window)
-		return
-	}
-	d.saveExport(info, false)
+	d.showExportOptions(info, private)
 }
 
-func (d *Desktop) saveExport(info model.KeyInfo, private bool) {
+func (d *Desktop) showExportOptions(info model.KeyInfo, private bool) {
+	const armoredFormat = "ASCII armor (.asc)"
+	const binaryFormat = "Binary OpenPGP (.gpg)"
+
+	format := widget.NewRadioGroup([]string{armoredFormat, binaryFormat}, nil)
+	format.Horizontal = true
+	format.SetSelected(armoredFormat)
+
+	items := []fyne.CanvasObject{format}
+	if private {
+		items = append([]fyne.CanvasObject{muted("The file will contain private cryptographic material. Store it in a secure location.")}, items...)
+	}
+	title := "Export public key"
+	if private {
+		title = "Export secret key"
+	}
+	dialog.ShowCustomConfirm(title, "Export", "Cancel", container.NewVBox(items...), func(ok bool) {
+		if !ok {
+			return
+		}
+		d.saveExport(info, private, format.Selected == armoredFormat)
+	}, d.window)
+}
+
+func (d *Desktop) saveExport(info model.KeyInfo, private bool, armored bool) {
 	dialogue := dialog.NewFileSave(func(writer fyne.URIWriteCloser, err error) {
 		if err != nil {
 			dialog.ShowError(err, d.window)
@@ -482,12 +498,11 @@ func (d *Desktop) saveExport(info model.KeyInfo, private bool) {
 		if writer == nil {
 			return
 		}
-		var data []byte
-		if private {
-			data, err = d.service.ExportPrivate(info.Fingerprint)
-		} else {
-			data, err = d.service.ExportPublic(info.Fingerprint)
-		}
+		data, err := d.service.ExportKey(model.KeyExportRequest{
+			Fingerprint:      info.Fingerprint,
+			IncludeSecretKey: private,
+			Armor:            armored,
+		})
 		if err == nil {
 			mode := os.FileMode(0o644)
 			if private {
@@ -506,6 +521,12 @@ func (d *Desktop) saveExport(info model.KeyInfo, private bool) {
 	suffix := "-public.asc"
 	if private {
 		suffix = "-secret.asc"
+	}
+	if !armored {
+		suffix = "-public.gpg"
+		if private {
+			suffix = "-secret.gpg"
+		}
 	}
 	dialogue.SetFileName(info.ShortKeyID + suffix)
 	dialogue.Show()

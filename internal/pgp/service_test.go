@@ -366,6 +366,80 @@ func TestRevocationCertificateRoundTrip(t *testing.T) {
 	}
 }
 
+func TestExportKeySupportsArmoredAndBinaryPublicFormats(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	armored, err := service.ExportKey(model.KeyExportRequest{
+		Fingerprint: alice.Fingerprint,
+		Armor:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(armored, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatalf("expected armored public key, got %q", armored[:min(40, len(armored))])
+	}
+
+	binary, err := service.ExportKey(model.KeyExportRequest{
+		Fingerprint: alice.Fingerprint,
+		Armor:       false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(binary, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatal("binary public export was ASCII-armored")
+	}
+
+	target := newTestService(t)
+	infos, err := target.Import(binary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 || infos[0].Fingerprint != alice.Fingerprint || infos[0].IsPrivate {
+		t.Fatalf("binary public import mismatch: %+v", infos)
+	}
+}
+
+func TestExportKeySupportsArmoredAndBinarySecretFormats(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	armored, err := service.ExportKey(model.KeyExportRequest{
+		Fingerprint:      alice.Fingerprint,
+		IncludeSecretKey: true,
+		Armor:            true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(armored, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("expected armored secret key, got %q", armored[:min(40, len(armored))])
+	}
+
+	binary, err := service.ExportKey(model.KeyExportRequest{
+		Fingerprint:      alice.Fingerprint,
+		IncludeSecretKey: true,
+		Armor:            false,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(binary, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatal("binary secret export was ASCII-armored")
+	}
+
+	target := newTestService(t)
+	infos, err := target.Import(binary)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 || infos[0].Fingerprint != alice.Fingerprint || !infos[0].IsPrivate {
+		t.Fatalf("binary secret import mismatch: %+v", infos)
+	}
+}
+
 func TestEncryptedBackupRoundTripAndAuthentication(t *testing.T) {
 	service := newTestService(t)
 	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")

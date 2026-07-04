@@ -314,30 +314,47 @@ func (s *Service) DeleteKey(fingerprint string) error {
 }
 
 func (s *Service) ExportPublic(fingerprint string) ([]byte, error) {
-	key, err := s.store.LoadKey(fingerprint)
-	if err != nil {
-		return nil, err
-	}
-	armored, err := key.GetArmoredPublicKey()
-	if err != nil {
-		return nil, fmt.Errorf("export public key: %w", err)
-	}
-	return []byte(armored), nil
+	return s.ExportKey(model.KeyExportRequest{Fingerprint: fingerprint, Armor: true})
 }
 
 func (s *Service) ExportPrivate(fingerprint string) ([]byte, error) {
-	key, err := s.store.LoadKey(fingerprint)
+	return s.ExportKey(model.KeyExportRequest{Fingerprint: fingerprint, IncludeSecretKey: true, Armor: true})
+}
+
+func (s *Service) ExportKey(req model.KeyExportRequest) ([]byte, error) {
+	key, err := s.store.LoadKey(req.Fingerprint)
 	if err != nil {
 		return nil, err
 	}
-	if !key.IsPrivate() {
-		return nil, model.ErrNoPrivateKey
+	if req.IncludeSecretKey {
+		if !key.IsPrivate() {
+			return nil, model.ErrNoPrivateKey
+		}
+		if req.Armor {
+			armored, err := key.Armor()
+			if err != nil {
+				return nil, fmt.Errorf("export private key: %w", err)
+			}
+			return []byte(armored), nil
+		}
+		data, err := key.Serialize()
+		if err != nil {
+			return nil, fmt.Errorf("export private key: %w", err)
+		}
+		return data, nil
 	}
-	armored, err := key.Armor()
+	if req.Armor {
+		armored, err := key.GetArmoredPublicKey()
+		if err != nil {
+			return nil, fmt.Errorf("export public key: %w", err)
+		}
+		return []byte(armored), nil
+	}
+	data, err := key.GetPublicKey()
 	if err != nil {
-		return nil, fmt.Errorf("export private key: %w", err)
+		return nil, fmt.Errorf("export public key: %w", err)
 	}
-	return []byte(armored), nil
+	return data, nil
 }
 
 func (s *Service) SetTrust(fingerprint string, trust model.TrustLevel) error {
