@@ -6,7 +6,7 @@ Cross-platform desktop OpenPGP client written in Go and Fyne. The project is an 
 
 - Local keyring with search, filters, sorting, details, local trust and fingerprint comparison.
 - RSA 2048, 3072 or 4096-bit key generation with optional expiration and passphrase.
-- Public or private key import, export, deletion and revocation.
+- Public or private key import, export, deletion, expiration editing and revocation.
 - Encryption for multiple recipients or by password, with ASCII armor, compression and optional embedded signature.
 - Text and file decryption, including embedded signature detection and verification.
 - Detached, inline and cleartext signatures; text and file verification.
@@ -83,6 +83,7 @@ pgp-client-cli generate --name NAME --email EMAIL [--bits 3072] [--expires 730]
 pgp-client-cli import FILE [FILE...]
 pgp-client-cli export-public  --key FINGERPRINT --out FILE
 pgp-client-cli export-private --key FINGERPRINT --out FILE
+pgp-client-cli set-expiration --key FINGERPRINT --date YYYY-MM-DD|never
 pgp-client-cli encrypt --recipient FINGERPRINT [--recipient ...] [--sign FINGERPRINT] INPUT OUTPUT
 pgp-client-cli decrypt INPUT OUTPUT
 pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT

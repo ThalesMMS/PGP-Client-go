@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	"github.com/ThalesMMS/PGP-Client-go/internal/storage"
@@ -174,6 +175,48 @@ func TestPassphrasePromptAndInvalidPassphrase(t *testing.T) {
 	})
 	if !errors.Is(err, model.ErrInvalidPassphrase) {
 		t.Fatalf("expected invalid passphrase, got %v", err)
+	}
+}
+
+func TestSetKeyExpirationUpdatesLockedSecretKey(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+	service.LockNow()
+
+	newExpiration := time.Now().UTC().Add(90 * 24 * time.Hour).Truncate(time.Second)
+	updated, err := service.SetKeyExpiration(alice.Fingerprint, []byte("alice-long-passphrase"), &newExpiration)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.ExpiresAt == nil {
+		t.Fatal("updated key has no expiration")
+	}
+	if updated.ExpiresAt.Sub(newExpiration) > 2*time.Second || newExpiration.Sub(*updated.ExpiresAt) > 2*time.Second {
+		t.Fatalf("expiration = %s, want near %s", updated.ExpiresAt, newExpiration)
+	}
+
+	service.LockNow()
+	if _, err := service.Sign(model.SignRequest{
+		Data:              []byte("expiration edit keeps key usable"),
+		SignerFingerprint: alice.Fingerprint,
+		Passphrase:        []byte("alice-long-passphrase"),
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	}); err != nil {
+		t.Fatalf("updated locked key could not sign: %v", err)
+	}
+}
+
+func TestSetKeyExpirationCanClearExpiration(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	updated, err := service.SetKeyExpiration(alice.Fingerprint, []byte("alice-long-passphrase"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.ExpiresAt != nil {
+		t.Fatalf("expiration = %s, want never", updated.ExpiresAt)
 	}
 }
 

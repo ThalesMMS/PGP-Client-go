@@ -288,12 +288,18 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 			d.setStatus("Key refreshed from server")
 		})
 	})
+	expirationButton := widget.NewButtonWithIcon("Edit expiration...", theme.DocumentCreateIcon(), func() {
+		d.showEditExpiration(info)
+	})
+	if !info.IsPrivate || info.Revoked {
+		expirationButton.Disable()
+	}
 	revokeButton := widget.NewButtonWithIcon("Revoke key...", theme.WarningIcon(), func() { d.showRevokeKey(info) })
 	revokeButton.Importance = widget.DangerImportance
 	if !info.IsPrivate || info.Revoked {
 		revokeButton.Disable()
 	}
-	actions := section("Advanced actions", container.NewHBox(serverButton, refreshServerButton, revokeButton))
+	actions := section("Advanced actions", container.NewHBox(serverButton, refreshServerButton, expirationButton, revokeButton))
 
 	content := container.NewVBox(
 		container.NewPadded(title),
@@ -565,6 +571,49 @@ func (d *Desktop) showRevokeKey(info model.KeyInfo) {
 		})
 	}, d.window)
 	prompt.Resize(fyne.NewSize(560, 360))
+	prompt.Show()
+}
+
+func (d *Desktop) showEditExpiration(info model.KeyInfo) {
+	date := widget.NewEntry()
+	date.SetPlaceHolder("YYYY-MM-DD")
+	never := widget.NewCheck("Never expire", func(checked bool) {
+		if checked {
+			date.Disable()
+		} else {
+			date.Enable()
+		}
+	})
+	if info.ExpiresAt != nil {
+		date.SetText(info.ExpiresAt.Local().Format("2006-01-02"))
+	} else {
+		never.SetChecked(true)
+		date.Disable()
+	}
+	content := container.NewVBox(widget.NewForm(widget.NewFormItem("Expiration date", date)), never)
+	prompt := dialog.NewCustomConfirm("Edit expiration", "Save", "Cancel", content, func(ok bool) {
+		if !ok {
+			return
+		}
+		var expiresAt *time.Time
+		if !never.Checked {
+			parsed, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(date.Text), time.Local)
+			if err != nil {
+				dialog.ShowError(errors.New("date must be YYYY-MM-DD"), d.window)
+				return
+			}
+			expiresAt = &parsed
+		}
+		d.runPassphraseAware("Updating expiration...", func(_ string, passphrase []byte) error {
+			_, err := d.service.SetKeyExpiration(info.Fingerprint, passphrase, expiresAt)
+			return err
+		}, func() {
+			_ = d.reloadKeys()
+			d.showPage(pageKeyring)
+			d.setStatus("Expiration updated")
+		})
+	}, d.window)
+	prompt.Resize(fyne.NewSize(460, 240))
 	prompt.Show()
 }
 

@@ -1,6 +1,7 @@
 package pgp
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"net/mail"
@@ -337,6 +338,100 @@ func (s *Service) RevokeKey(fingerprint string, passphrase []byte, reason packet
 		}
 	}
 	return s.store.SaveKey(key)
+}
+
+func (s *Service) SetKeyExpiration(fingerprint string, passphrase []byte, expiresAt *time.Time) (model.KeyInfo, error) {
+	fingerprint = normalizeFingerprint(fingerprint)
+	stored, err := s.store.LoadKey(fingerprint)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	if !stored.IsPrivate() {
+		return model.KeyInfo{}, model.ErrNoPrivateKey
+	}
+	wasLocked, _ := stored.IsLocked()
+	key, err := s.unlockPrivate(fingerprint, passphrase, false)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	entity := key.GetEntity()
+	if entity == nil || entity.PrimaryKey == nil || entity.PrivateKey == nil {
+		return model.KeyInfo{}, errors.New("OpenPGP secret key is incomplete")
+	}
+	lifetime, err := lifetimeForExpiration(entity.PrimaryKey.CreationTime, expiresAt)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	applyKeyLifetime(entity, lifetime)
+
+	var serialized bytes.Buffer
+	if err := entity.SerializePrivate(&serialized, &packet.Config{}); err != nil {
+		return model.KeyInfo{}, fmt.Errorf("re-sign key expiration: %w", err)
+	}
+	updated, err := gcrypto.NewKey(serialized.Bytes())
+	if err != nil {
+		return model.KeyInfo{}, fmt.Errorf("reload updated key: %w", err)
+	}
+	if wasLocked {
+		used, err := s.obtainPassphrase(fingerprint, passphrase)
+		if err != nil {
+			return model.KeyInfo{}, err
+		}
+		updated, err = gcrypto.PGP().LockKey(updated, used)
+		if err != nil {
+			return model.KeyInfo{}, fmt.Errorf("re-protect updated key: %w", err)
+		}
+	}
+	if err := s.store.SaveKey(updated); err != nil {
+		return model.KeyInfo{}, err
+	}
+	return s.KeyInfo(fingerprint)
+}
+
+func lifetimeForExpiration(createdAt time.Time, expiresAt *time.Time) (uint32, error) {
+	if expiresAt == nil {
+		return 0, nil
+	}
+	expires := expiresAt.UTC()
+	if !expires.After(time.Now().UTC()) {
+		return 0, errors.New("expiration must be in the future")
+	}
+	if !expires.After(createdAt) {
+		return 0, errors.New("expiration must be after key creation")
+	}
+	seconds := expires.Sub(createdAt.UTC()).Seconds()
+	if seconds <= 0 || seconds > float64(^uint32(0)) {
+		return 0, errors.New("expiration exceeds the OpenPGP format limit")
+	}
+	return uint32(seconds), nil
+}
+
+func applyKeyLifetime(entity *openpgp.Entity, lifetime uint32) {
+	setLifetime := func(sig *packet.Signature) {
+		if sig != nil {
+			value := lifetime
+			sig.KeyLifetimeSecs = &value
+		}
+	}
+	for _, direct := range entity.DirectSignatures {
+		if direct != nil {
+			setLifetime(direct.Packet)
+		}
+	}
+	for _, identity := range entity.Identities {
+		for _, self := range identity.SelfCertifications {
+			if self != nil {
+				setLifetime(self.Packet)
+			}
+		}
+	}
+	for index := range entity.Subkeys {
+		for _, binding := range entity.Subkeys[index].Bindings {
+			if binding != nil {
+				setLifetime(binding.Packet)
+			}
+		}
+	}
 }
 
 func (s *Service) unlockPrivate(fingerprint string, supplied []byte, remember bool) (*gcrypto.Key, error) {

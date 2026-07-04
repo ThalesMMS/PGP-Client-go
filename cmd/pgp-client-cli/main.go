@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"golang.org/x/term"
 
@@ -50,6 +51,8 @@ func main() {
 		err = exportKey(service, args, false)
 	case "export-private":
 		err = exportKey(service, args, true)
+	case "set-expiration":
+		err = setExpiration(service, args)
 	case "encrypt":
 		err = encryptFile(service, args)
 	case "decrypt":
@@ -94,6 +97,7 @@ Usage:
   pgp-client-cli import FILE [FILE...]
   pgp-client-cli export-public  --key FINGERPRINT --out FILE
   pgp-client-cli export-private --key FINGERPRINT --out FILE
+  pgp-client-cli set-expiration --key FINGERPRINT --date YYYY-MM-DD|never
   pgp-client-cli encrypt --recipient FINGERPRINT [--recipient ...] [--sign FINGERPRINT] INPUT OUTPUT
   pgp-client-cli decrypt INPUT OUTPUT
   pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT
@@ -227,6 +231,51 @@ func exportKey(service *pgpcore.Service, args []string, private bool) error {
 		mode = 0o600
 	}
 	return writeAtomic(*out, data, mode)
+}
+
+func setExpiration(service *pgpcore.Service, args []string) error {
+	fs := flag.NewFlagSet("set-expiration", flag.ContinueOnError)
+	fingerprint := fs.String("key", "", "secret key fingerprint")
+	dateText := fs.String("date", "", "YYYY-MM-DD or never")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *fingerprint == "" || *dateText == "" {
+		return errors.New("usage: set-expiration --key FINGERPRINT --date YYYY-MM-DD|never")
+	}
+	var expiresAt *time.Time
+	if !strings.EqualFold(strings.TrimSpace(*dateText), "never") {
+		parsed, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(*dateText), time.Local)
+		if err != nil {
+			return errors.New("date must be YYYY-MM-DD or never")
+		}
+		expiresAt = &parsed
+	}
+	var info model.KeyInfo
+	var passphrase []byte
+	for {
+		var err error
+		info, err = service.SetKeyExpiration(*fingerprint, passphrase, expiresAt)
+		var required *model.PassphraseRequiredError
+		if errors.As(err, &required) {
+			secret, promptErr := secretFromEnvOrPrompt("PGP_CLIENT_PASSPHRASE", "Passphrase for "+required.Identity+": ")
+			if promptErr != nil {
+				return promptErr
+			}
+			passphrase = secret
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		break
+	}
+	if info.ExpiresAt == nil {
+		fmt.Printf("Expiration updated: %s never\n", info.KeyID)
+		return nil
+	}
+	fmt.Printf("Expiration updated: %s %s\n", info.KeyID, info.ExpiresAt.Local().Format("2006-01-02"))
+	return nil
 }
 
 func encryptFile(service *pgpcore.Service, args []string) error {
