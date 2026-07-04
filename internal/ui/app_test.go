@@ -736,6 +736,7 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 		"Servidor padrão",
 		"Tempo limite (s)",
 		"BACKUP",
+		"O PGP Client solicita permissão de notificação somente quando os lembretes de backup são ativados.",
 		"Lembrete (dias)",
 	} {
 		if !texts[want] {

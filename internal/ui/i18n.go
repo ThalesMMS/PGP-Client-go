@@ -75,6 +75,7 @@ const (
 	textSettingsInsecureHTTP    = "settings.insecure_http"
 	textSettingsBackup          = "settings.backup"
 	textSettingsBackupEnable    = "settings.backup_enable"
+	textSettingsBackupNotify    = "settings.backup_notification_permission_note"
 	textSettingsBackupDays      = "settings.backup_days"
 	textSettingsErrExpiry       = "settings.error.expiry"
 	textSettingsErrCache        = "settings.error.cache"
@@ -390,6 +391,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsInsecureHTTP:    "Allow HKP/HTTP search and refresh",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Enable backup reminders",
+	textSettingsBackupNotify:    "PGP Client asks for notification permission only when backup reminders are enabled.",
 	textSettingsBackupDays:      "Reminder (days)",
 	textSettingsErrExpiry:       "invalid default expiration",
 	textSettingsErrCache:        "cache must be at least 1 minute",
@@ -705,6 +707,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsInsecureHTTP:    "Permitir busca e atualização HKP/HTTP",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Ativar lembretes de backup",
+	textSettingsBackupNotify:    "O PGP Client solicita permissão de notificação somente quando os lembretes de backup são ativados.",
 	textSettingsBackupDays:      "Lembrete (dias)",
 	textSettingsErrExpiry:       "expiração padrão inválida",
 	textSettingsErrCache:        "o cache deve ser de pelo menos 1 minuto",

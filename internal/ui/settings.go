@@ -138,6 +138,7 @@ func (d *Desktop) showSettings() {
 		section(d.tr(textSettingsKeyserver), keyserverSettings...),
 		section(d.tr(textSettingsBackup),
 			backupReminder,
+			muted(d.tr(textSettingsBackupNotify)),
 			widget.NewForm(widget.NewFormItem(d.tr(textSettingsBackupDays), backupDays)),
 		),
 	)
