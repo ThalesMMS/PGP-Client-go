@@ -326,8 +326,8 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
-	inputRow := filePickerRow(d.window, inputPath, false, "")
-	outputRow := filePickerRow(d.window, outputPath, true, "encrypted.gpg")
+	inputRow := filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))
+	outputRow := filePickerRow(d.window, outputPath, true, "encrypted.gpg", d.tr(textFilePickerChoose))
 	button := widget.NewButtonWithIcon(d.tr(textEncryptFileButton), theme.LoginIcon(), func() {
 		inputFile := inputPath.Text
 		outputFile := outputPath.Text
@@ -472,8 +472,8 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem(d.tr(textDecryptFilePGP), filePickerRow(d.window, inputPath, false, "")),
-			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "decrypted.bin")),
+			widget.NewFormItem(d.tr(textDecryptFilePGP), filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))),
+			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "decrypted.bin", d.tr(textFilePickerChoose))),
 			widget.NewFormItem(d.tr(textDecryptFilePassword), password),
 		)),
 		status,
@@ -614,8 +614,8 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem(d.tr(textOperationFile), filePickerRow(d.window, inputPath, false, "")),
-			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "signature.asc")),
+			widget.NewFormItem(d.tr(textOperationFile), filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))),
+			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "signature.asc", d.tr(textFilePickerChoose))),
 			widget.NewFormItem(d.tr(textSignSecretKey), signer),
 			widget.NewFormItem(d.tr(textOperationFormat), mode),
 		), armor),
@@ -745,9 +745,9 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 	content := container.NewVBox(
 		card(widget.NewForm(
 			widget.NewFormItem(d.tr(textOperationFormat), mode),
-			widget.NewFormItem(d.tr(textVerifyFileOriginalData), filePickerRow(d.window, dataPath, false, "")),
-			widget.NewFormItem(d.tr(textVerifyFileSignature), filePickerRow(d.window, signaturePath, false, "")),
-			widget.NewFormItem(d.tr(textVerifyFileOutput), filePickerRow(d.window, outputPath, true, "verified.bin")),
+			widget.NewFormItem(d.tr(textVerifyFileOriginalData), filePickerRow(d.window, dataPath, false, "", d.tr(textFilePickerChoose))),
+			widget.NewFormItem(d.tr(textVerifyFileSignature), filePickerRow(d.window, signaturePath, false, "", d.tr(textFilePickerChoose))),
+			widget.NewFormItem(d.tr(textVerifyFileOutput), filePickerRow(d.window, outputPath, true, "verified.bin", d.tr(textFilePickerChoose))),
 		)),
 		status,
 		button,

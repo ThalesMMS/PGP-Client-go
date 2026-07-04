@@ -300,8 +300,10 @@ func TestEncryptFileViewUsesConfiguredLanguage(t *testing.T) {
 	}
 
 	buttons := buttonLabels(desktop.content)
-	if !buttons["Criptografar arquivo"] {
-		t.Fatalf("localized encrypt file button not found in %v", buttons)
+	for _, want := range []string{"Criptografar arquivo", "Escolher..."} {
+		if !buttons[want] {
+			t.Fatalf("localized encrypt file button %q not found in %v", want, buttons)
+		}
 	}
 }
 

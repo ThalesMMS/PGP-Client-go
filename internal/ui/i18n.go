@@ -38,6 +38,7 @@ const (
 	textStatusSignatureReceived = "status.signature_received"
 	textStatusFileReceived      = "status.file_received"
 	textActionCancel            = "action.cancel"
+	textFilePickerChoose        = "file_picker.choose"
 	textPassphrasePlaceholder   = "passphrase.placeholder"
 	textPassphraseRemember      = "passphrase.remember"
 	textPassphraseUnlockLabel   = "passphrase.unlock_label"
@@ -282,6 +283,7 @@ var englishText = map[string]string{
 	textStatusSignatureReceived: "Signature received: %s",
 	textStatusFileReceived:      "File received: %s",
 	textActionCancel:            "Cancel",
+	textFilePickerChoose:        "Choose...",
 	textPassphrasePlaceholder:   "Passphrase",
 	textPassphraseRemember:      "Store in system vault",
 	textPassphraseUnlockLabel:   "Unlock %s",
@@ -536,6 +538,7 @@ var portugueseText = map[string]string{
 	textStatusSignatureReceived: "Assinatura recebida: %s",
 	textStatusFileReceived:      "Arquivo recebido: %s",
 	textActionCancel:            "Cancelar",
+	textFilePickerChoose:        "Escolher...",
 	textPassphrasePlaceholder:   "Senha",
 	textPassphraseRemember:      "Armazenar no cofre do sistema",
 	textPassphraseUnlockLabel:   "Desbloquear %s",

@@ -1,6 +1,5 @@
 # path	literal	category	note
 internal/ui/helpers.go	"."	technical	NewButtonWithIcon
-internal/ui/helpers.go	"Choose..."	backlog	NewButtonWithIcon
 internal/ui/helpers.go	"output.bin"	technical	NewButtonWithIcon
 internal/ui/keyring.go	"Name"	backlog	NewLabelWithStyle
 internal/ui/keyring.go	"%s %d"	technical	labeledValue

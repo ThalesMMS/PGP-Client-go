@@ -239,8 +239,8 @@ func writeURI(writer fyne.URIWriteCloser, data []byte, mode os.FileMode) error {
 	return nil
 }
 
-func filePickerRow(window fyne.Window, entry *widget.Entry, save bool, suggested string) fyne.CanvasObject {
-	button := widget.NewButtonWithIcon("Choose...", theme.FolderOpenIcon(), func() {
+func filePickerRow(window fyne.Window, entry *widget.Entry, save bool, suggested, buttonLabel string) fyne.CanvasObject {
+	button := widget.NewButtonWithIcon(buttonLabel, theme.FolderOpenIcon(), func() {
 		if save {
 			// A FileSave dialog creates/truncates the selected file before the
 			// cryptographic operation starts. Select the directory instead and let
