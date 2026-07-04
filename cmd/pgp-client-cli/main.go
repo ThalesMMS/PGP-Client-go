@@ -66,6 +66,8 @@ func main() {
 		err = keyserverSearch(service, args)
 	case "keyserver-import":
 		err = keyserverImport(service, args)
+	case "keyserver-refresh":
+		err = keyserverRefresh(service, args)
 	case "keyserver-upload":
 		err = keyserverUpload(service, args)
 	case "lock":
@@ -100,6 +102,7 @@ Usage:
   pgp-client-cli restore [--settings] BACKUP.pgpbackup
   pgp-client-cli keyserver-search QUERY
   pgp-client-cli keyserver-import FINGERPRINT_OR_KEYID
+  pgp-client-cli keyserver-refresh FINGERPRINT
   pgp-client-cli keyserver-upload FINGERPRINT
   pgp-client-cli lock
 
@@ -433,6 +436,18 @@ func keyserverImport(service *pgpcore.Service, args []string) error {
 	for _, info := range infos {
 		fmt.Printf("Imported: %s %s\n", info.KeyID, info.PrimaryIdentity())
 	}
+	return nil
+}
+
+func keyserverRefresh(service *pgpcore.Service, args []string) error {
+	if len(args) != 1 {
+		return errors.New("provide the local fingerprint")
+	}
+	info, err := service.RefreshFromKeyserver(context.Background(), args[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Refreshed: %s %s\n", info.KeyID, info.PrimaryIdentity())
 	return nil
 }
 

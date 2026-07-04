@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -268,6 +270,94 @@ func TestKeyserverMachineReadableParser(t *testing.T) {
 	}
 	if len(got.UserIDs) != 1 || got.UserIDs[0] != "Alice Example <alice@example.test>" {
 		t.Fatalf("UIDs = %v", got.UserIDs)
+	}
+}
+
+func TestImportFromKeyserverMatchingRejectsMismatchedKeyMaterial(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	bob := generateTestKey(t, source, "Bob", "bob@example.test", "bob-long-passphrase")
+	bobPublic, err := source.ExportPublic(bob.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	target := newTestService(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/pks/lookup" || r.URL.Query().Get("op") != "get" {
+			t.Fatalf("unexpected keyserver request: %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		_, _ = w.Write(bobPublic)
+	}))
+	defer server.Close()
+	settings := target.Settings()
+	settings.DefaultKeyserver = server.URL
+	if err := target.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = target.ImportFromKeyserverMatching(context.Background(), alice.KeyID, alice.Fingerprint)
+	if err == nil || !strings.Contains(err.Error(), "fingerprint mismatch") {
+		t.Fatalf("expected fingerprint mismatch, got %v", err)
+	}
+	keys, err := target.ListKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) != 0 {
+		t.Fatalf("mismatched key material was imported: %+v", keys)
+	}
+}
+
+func TestRefreshFromKeyserverUpdatesExistingKeySyncMetadata(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	alicePublic, err := source.ExportPublic(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	target := newTestService(t)
+	if _, err := target.Import(alicePublic); err != nil {
+		t.Fatal(err)
+	}
+	before, err := target.KeyInfo(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.Metadata.LastKeyserverSync != nil {
+		t.Fatalf("unexpected preexisting sync time: %v", before.Metadata.LastKeyserverSync)
+	}
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/pks/lookup" || r.URL.Query().Get("op") != "get" {
+			t.Fatalf("unexpected keyserver request: %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		if got := strings.TrimPrefix(r.URL.Query().Get("search"), "0x"); !strings.EqualFold(got, alice.Fingerprint) {
+			t.Fatalf("refresh searched for %q, want %s", got, alice.Fingerprint)
+		}
+		_, _ = w.Write(alicePublic)
+	}))
+	defer server.Close()
+	settings := target.Settings()
+	settings.DefaultKeyserver = server.URL
+	if err := target.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	refreshed, err := target.RefreshFromKeyserver(context.Background(), alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.Fingerprint != alice.Fingerprint {
+		t.Fatalf("refreshed fingerprint = %s, want %s", refreshed.Fingerprint, alice.Fingerprint)
+	}
+	after, err := target.KeyInfo(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Metadata.LastKeyserverSync == nil {
+		t.Fatal("refresh did not record LastKeyserverSync")
 	}
 }
 

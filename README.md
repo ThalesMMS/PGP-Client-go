@@ -12,7 +12,7 @@ Cross-platform desktop OpenPGP client written in Go and Fyne. The project is an 
 - Detached, inline and cleartext signatures; text and file verification.
 - System credential vault and temporary in-memory passphrase cache.
 - Authenticated encrypted backups with Argon2id and AES-256-GCM.
-- HKP/HKPS server search, import and publishing.
+- HKP/HKPS server search, import, refresh and publishing.
 - Drag and drop, files received from the operating system and CLI automation.
 - English interface with persistent preferences.
 
@@ -91,6 +91,7 @@ pgp-client-cli backup OUTPUT.pgpbackup
 pgp-client-cli restore [--settings] BACKUP.pgpbackup
 pgp-client-cli keyserver-search QUERY
 pgp-client-cli keyserver-import FINGERPRINT_OR_KEYID
+pgp-client-cli keyserver-refresh FINGERPRINT
 pgp-client-cli keyserver-upload FINGERPRINT
 pgp-client-cli lock
 ```

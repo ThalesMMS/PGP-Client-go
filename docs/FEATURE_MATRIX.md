@@ -51,9 +51,9 @@ Status values:
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
 | Backup reminders | Configurable reminder and notification-oriented release flow | Partial | Go tracks last backup and displays a status reminder after launch; it does not schedule native notifications. |
 | Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL. |
-| Keyserver import | Fetch and import selected public keys | Partial | Go imports from a fingerprint or key ID and updates `LastKeyserverSync`. It does not currently bind a selected search result to a required full fingerprint before import. |
+| Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
 | Keyserver upload | Publish a public key | Parity | Go uploads armored public keys to the configured keyserver. |
-| Keyserver refresh | Refresh an existing local key from a keyserver | Gap | MacPGP has refresh flows. Go has import and upload, but no explicit refresh action that merges server updates for an existing key. |
+| Keyserver refresh | Refresh an existing local key from a keyserver | Parity | Go refreshes an existing local key by fingerprint from the configured keyserver, rejects mismatched key material and records `LastKeyserverSync`. |
 | Keyserver transport policy | Secure defaults, typed errors, explicit insecure search opt-in and insecure upload prohibition | Partial | Go requires HTTPS for configured servers, except localhost test cases. This is simpler and stricter, but lacks MacPGP's typed insecure-transport opt-in UX and refresh/upload policy distinctions. |
 | File open handoff | Open files from Finder/extensions into the correct app flow | Alternative | Go handles process arguments and drag-and-drop routing by extension/content. Finder handoff is via "Open With", CLI or Automator Quick Actions. |
 | Finder Sync extension | Finder badges and context menu actions for supported encrypted/plain files | Gap | Fyne does not ship native Finder Sync targets. Go documents `Open With`, CLI and Automator alternatives. |
@@ -78,9 +78,9 @@ Status values:
    RSA-only.
 3. Existing-key lifecycle tools: Go lacks expiration editing and standalone
    revocation certificate generation/import/apply workflows.
-4. Keyserver hardening parity: Go has search/import/upload over HTTPS, but lacks
-   explicit refresh, selected-result fingerprint binding and MacPGP's richer
-   typed transport-policy UX.
+4. Keyserver hardening parity: Go has search/import/refresh/upload over HTTPS
+   and selected-result fingerprint binding, but lacks MacPGP's richer typed
+   transport-policy UX.
 5. Native lifecycle behavior: Go lacks restart restoration for in-progress
    workflows, native notification scheduling and automatic lock-on-sleep or
    session-switch behavior.

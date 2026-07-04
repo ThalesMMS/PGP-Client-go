@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
+	"github.com/ThalesMMS/PGP-Client-go/internal/storage"
 )
 
 const maxKeyserverResponse = 16 << 20
@@ -146,6 +147,14 @@ func (s *Service) SearchKeyserver(ctx context.Context, query string) ([]model.Ke
 }
 
 func (s *Service) ImportFromKeyserver(ctx context.Context, fingerprintOrKeyID string) ([]model.KeyInfo, error) {
+	return s.importFromKeyserver(ctx, fingerprintOrKeyID, "")
+}
+
+func (s *Service) ImportFromKeyserverMatching(ctx context.Context, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
+	return s.importFromKeyserver(ctx, fingerprintOrKeyID, expectedFingerprint)
+}
+
+func (s *Service) importFromKeyserver(ctx context.Context, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
 	client, err := NewKeyserverClient(s.Settings().DefaultKeyserver)
 	if err != nil {
 		return nil, err
@@ -154,7 +163,7 @@ func (s *Service) ImportFromKeyserver(ctx context.Context, fingerprintOrKeyID st
 	if err != nil {
 		return nil, err
 	}
-	infos, err := s.Import(data)
+	infos, err := s.importKeyserverData(data, expectedFingerprint)
 	if err != nil {
 		return nil, err
 	}
@@ -165,6 +174,60 @@ func (s *Service) ImportFromKeyserver(ctx context.Context, fingerprintOrKeyID st
 		})
 	}
 	return infos, nil
+}
+
+func (s *Service) RefreshFromKeyserver(ctx context.Context, fingerprint string) (model.KeyInfo, error) {
+	info, err := s.KeyInfo(fingerprint)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	infos, err := s.ImportFromKeyserverMatching(ctx, info.Fingerprint, info.Fingerprint)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	for _, refreshed := range infos {
+		if keyserverFingerprintMatches(refreshed.Fingerprint, info.Fingerprint) {
+			return refreshed, nil
+		}
+	}
+	return model.KeyInfo{}, fmt.Errorf("keyserver fingerprint mismatch: expected %s", info.Fingerprint)
+}
+
+func (s *Service) importKeyserverData(data []byte, expectedFingerprint string) ([]model.KeyInfo, error) {
+	keys, err := storage.ParseKeyBundle(data)
+	if err != nil {
+		return nil, err
+	}
+	if expected := normalizeFingerprint(expectedFingerprint); expected != "" {
+		filtered := keys[:0]
+		for _, key := range keys {
+			if keyserverFingerprintMatches(key.GetFingerprint(), expected) {
+				filtered = append(filtered, key)
+			}
+		}
+		if len(filtered) == 0 {
+			return nil, fmt.Errorf("keyserver fingerprint mismatch: expected %s", expected)
+		}
+		keys = filtered
+	}
+	infos := make([]model.KeyInfo, 0, len(keys))
+	for _, key := range keys {
+		if err := s.store.SaveKey(key); err != nil {
+			return nil, err
+		}
+		info, err := s.KeyInfo(key.GetFingerprint())
+		if err != nil {
+			return nil, err
+		}
+		infos = append(infos, info)
+	}
+	return infos, nil
+}
+
+func keyserverFingerprintMatches(actual, expected string) bool {
+	actual = normalizeFingerprint(actual)
+	expected = normalizeFingerprint(expected)
+	return expected != "" && (actual == expected || strings.HasSuffix(actual, expected))
 }
 
 func (s *Service) UploadToKeyserver(ctx context.Context, fingerprint string) error {

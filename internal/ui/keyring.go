@@ -278,12 +278,22 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 			return d.service.UploadToKeyserver(context.Background(), info.Fingerprint)
 		}, func() { d.setStatus("Public key sent to server") })
 	})
+	refreshServerButton := widget.NewButtonWithIcon("Refresh from server", theme.ViewRefreshIcon(), func() {
+		d.runAsync("Refreshing key...", func() error {
+			_, err := d.service.RefreshFromKeyserver(context.Background(), info.Fingerprint)
+			return err
+		}, func() {
+			_ = d.reloadKeys()
+			d.showPage(pageKeyring)
+			d.setStatus("Key refreshed from server")
+		})
+	})
 	revokeButton := widget.NewButtonWithIcon("Revoke key...", theme.WarningIcon(), func() { d.showRevokeKey(info) })
 	revokeButton.Importance = widget.DangerImportance
 	if !info.IsPrivate || info.Revoked {
 		revokeButton.Disable()
 	}
-	actions := section("Advanced actions", container.NewHBox(serverButton, revokeButton))
+	actions := section("Advanced actions", container.NewHBox(serverButton, refreshServerButton, revokeButton))
 
 	content := container.NewVBox(
 		container.NewPadded(title),
@@ -696,8 +706,14 @@ func (d *Desktop) showKeyserverSearch() {
 		if identifier == "" {
 			identifier = results[selected].KeyID
 		}
+		expectedFingerprint := results[selected].Fingerprint
 		d.runAsync("Downloading key...", func() error {
-			_, err := d.service.ImportFromKeyserver(context.Background(), identifier)
+			var err error
+			if expectedFingerprint != "" {
+				_, err = d.service.ImportFromKeyserverMatching(context.Background(), identifier, expectedFingerprint)
+			} else {
+				_, err = d.service.ImportFromKeyserver(context.Background(), identifier)
+			}
 			return err
 		}, func() {
 			_ = d.reloadKeys()
