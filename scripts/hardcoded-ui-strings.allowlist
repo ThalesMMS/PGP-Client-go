@@ -10,7 +10,6 @@ internal/ui/keyring.go	"Confirm"	backlog	NewFormItem
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
-internal/ui/keyring.go	"The file will contain private cryptographic material. Store it in a secure location."	backlog	muted
 internal/ui/keyring.go	"Key exported"	backlog	setStatus
 internal/ui/keyring.go	"Key deleted"	backlog	setStatus
 internal/ui/keyring.go	" from the local keyring? This action cannot be undone."	backlog	ShowConfirm

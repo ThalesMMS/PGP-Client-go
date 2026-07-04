@@ -859,6 +859,68 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestExportKeyDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showExportOptions(key, true)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("export dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Exportar chave secreta",
+		"O arquivo conterá material criptográfico privado. Armazene-o em um local seguro.",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized export dialog text %q not found in %v", want, texts)
+		}
+	}
+
+	options := radioOptions(popup.Content)
+	for _, want := range []string{"ASCII armor (.asc)", "OpenPGP binário (.gpg)"} {
+		if !options[want] {
+			t.Fatalf("localized export format option %q not found in %v", want, options)
+		}
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Exportar", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized export button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
@@ -1607,6 +1669,42 @@ func selectOptions(object fyne.CanvasObject) map[string]bool {
 	options := make(map[string]bool)
 	collectSelectOptions(object, options)
 	return options
+}
+
+func radioOptions(object fyne.CanvasObject) map[string]bool {
+	options := make(map[string]bool)
+	collectRadioOptions(object, options)
+	return options
+}
+
+func collectRadioOptions(object fyne.CanvasObject, options map[string]bool) {
+	if radio, ok := object.(*widget.RadioGroup); ok {
+		for _, option := range radio.Options {
+			options[option] = true
+		}
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			collectRadioOptions(item.Widget, options)
+		}
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			collectRadioOptions(item.Content, options)
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		collectRadioOptions(scroll.Content, options)
+	}
+	if split, ok := object.(*container.Split); ok {
+		collectRadioOptions(split.Leading, options)
+		collectRadioOptions(split.Trailing, options)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			collectRadioOptions(child, options)
+		}
+	}
 }
 
 func collectSelectOptions(object fyne.CanvasObject, options map[string]bool) {

@@ -143,6 +143,12 @@ const (
 	textKeydetailsRevoke        = "keydetails.revoke_key"
 	textKeydetailsActions       = "keydetails.advanced_actions"
 	textKeydetailsIdentities    = "keydetails.identities"
+	textKeyExportPublicTitle    = "keyexport.public_title"
+	textKeyExportSecretTitle    = "keyexport.secret_title"
+	textKeyExportAction         = "keyexport.action"
+	textKeyExportPrivateWarning = "keyexport.private_warning"
+	textKeyExportFormatArmor    = "keyexport.format_armor"
+	textKeyExportFormatBinary   = "keyexport.format_binary"
 	textFingerprintTitle        = "fingerprint.title"
 	textFingerprintPlaceholder  = "fingerprint.placeholder"
 	textFingerprintHelp         = "fingerprint.help"
@@ -406,6 +412,12 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeydetailsRevoke:        "Revoke key...",
 	textKeydetailsActions:       "Advanced actions",
 	textKeydetailsIdentities:    "Identities",
+	textKeyExportPublicTitle:    "Export public key",
+	textKeyExportSecretTitle:    "Export secret key",
+	textKeyExportAction:         "Export",
+	textKeyExportPrivateWarning: "The file will contain private cryptographic material. Store it in a secure location.",
+	textKeyExportFormatArmor:    "ASCII armor (.asc)",
+	textKeyExportFormatBinary:   "Binary OpenPGP (.gpg)",
 	textFingerprintTitle:        "Compare fingerprint",
 	textFingerprintPlaceholder:  "Paste the fingerprint received through a trusted channel",
 	textFingerprintHelp:         "Comparison ignores spaces and case.",
@@ -669,6 +681,12 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeydetailsRevoke:        "Revogar chave...",
 	textKeydetailsActions:       "Ações avançadas",
 	textKeydetailsIdentities:    "Identidades",
+	textKeyExportPublicTitle:    "Exportar chave pública",
+	textKeyExportSecretTitle:    "Exportar chave secreta",
+	textKeyExportAction:         "Exportar",
+	textKeyExportPrivateWarning: "O arquivo conterá material criptográfico privado. Armazene-o em um local seguro.",
+	textKeyExportFormatArmor:    "ASCII armor (.asc)",
+	textKeyExportFormatBinary:   "OpenPGP binário (.gpg)",
 	textFingerprintTitle:        "Comparar impressão digital",
 	textFingerprintPlaceholder:  "Cole a impressão digital recebida por um canal confiável",
 	textFingerprintHelp:         "A comparação ignora espaços e maiúsculas/minúsculas.",

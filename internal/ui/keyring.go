@@ -461,8 +461,8 @@ func (d *Desktop) exportKeyDialog(info model.KeyInfo, private bool) {
 }
 
 func (d *Desktop) showExportOptions(info model.KeyInfo, private bool) {
-	const armoredFormat = "ASCII armor (.asc)"
-	const binaryFormat = "Binary OpenPGP (.gpg)"
+	armoredFormat := d.tr(textKeyExportFormatArmor)
+	binaryFormat := d.tr(textKeyExportFormatBinary)
 
 	format := widget.NewRadioGroup([]string{armoredFormat, binaryFormat}, nil)
 	format.Horizontal = true
@@ -470,13 +470,13 @@ func (d *Desktop) showExportOptions(info model.KeyInfo, private bool) {
 
 	items := []fyne.CanvasObject{format}
 	if private {
-		items = append([]fyne.CanvasObject{muted("The file will contain private cryptographic material. Store it in a secure location.")}, items...)
+		items = append([]fyne.CanvasObject{muted(d.tr(textKeyExportPrivateWarning))}, items...)
 	}
-	title := "Export public key"
+	title := d.tr(textKeyExportPublicTitle)
 	if private {
-		title = "Export secret key"
+		title = d.tr(textKeyExportSecretTitle)
 	}
-	dialog.ShowCustomConfirm(title, "Export", "Cancel", container.NewVBox(items...), func(ok bool) {
+	dialog.ShowCustomConfirm(title, d.tr(textKeyExportAction), d.tr(textActionCancel), container.NewVBox(items...), func(ok bool) {
 		if !ok {
 			return
 		}
