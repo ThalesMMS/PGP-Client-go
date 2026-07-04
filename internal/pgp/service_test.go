@@ -226,6 +226,65 @@ func TestGenerateEdDSAKeySupportsEncryptAndSign(t *testing.T) {
 	}
 }
 
+func TestGenerateECDSAKeysSupportNISTCurves(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		bits int
+	}{
+		{name: "P-256", bits: 256},
+		{name: "P-384", bits: 384},
+		{name: "P-521", bits: 521},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			service := newTestService(t)
+			info, err := service.GenerateKey(model.KeyGenerationRequest{
+				Algorithm:  "ECDSA",
+				Name:       "Ecdsa " + tt.name,
+				Email:      strings.ToLower(strings.ReplaceAll(tt.name, "-", "")) + "@example.test",
+				Bits:       tt.bits,
+				ExpiryDays: 30,
+				Passphrase: []byte("ecdsa-long-passphrase"),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Algorithm != "ECDSA" || info.Bits != tt.bits {
+				t.Fatalf("algorithm = %s-%d, want ECDSA-%d", info.Algorithm, info.Bits, tt.bits)
+			}
+			if !info.CanEncrypt || !info.CanVerify {
+				t.Fatalf("generated ECDSA key lacks expected capabilities: %+v", info)
+			}
+
+			service.LockNow()
+			ciphertext, err := service.Encrypt(model.EncryptRequest{
+				Plaintext:             []byte("ecdsa " + tt.name + " round trip"),
+				RecipientFingerprints: []string{info.Fingerprint},
+				SignerFingerprint:     info.Fingerprint,
+				SignerPassphrase:      []byte("ecdsa-long-passphrase"),
+				Armor:                 true,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			service.LockNow()
+			result, err := service.Decrypt(model.DecryptRequest{
+				Ciphertext: ciphertext,
+				Passphrases: map[string][]byte{
+					info.Fingerprint: []byte("ecdsa-long-passphrase"),
+				},
+				UTF8: true,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(result.Plaintext) != "ecdsa "+tt.name+" round trip" || !result.SignatureValid {
+				t.Fatalf("unexpected decrypt result: %+v", result)
+			}
+		})
+	}
+}
+
 func TestSetKeyExpirationUpdatesLockedSecretKey(t *testing.T) {
 	service := newTestService(t)
 	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")

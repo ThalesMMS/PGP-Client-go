@@ -205,8 +205,34 @@ func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime u
 		config := profile.Default().KeyGenerationConfig(constants.StandardSecurity)
 		config.KeyLifetimeSecs = lifetime
 		return config, nil
+	case "ECDSA":
+		if req.Bits == 0 {
+			req.Bits = 256
+		}
+		curve, err := ecdsaCurveForBits(req.Bits)
+		if err != nil {
+			return nil, err
+		}
+		return &packet.Config{
+			Algorithm:       packet.PubKeyAlgoECDSA,
+			Curve:           curve,
+			KeyLifetimeSecs: lifetime,
+		}, nil
 	default:
 		return nil, errors.New("unsupported key algorithm")
+	}
+}
+
+func ecdsaCurveForBits(bits int) (packet.Curve, error) {
+	switch bits {
+	case 256:
+		return packet.CurveNistP256, nil
+	case 384:
+		return packet.CurveNistP384, nil
+	case 521:
+		return packet.CurveNistP521, nil
+	default:
+		return "", errors.New("unsupported ECDSA key size")
 	}
 }
 
@@ -747,8 +773,20 @@ func extractKeyInfo(key *gcrypto.Key, metadata model.KeyMetadata) (model.KeyInfo
 
 	bits, _ := entity.PrimaryKey.BitLength()
 	algorithm := algorithmName(entity.PrimaryKey.PubKeyAlgo)
-	if algorithm == "EdDSA" {
+	switch algorithm {
+	case "EdDSA":
 		bits = 256
+	case "ECDSA":
+		if curve, err := entity.PrimaryKey.Curve(); err == nil {
+			switch curve {
+			case packet.CurveNistP256:
+				bits = 256
+			case packet.CurveNistP384:
+				bits = 384
+			case packet.CurveNistP521:
+				bits = 521
+			}
+		}
 	}
 	created := entity.PrimaryKey.CreationTime
 	var expiresAt *time.Time
