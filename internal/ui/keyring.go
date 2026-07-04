@@ -535,14 +535,16 @@ func (d *Desktop) deleteKeyDialog(info model.KeyInfo) {
 		}
 		_ = d.reloadKeys()
 		d.showPage(pageKeyring)
-		d.setStatus("Key deleted")
+		d.setStatus(d.tr(textKeyDeleteStatus))
 	}
 	if d.service.Settings().ConfirmBeforeDelete {
-		dialog.ShowConfirm("Delete key", "Delete "+info.PrimaryIdentity()+" from the local keyring? This action cannot be undone.", func(ok bool) {
+		message := widget.NewLabel(fmt.Sprintf(d.tr(textKeyDeleteConfirm), info.PrimaryIdentity()))
+		message.Wrapping = fyne.TextWrapWord
+		dialog.NewCustomConfirm(d.tr(textKeyDeleteTitle), d.tr(textKeydetailsDelete), d.tr(textActionCancel), container.NewPadded(message), func(ok bool) {
 			if ok {
 				perform()
 			}
-		}, d.window)
+		}, d.window).Show()
 		return
 	}
 	perform()

@@ -11,10 +11,6 @@ internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
 internal/ui/keyring.go	"Key exported"	backlog	setStatus
-internal/ui/keyring.go	"Key deleted"	backlog	setStatus
-internal/ui/keyring.go	" from the local keyring? This action cannot be undone."	backlog	ShowConfirm
-internal/ui/keyring.go	"Delete "	backlog	ShowConfirm
-internal/ui/keyring.go	"Delete key"	backlog	ShowConfirm
 internal/ui/keyring.go	"Close"	backlog	NewCustom
 internal/ui/keyring.go	"Compromised"	backlog	NewSelect
 internal/ui/keyring.go	"No reason"	backlog	NewSelect

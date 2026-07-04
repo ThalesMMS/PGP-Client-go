@@ -978,6 +978,79 @@ func TestEditExpirationDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestDeleteKeyDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	settings.ConfirmBeforeDelete = true
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.deleteKeyDialog(key)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("delete dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Excluir chave",
+		"Excluir Alice <alice@example.test> do chaveiro local? Esta ação não pode ser desfeita.",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized delete dialog text %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Excluir", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized delete dialog button %q not found in %v", want, buttons)
+		}
+	}
+
+	deleteButton := findButtonByLabel(popup.Content, "Excluir")
+	if deleteButton == nil {
+		t.Fatal("localized delete button not found")
+	}
+	deleteButton.OnTapped()
+
+	if desktop.status.Text != "Chave excluída" {
+		t.Fatalf("delete status = %q", desktop.status.Text)
+	}
+	keys, err := service.ListKeys()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) != 0 {
+		t.Fatalf("keys after delete = %d, want 0", len(keys))
+	}
+}
+
 func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

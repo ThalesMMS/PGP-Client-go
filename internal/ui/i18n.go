@@ -149,6 +149,9 @@ const (
 	textKeyExportPrivateWarning = "keyexport.private_warning"
 	textKeyExportFormatArmor    = "keyexport.format_armor"
 	textKeyExportFormatBinary   = "keyexport.format_binary"
+	textKeyDeleteTitle          = "keydelete.title"
+	textKeyDeleteConfirm        = "keydelete.confirm"
+	textKeyDeleteStatus         = "keydelete.status"
 	textExpirationTitle         = "expiration.title"
 	textExpirationDate          = "expiration.date"
 	textExpirationNever         = "expiration.never"
@@ -421,6 +424,9 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeyExportPrivateWarning: "The file will contain private cryptographic material. Store it in a secure location.",
 	textKeyExportFormatArmor:    "ASCII armor (.asc)",
 	textKeyExportFormatBinary:   "Binary OpenPGP (.gpg)",
+	textKeyDeleteTitle:          "Delete key",
+	textKeyDeleteConfirm:        "Delete %s from the local keyring? This action cannot be undone.",
+	textKeyDeleteStatus:         "Key deleted",
 	textExpirationTitle:         "Edit expiration",
 	textExpirationDate:          "Expiration date",
 	textExpirationNever:         "Never expire",
@@ -693,6 +699,9 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeyExportPrivateWarning: "O arquivo conterá material criptográfico privado. Armazene-o em um local seguro.",
 	textKeyExportFormatArmor:    "ASCII armor (.asc)",
 	textKeyExportFormatBinary:   "OpenPGP binário (.gpg)",
+	textKeyDeleteTitle:          "Excluir chave",
+	textKeyDeleteConfirm:        "Excluir %s do chaveiro local? Esta ação não pode ser desfeita.",
+	textKeyDeleteStatus:         "Chave excluída",
 	textExpirationTitle:         "Editar expiração",
 	textExpirationDate:          "Data de expiração",
 	textExpirationNever:         "Nunca expirar",
