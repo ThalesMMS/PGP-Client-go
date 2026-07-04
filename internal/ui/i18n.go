@@ -67,6 +67,8 @@ const (
 	textSettingsShowFullID      = "settings.show_full_key_id"
 	textSettingsNetwork         = "settings.network_backup"
 	textSettingsKeyserver       = "settings.keyserver"
+	textSettingsEnabledServers  = "settings.enabled_keyservers"
+	textSettingsDefaultServer   = "settings.default_keyserver"
 	textSettingsServer          = "settings.server"
 	textSettingsServerTimeout   = "settings.keyserver_timeout_seconds"
 	textSettingsInsecureHTTP    = "settings.insecure_http"
@@ -378,6 +380,8 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsShowFullID:      "Show full Key ID",
 	textSettingsNetwork:         "Network and backup",
 	textSettingsKeyserver:       "Keyserver",
+	textSettingsEnabledServers:  "Enabled servers",
+	textSettingsDefaultServer:   "Default server",
 	textSettingsServer:          "Server",
 	textSettingsServerTimeout:   "Timeout (s)",
 	textSettingsInsecureHTTP:    "Allow HKP/HTTP search and refresh",
@@ -689,6 +693,8 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsShowFullID:      "Mostrar ID completo da chave",
 	textSettingsNetwork:         "Rede e backup",
 	textSettingsKeyserver:       "Servidor de chaves",
+	textSettingsEnabledServers:  "Servidores ativos",
+	textSettingsDefaultServer:   "Servidor padrão",
 	textSettingsServer:          "Servidor",
 	textSettingsServerTimeout:   "Tempo limite (s)",
 	textSettingsInsecureHTTP:    "Permitir busca e atualização HKP/HTTP",

@@ -84,6 +84,17 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 	if settings.PassphraseCacheMinutes < 1 {
 		settings.PassphraseCacheMinutes = 1
 	}
+	settings.EnabledKeyservers = model.NormalizeEnabledKeyservers(settings.EnabledKeyservers)
+	settings.DefaultKeyserver = model.NormalizeKeyserverURL(settings.DefaultKeyserver)
+	if settings.DefaultKeyserver == "" {
+		settings.DefaultKeyserver = model.PreferredDefaultKeyserver(settings.EnabledKeyservers)
+	} else if !model.KeyserverURLIsEnabled(settings.EnabledKeyservers, settings.DefaultKeyserver) {
+		if model.KeyserverURLIsPreset(settings.DefaultKeyserver) {
+			settings.DefaultKeyserver = model.PreferredDefaultKeyserver(settings.EnabledKeyservers)
+		} else {
+			settings.EnabledKeyservers = append(settings.EnabledKeyservers, settings.DefaultKeyserver)
+		}
+	}
 	if settings.KeyserverTimeoutSeconds <= 0 {
 		settings.KeyserverTimeoutSeconds = model.DefaultKeyserverTimeoutSeconds
 	}
@@ -107,6 +118,9 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 }
 
 func cloneSettings(settings model.Settings) model.Settings {
+	if settings.EnabledKeyservers != nil {
+		settings.EnabledKeyservers = append([]string(nil), settings.EnabledKeyservers...)
+	}
 	if settings.LastBackupAt != nil {
 		lastBackup := *settings.LastBackupAt
 		settings.LastBackupAt = &lastBackup

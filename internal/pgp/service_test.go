@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -637,6 +638,50 @@ func TestSaveSettingsPersistsKeyserverTimeout(t *testing.T) {
 	persisted.KeyserverTimeoutSeconds = 45
 	if err := service.SaveSettings(persisted); err == nil {
 		t.Fatal("expected unsupported keyserver timeout to be rejected")
+	}
+}
+
+func TestSaveSettingsNormalizesEnabledKeyserversAndDefault(t *testing.T) {
+	service := newTestService(t)
+	settings := service.Settings()
+	settings.EnabledKeyservers = []string{"https://keyserver.ubuntu.com"}
+	settings.DefaultKeyserver = "https://keys.openpgp.org"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	persisted := service.Settings()
+	if !slices.Equal(persisted.EnabledKeyservers, []string{"https://keyserver.ubuntu.com"}) {
+		t.Fatalf("enabled keyservers = %v", persisted.EnabledKeyservers)
+	}
+	if persisted.DefaultKeyserver != "https://keyserver.ubuntu.com" {
+		t.Fatalf("default keyserver = %q, want enabled Ubuntu server", persisted.DefaultKeyserver)
+	}
+
+	settings = service.Settings()
+	settings.DefaultKeyserver = "https://keys.example.test"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	persisted = service.Settings()
+	if persisted.DefaultKeyserver != "https://keys.example.test" {
+		t.Fatalf("custom default keyserver = %q", persisted.DefaultKeyserver)
+	}
+	if !slices.Contains(persisted.EnabledKeyservers, "https://keys.example.test") {
+		t.Fatalf("custom default was not added to enabled keyservers: %v", persisted.EnabledKeyservers)
+	}
+
+	settings = service.Settings()
+	settings.EnabledKeyservers = nil
+	settings.DefaultKeyserver = ""
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	persisted = service.Settings()
+	if !slices.Equal(persisted.EnabledKeyservers, model.DefaultEnabledKeyservers()) {
+		t.Fatalf("default enabled keyservers = %v, want %v", persisted.EnabledKeyservers, model.DefaultEnabledKeyservers())
+	}
+	if persisted.DefaultKeyserver != model.DefaultSettings().DefaultKeyserver {
+		t.Fatalf("default keyserver = %q, want %q", persisted.DefaultKeyserver, model.DefaultSettings().DefaultKeyserver)
 	}
 }
 

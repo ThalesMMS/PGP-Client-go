@@ -38,11 +38,40 @@ func (d *Desktop) showSettings() {
 	showFullID.SetChecked(current.ShowFullKeyID)
 	warnTrust := widget.NewCheck(d.tr(textSettingsWarnTrust), nil)
 	warnTrust.SetChecked(current.WarnOnUntrustedRecipient)
-	keyserver := widget.NewSelectEntry([]string{
-		"https://keys.openpgp.org",
-		"https://keyserver.ubuntu.com",
-	})
-	keyserver.SetText(current.DefaultKeyserver)
+	enabledKeyservers := model.NormalizeEnabledKeyservers(current.EnabledKeyservers)
+	defaultKeyserver := model.NormalizeKeyserverURL(current.DefaultKeyserver)
+	if defaultKeyserver == "" {
+		defaultKeyserver = model.PreferredDefaultKeyserver(enabledKeyservers)
+	}
+	keyserver := widget.NewSelectEntry(keyserverSelectOptions(enabledKeyservers, defaultKeyserver))
+	keyserver.SetText(defaultKeyserver)
+	keyserverPresets := model.KeyserverPresets()
+	keyserverPresetChecks := make([]*widget.Check, 0, len(keyserverPresets))
+	for _, preset := range keyserverPresets {
+		check := widget.NewCheck(preset.Name, nil)
+		check.SetChecked(model.KeyserverURLIsEnabled(enabledKeyservers, preset.URL))
+		keyserverPresetChecks = append(keyserverPresetChecks, check)
+	}
+	updateKeyserverOptions := func() {
+		enabled := selectedPresetKeyservers(keyserverPresets, keyserverPresetChecks)
+		if len(enabled) == 0 {
+			enabled = model.DefaultEnabledKeyservers()
+		}
+		if model.KeyserverURLIsPreset(keyserver.Text) && !model.KeyserverURLIsEnabled(enabled, keyserver.Text) {
+			keyserver.SetText(model.PreferredDefaultKeyserver(enabled))
+		}
+		keyserver.SetOptions(keyserverSelectOptions(enabled, keyserver.Text))
+	}
+	for _, check := range keyserverPresetChecks {
+		check := check
+		check.OnChanged = func(checked bool) {
+			if !checked && len(selectedPresetKeyservers(keyserverPresets, keyserverPresetChecks)) == 0 {
+				check.SetChecked(true)
+				return
+			}
+			updateKeyserverOptions()
+		}
+	}
 	keyserverTimeoutSeconds := current.KeyserverTimeoutSeconds
 	if !model.SupportsKeyserverTimeoutSeconds(keyserverTimeoutSeconds) {
 		keyserverTimeoutSeconds = model.DefaultKeyserverTimeoutSeconds
@@ -84,14 +113,19 @@ func (d *Desktop) showSettings() {
 			showFullID,
 		),
 	)
-	network := container.NewVBox(
-		section(d.tr(textSettingsKeyserver),
-			widget.NewForm(
-				widget.NewFormItem(d.tr(textSettingsServer), keyserver),
-				widget.NewFormItem(d.tr(textSettingsServerTimeout), keyserverTimeout),
-			),
-			insecureLookup,
+	keyserverSettings := []fyne.CanvasObject{widget.NewLabel(d.tr(textSettingsEnabledServers))}
+	for _, check := range keyserverPresetChecks {
+		keyserverSettings = append(keyserverSettings, check)
+	}
+	keyserverSettings = append(keyserverSettings,
+		widget.NewForm(
+			widget.NewFormItem(d.tr(textSettingsDefaultServer), keyserver),
+			widget.NewFormItem(d.tr(textSettingsServerTimeout), keyserverTimeout),
 		),
+		insecureLookup,
+	)
+	network := container.NewVBox(
+		section(d.tr(textSettingsKeyserver), keyserverSettings...),
 		section(d.tr(textSettingsBackup),
 			backupReminder,
 			widget.NewForm(widget.NewFormItem(d.tr(textSettingsBackupDays), backupDays)),
@@ -132,6 +166,7 @@ func (d *Desktop) showSettings() {
 			dialog.ShowError(errors.New(d.tr(textSettingsErrTimeout)), d.window)
 			return
 		}
+		enabledKeyservers := selectedPresetKeyservers(keyserverPresets, keyserverPresetChecks)
 		settings := model.Settings{
 			Language:                     languageCode(language.Selected),
 			DefaultArmor:                 armor.Checked,
@@ -142,6 +177,7 @@ func (d *Desktop) showSettings() {
 			PassphraseCacheMinutes:       cacheMinutes,
 			ConfirmBeforeDelete:          confirmDelete.Checked,
 			ShowFullKeyID:                showFullID.Checked,
+			EnabledKeyservers:            enabledKeyservers,
 			DefaultKeyserver:             strings.TrimSpace(keyserver.Text),
 			KeyserverTimeoutSeconds:      keyserverTimeoutSeconds,
 			AllowInsecureKeyserverLookup: insecureLookup.Checked,
@@ -163,6 +199,28 @@ func (d *Desktop) showSettings() {
 
 func keyAlgorithmOptions() []string {
 	return []string{model.KeyAlgorithmRSA, model.KeyAlgorithmECDSA, model.KeyAlgorithmEdDSA}
+}
+
+func keyserverSelectOptions(enabled []string, current string) []string {
+	options := model.NormalizeEnabledKeyservers(enabled)
+	current = model.NormalizeKeyserverURL(current)
+	if current == "" || model.KeyserverURLIsEnabled(options, current) {
+		return options
+	}
+	return append(options, current)
+}
+
+func selectedPresetKeyservers(presets []model.KeyserverPreset, checks []*widget.Check) []string {
+	selected := make([]string, 0, len(presets))
+	for i, preset := range presets {
+		if i >= len(checks) {
+			break
+		}
+		if checks[i].Checked {
+			selected = append(selected, preset.URL)
+		}
+	}
+	return selected
 }
 
 func keyserverTimeoutOptions() []string {

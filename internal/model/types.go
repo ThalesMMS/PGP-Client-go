@@ -78,6 +78,7 @@ type Settings struct {
 	PassphraseCacheMinutes       int        `json:"passphraseCacheMinutes"`
 	ConfirmBeforeDelete          bool       `json:"confirmBeforeDelete"`
 	ShowFullKeyID                bool       `json:"showFullKeyID"`
+	EnabledKeyservers            []string   `json:"enabledKeyservers"`
 	DefaultKeyserver             string     `json:"defaultKeyserver"`
 	KeyserverTimeoutSeconds      int        `json:"keyserverTimeoutSeconds"`
 	AllowInsecureKeyserverLookup bool       `json:"allowInsecureKeyserverLookup"`
@@ -98,6 +99,7 @@ func DefaultSettings() Settings {
 		PassphraseCacheMinutes:   15,
 		ConfirmBeforeDelete:      true,
 		ShowFullKeyID:            true,
+		EnabledKeyservers:        DefaultEnabledKeyservers(),
 		DefaultKeyserver:         "https://keys.openpgp.org",
 		KeyserverTimeoutSeconds:  DefaultKeyserverTimeoutSeconds,
 		BackupReminderDays:       30,
@@ -106,6 +108,75 @@ func DefaultSettings() Settings {
 }
 
 const DefaultKeyserverTimeoutSeconds = 30
+
+type KeyserverPreset struct {
+	Name   string
+	URL    string
+	Secure bool
+}
+
+func KeyserverPresets() []KeyserverPreset {
+	return []KeyserverPreset{
+		{Name: "keys.openpgp.org", URL: "https://keys.openpgp.org", Secure: true},
+		{Name: "Ubuntu Keyserver", URL: "https://keyserver.ubuntu.com", Secure: true},
+		{Name: "MIT PGP Keyserver", URL: "http://pgp.mit.edu:11371", Secure: false},
+	}
+}
+
+func DefaultEnabledKeyservers() []string {
+	return []string{"https://keys.openpgp.org", "https://keyserver.ubuntu.com"}
+}
+
+func NormalizeEnabledKeyservers(values []string) []string {
+	normalized := make([]string, 0, len(values))
+	seen := make(map[string]bool, len(values))
+	for _, value := range values {
+		keyserver := NormalizeKeyserverURL(value)
+		if keyserver == "" || seen[keyserver] {
+			continue
+		}
+		normalized = append(normalized, keyserver)
+		seen[keyserver] = true
+	}
+	if len(normalized) == 0 {
+		return DefaultEnabledKeyservers()
+	}
+	return normalized
+}
+
+func NormalizeKeyserverURL(value string) string {
+	return strings.TrimSuffix(strings.TrimSpace(value), "/")
+}
+
+func KeyserverURLIsEnabled(enabled []string, rawURL string) bool {
+	keyserver := NormalizeKeyserverURL(rawURL)
+	for _, enabledKeyserver := range NormalizeEnabledKeyservers(enabled) {
+		if enabledKeyserver == keyserver {
+			return true
+		}
+	}
+	return false
+}
+
+func KeyserverURLIsPreset(rawURL string) bool {
+	keyserver := NormalizeKeyserverURL(rawURL)
+	for _, preset := range KeyserverPresets() {
+		if preset.URL == keyserver {
+			return true
+		}
+	}
+	return false
+}
+
+func PreferredDefaultKeyserver(enabled []string) string {
+	enabled = NormalizeEnabledKeyservers(enabled)
+	for _, keyserver := range enabled {
+		if strings.HasPrefix(strings.ToLower(keyserver), "https://") {
+			return keyserver
+		}
+	}
+	return enabled[0]
+}
 
 func SupportedKeyserverTimeoutSeconds() []int {
 	return []int{15, 30, 60, 90}
