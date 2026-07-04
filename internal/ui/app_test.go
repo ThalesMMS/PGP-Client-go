@@ -730,6 +730,8 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 		"Expiração padrão (dias)",
 		"SEGURANÇA",
 		"Cache de senha (min)",
+		"COFRE DE SENHAS",
+		"Limpar todas as senhas armazenadas do cofre do sistema",
 		"INTERFACE",
 		"SERVIDOR DE CHAVES",
 		"Servidores ativos",
@@ -770,7 +772,7 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 
 	buttons := buttonLabels(popup.Content)
-	for _, want := range []string{"Salvar", "Cancelar"} {
+	for _, want := range []string{"Salvar", "Cancelar", "Limpar cofre"} {
 		if !buttons[want] {
 			t.Fatalf("localized settings button %q not found in %v", want, buttons)
 		}

@@ -1162,6 +1162,50 @@ func TestStaleVaultPassphraseFallsBackToManualPrompt(t *testing.T) {
 	}
 }
 
+func TestClearStoredPassphrasesRemovesVaultEntriesAndCache(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	secrets := storage.NewMemorySecretStore()
+	service, err := NewService(store, secrets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:           "Alice",
+		Email:          "alice@example.test",
+		Bits:           2048,
+		ExpiryDays:     30,
+		Passphrase:     []byte("alice-long-passphrase"),
+		RememberSecret: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := secrets.Get(alice.Fingerprint); err != nil {
+		t.Fatalf("expected generated passphrase in vault: %v", err)
+	}
+
+	if err := service.ClearStoredPassphrases(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := secrets.Get(alice.Fingerprint); err == nil {
+		t.Fatal("stored passphrase was not removed from vault")
+	}
+
+	_, err = service.Sign(model.SignRequest{
+		Data:              []byte("test"),
+		SignerFingerprint: alice.Fingerprint,
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	})
+	var required *model.PassphraseRequiredError
+	if !errors.As(err, &required) {
+		t.Fatalf("expected manual passphrase prompt after clearing vault, got %v", err)
+	}
+}
+
 type rejectingSecretStore struct{}
 
 func (rejectingSecretStore) Get(string) ([]byte, error) { return nil, errors.New("vault unavailable") }

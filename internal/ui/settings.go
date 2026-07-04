@@ -33,6 +33,18 @@ func (d *Desktop) showSettings() {
 	remember.SetChecked(current.RememberPassphrases)
 	cache := widget.NewEntry()
 	cache.SetText(strconv.Itoa(current.PassphraseCacheMinutes))
+	clearVault := widget.NewButton(d.tr(textSettingsClearVault), func() {
+		dialog.ShowConfirm(d.tr(textSettingsClearVaultTitle), d.tr(textSettingsClearVaultConf), func(ok bool) {
+			if !ok {
+				return
+			}
+			if err := d.service.ClearStoredPassphrases(); err != nil {
+				dialog.ShowError(err, d.window)
+				return
+			}
+			d.setStatus(d.tr(textSettingsVaultCleared))
+		}, d.window)
+	})
 	confirmDelete := widget.NewCheck(d.tr(textSettingsConfirmDel), nil)
 	confirmDelete.SetChecked(current.ConfirmBeforeDelete)
 	showFullID := widget.NewCheck(d.tr(textSettingsShowFullID), nil)
@@ -113,6 +125,10 @@ func (d *Desktop) showSettings() {
 			widget.NewForm(widget.NewFormItem(d.tr(textSettingsCache), cache)),
 			confirmDelete,
 			warnTrust,
+		),
+		section(d.tr(textSettingsVault),
+			muted(d.tr(textSettingsClearVaultMsg)),
+			clearVault,
 		),
 		section(d.tr(textSettingsInterface),
 			widget.NewForm(widget.NewFormItem(d.tr(textSettingsLanguage), language)),

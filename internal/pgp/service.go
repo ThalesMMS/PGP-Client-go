@@ -438,6 +438,25 @@ func (s *Service) ForgetPassphrase(fingerprint string) error {
 	return s.secrets.Delete(normalizeFingerprint(fingerprint))
 }
 
+func (s *Service) ClearStoredPassphrases() error {
+	keys, err := s.store.LoadAllKeys()
+	if err != nil {
+		return err
+	}
+	var cleanupErr error
+	for _, key := range keys {
+		if key == nil || !key.IsPrivate() {
+			continue
+		}
+		fingerprint := normalizeFingerprint(key.GetFingerprint())
+		if err := s.secrets.Delete(fingerprint); err != nil {
+			cleanupErr = errors.Join(cleanupErr, fmt.Errorf("delete stored passphrase for %s: %w", fingerprint, err))
+		}
+	}
+	s.cache.Clear()
+	return cleanupErr
+}
+
 func (s *Service) RevokeKey(fingerprint string, passphrase []byte, reason packet.ReasonForRevocation, reasonText string) error {
 	stored, err := s.store.LoadKey(fingerprint)
 	if err != nil {

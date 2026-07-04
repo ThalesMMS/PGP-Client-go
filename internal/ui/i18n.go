@@ -61,6 +61,12 @@ const (
 	textSettingsSecurity        = "settings.security"
 	textSettingsRemember        = "settings.remember_passphrases"
 	textSettingsCache           = "settings.passphrase_cache_minutes"
+	textSettingsVault           = "settings.passphrase_vault"
+	textSettingsClearVaultMsg   = "settings.clear_vault_message"
+	textSettingsClearVault      = "settings.clear_vault"
+	textSettingsClearVaultTitle = "settings.clear_vault_title"
+	textSettingsClearVaultConf  = "settings.clear_vault_confirmation"
+	textSettingsVaultCleared    = "settings.vault_cleared"
 	textSettingsConfirmDel      = "settings.confirm_delete"
 	textSettingsWarnTrust       = "settings.warn_untrusted"
 	textSettingsInterface       = "settings.interface"
@@ -377,6 +383,12 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsSecurity:        "Security",
 	textSettingsRemember:        "Suggest storing passphrases in the system vault",
 	textSettingsCache:           "Passphrase cache (min)",
+	textSettingsVault:           "Passphrase vault",
+	textSettingsClearVaultMsg:   "Clear all stored passphrases from the system vault",
+	textSettingsClearVault:      "Clear vault",
+	textSettingsClearVaultTitle: "Clear vault",
+	textSettingsClearVaultConf:  "This will remove all stored passphrases from the system vault. You will need to enter them again when using your keys.",
+	textSettingsVaultCleared:    "Stored passphrases cleared",
 	textSettingsConfirmDel:      "Confirm before deleting keys",
 	textSettingsWarnTrust:       "Warn about recipients without local trust",
 	textSettingsInterface:       "Interface",
@@ -693,6 +705,12 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsSecurity:        "Segurança",
 	textSettingsRemember:        "Sugerir armazenamento de senhas no cofre do sistema",
 	textSettingsCache:           "Cache de senha (min)",
+	textSettingsVault:           "Cofre de senhas",
+	textSettingsClearVaultMsg:   "Limpar todas as senhas armazenadas do cofre do sistema",
+	textSettingsClearVault:      "Limpar cofre",
+	textSettingsClearVaultTitle: "Limpar cofre",
+	textSettingsClearVaultConf:  "Isso removerá todas as senhas armazenadas do cofre do sistema. Você precisará digitá-las novamente ao usar suas chaves.",
+	textSettingsVaultCleared:    "Senhas armazenadas removidas",
 	textSettingsConfirmDel:      "Confirmar antes de excluir chaves",
 	textSettingsWarnTrust:       "Avisar sobre destinatários sem confiança local",
 	textSettingsInterface:       "Interface",
