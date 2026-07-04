@@ -288,6 +288,77 @@ func TestDecryptTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestSignTextViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageSign)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"Chave de assinatura",
+		"Formato",
+		"CONTEÚDO",
+		"ASSINATURA",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized sign text label %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(desktop.content)
+	if !checks["ASCII armor (obrigatório para texto)"] {
+		t.Fatalf("localized sign text armor check not found in %v", checks)
+	}
+
+	buttons := buttonLabels(desktop.content)
+	for _, want := range []string{"Assinar", "Copiar", "Salvar..."} {
+		if !buttons[want] {
+			t.Fatalf("localized sign text button %q not found in %v", want, buttons)
+		}
+	}
+
+	options := selectOptions(desktop.content)
+	for _, want := range []string{"Assinatura destacada", "Mensagem assinada", "Texto claro assinado"} {
+		if !options[want] {
+			t.Fatalf("localized signature mode option %q not found in %v", want, options)
+		}
+	}
+
+	for _, want := range []string{
+		"Texto ou mensagem para assinar",
+		"A assinatura aparecerá aqui",
+	} {
+		if findEntryByPlaceholder(desktop.content, want) == nil {
+			t.Fatalf("localized sign text placeholder %q not found", want)
+		}
+	}
+}
+
 func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

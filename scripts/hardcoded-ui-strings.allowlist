@@ -101,7 +101,6 @@ internal/ui/keyring.go	"Key imported from server"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"select a result"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Keyserver"	backlog	NewCustom
 internal/ui/operations.go	"Recipients without confirmed trust"	backlog	ShowConfirm
-internal/ui/operations.go	"ASCII armor (required for text)"	backlog	NewCheck
 internal/ui/operations.go	"message.asc"	technical	section
 internal/ui/operations.go	"ASCII armor"	backlog	NewCheck
 internal/ui/operations.go	"Compress"	backlog	NewCheck
@@ -122,16 +121,8 @@ internal/ui/operations.go	"File decrypted: "	backlog	NewButtonWithIcon
 internal/ui/operations.go	"PGP file"	backlog	NewFormItem
 internal/ui/operations.go	"decrypted.bin"	technical	NewFormItem
 internal/ui/operations.go	"Symmetric password"	backlog	NewFormItem
-internal/ui/operations.go	"Cleartext signed"	backlog	NewSelect
-internal/ui/operations.go	"Detached signature"	backlog	NewSelect
-internal/ui/operations.go	"Signed message"	backlog	NewSelect
-internal/ui/operations.go	"Sign"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Signature created"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Signing..."	backlog	NewButtonWithIcon
 internal/ui/operations.go	"Secret key"	backlog	NewFormItem
 internal/ui/operations.go	"Format"	backlog	NewFormItem
-internal/ui/operations.go	"Content"	backlog	section
-internal/ui/operations.go	"Signature"	backlog	section
 internal/ui/operations.go	"signature.asc"	technical	section
 internal/ui/operations.go	"File signed: "	backlog	NewButtonWithIcon
 internal/ui/operations.go	"Sign file"	backlog	NewButtonWithIcon

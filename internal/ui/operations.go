@@ -480,32 +480,36 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 	return container.NewVScroll(container.NewPadded(content))
 }
 
-func signatureModeSelect() (*widget.Select, map[string]model.SignatureMode) {
+func (d *Desktop) signatureModeSelect() (*widget.Select, map[string]model.SignatureMode) {
 	lookup := map[string]model.SignatureMode{
-		"Detached signature": model.SignatureDetached,
-		"Signed message":     model.SignatureInline,
-		"Cleartext signed":   model.SignatureCleartext,
+		d.tr(textSignatureDetached):  model.SignatureDetached,
+		d.tr(textSignatureInline):    model.SignatureInline,
+		d.tr(textSignatureCleartext): model.SignatureCleartext,
 	}
-	selectWidget := widget.NewSelect([]string{"Detached signature", "Signed message", "Cleartext signed"}, nil)
-	selectWidget.SetSelected("Detached signature")
+	selectWidget := widget.NewSelect([]string{
+		d.tr(textSignatureDetached),
+		d.tr(textSignatureInline),
+		d.tr(textSignatureCleartext),
+	}, nil)
+	selectWidget.SetSelected(d.tr(textSignatureDetached))
 	return selectWidget, lookup
 }
 
 func (d *Desktop) buildSignText() fyne.CanvasObject {
 	signer, signerLookup := d.privateKeySelector()
-	mode, modeLookup := signatureModeSelect()
+	mode, modeLookup := d.signatureModeSelect()
 	bindSelectFingerprint(signer, signerLookup, &d.workflow.Sign.TextSignerKey)
 	bindSignatureMode(mode, modeLookup, &d.workflow.Sign.TextMode, nil)
-	armor := widget.NewCheck("ASCII armor (required for text)", nil)
+	armor := widget.NewCheck(d.tr(textEncryptTextArmor), nil)
 	armor.SetChecked(true)
 	armor.Disable()
-	input := textEditor("Text or message to sign")
+	input := textEditor(d.tr(textSignInputHelp))
 	bindEntryText(input, &d.workflow.Sign.TextInput)
-	output := textEditor("The signature will appear here")
+	output := textEditor(d.tr(textSignOutputHelp))
 	bindEntryText(output, &d.workflow.Sign.TextOutput)
 	output.Disable()
 	var signature []byte
-	button := widget.NewButtonWithIcon("Sign", theme.DocumentCreateIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textSignButton), theme.DocumentCreateIcon(), func() {
 		fingerprint := signerLookup[signer.Selected]
 		if fingerprint == "" {
 			dialog.ShowError(model.ErrNoPrivateKey, d.window)
@@ -518,7 +522,7 @@ func (d *Desktop) buildSignText() fyne.CanvasObject {
 			Armor:             armor.Checked,
 			UTF8:              true,
 		}
-		d.runPassphraseAware("Signing...", func(requiredFingerprint string, passphrase []byte) error {
+		d.runPassphraseAware(d.tr(textSignRunning), func(requiredFingerprint string, passphrase []byte) error {
 			if requiredFingerprint == fingerprint {
 				req.Passphrase = passphrase
 			}
@@ -529,25 +533,25 @@ func (d *Desktop) buildSignText() fyne.CanvasObject {
 			output.Enable()
 			output.SetText(string(signature))
 			output.Disable()
-			d.setStatus("Signature created")
+			d.setStatus(d.tr(textSignDone))
 		})
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem("Secret key", signer),
-			widget.NewFormItem("Format", mode),
+			widget.NewFormItem(d.tr(textSignSecretKey), signer),
+			widget.NewFormItem(d.tr(textOperationFormat), mode),
 		), armor),
-		section("Content", input),
+		section(d.tr(textSignContent), input),
 		button,
-		section("Signature", d.outputActions(output, "signature.asc", 0o644), output),
+		section(d.tr(textSignSignature), d.outputActions(output, "signature.asc", 0o644), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }
 
 func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	signer, signerLookup := d.privateKeySelector()
-	mode, modeLookup := signatureModeSelect()
+	mode, modeLookup := d.signatureModeSelect()
 	bindSelectFingerprint(signer, signerLookup, &d.workflow.Sign.FileSignerKey)
 	armor := widget.NewCheck("ASCII armor", nil)
 	inputPath := widget.NewEntry()
@@ -619,7 +623,7 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 }
 
 func (d *Desktop) buildVerifyText() fyne.CanvasObject {
-	mode, modeLookup := signatureModeSelect()
+	mode, modeLookup := d.signatureModeSelect()
 	data := textEditor("Original data (required for detached signatures)")
 	bindEntryText(data, &d.workflow.Verify.DataText)
 	signature := textEditor("Paste the detached signature or signed message")
@@ -687,7 +691,7 @@ func verifyStatus(result model.VerifyResult) fyne.CanvasObject {
 }
 
 func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
-	mode, modeLookup := signatureModeSelect()
+	mode, modeLookup := d.signatureModeSelect()
 	dataPath := widget.NewEntry()
 	signaturePath := widget.NewEntry()
 	outputPath := widget.NewEntry()

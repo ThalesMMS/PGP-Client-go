@@ -155,6 +155,7 @@ const (
 	textOperationInput          = "operation.input"
 	textOperationOutput         = "operation.output"
 	textOperationResult         = "operation.result"
+	textOperationFormat         = "operation.format"
 	textOperationNoVerification = "operation.no_verification"
 	textEncryptPasswordMode     = "encrypt.password_mode"
 	textEncryptMessagePassword  = "encrypt.message_password"
@@ -177,6 +178,17 @@ const (
 	textDecryptNoSignature      = "decrypt.no_embedded_signature"
 	textSignatureValid          = "signature.valid"
 	textSignatureNotValidated   = "signature.not_validated"
+	textSignatureDetached       = "signature.mode.detached"
+	textSignatureInline         = "signature.mode.inline"
+	textSignatureCleartext      = "signature.mode.cleartext"
+	textSignSecretKey           = "sign.secret_key"
+	textSignContent             = "sign.content"
+	textSignSignature           = "sign.signature"
+	textSignInputHelp           = "sign.input_placeholder"
+	textSignOutputHelp          = "sign.output_placeholder"
+	textSignButton              = "sign.button"
+	textSignRunning             = "sign.running"
+	textSignDone                = "sign.done"
 )
 
 var englishText = map[string]string{
@@ -332,6 +344,7 @@ var englishText = map[string]string{
 	textOperationInput:          "Input",
 	textOperationOutput:         "Output",
 	textOperationResult:         "Result",
+	textOperationFormat:         "Format",
 	textOperationNoVerification: "No verification performed",
 	textEncryptPasswordMode:     "Encrypt with password instead of keys",
 	textEncryptMessagePassword:  "Message password",
@@ -354,6 +367,17 @@ var englishText = map[string]string{
 	textDecryptNoSignature:      "Message has no embedded signature",
 	textSignatureValid:          "Valid signature",
 	textSignatureNotValidated:   "Signature not validated: ",
+	textSignatureDetached:       "Detached signature",
+	textSignatureInline:         "Signed message",
+	textSignatureCleartext:      "Cleartext signed",
+	textSignSecretKey:           "Signing key",
+	textSignContent:             "Content",
+	textSignSignature:           "Signature",
+	textSignInputHelp:           "Text or message to sign",
+	textSignOutputHelp:          "The signature will appear here",
+	textSignButton:              "Sign",
+	textSignRunning:             "Signing...",
+	textSignDone:                "Signature created",
 }
 
 var portugueseText = map[string]string{
@@ -509,6 +533,7 @@ var portugueseText = map[string]string{
 	textOperationInput:          "Entrada",
 	textOperationOutput:         "Saída",
 	textOperationResult:         "Resultado",
+	textOperationFormat:         "Formato",
 	textOperationNoVerification: "Nenhuma verificação realizada",
 	textEncryptPasswordMode:     "Criptografar com senha em vez de chaves",
 	textEncryptMessagePassword:  "Senha da mensagem",
@@ -531,6 +556,17 @@ var portugueseText = map[string]string{
 	textDecryptNoSignature:      "A mensagem não tem assinatura embutida",
 	textSignatureValid:          "Assinatura válida",
 	textSignatureNotValidated:   "Assinatura não validada: ",
+	textSignatureDetached:       "Assinatura destacada",
+	textSignatureInline:         "Mensagem assinada",
+	textSignatureCleartext:      "Texto claro assinado",
+	textSignSecretKey:           "Chave de assinatura",
+	textSignContent:             "Conteúdo",
+	textSignSignature:           "Assinatura",
+	textSignInputHelp:           "Texto ou mensagem para assinar",
+	textSignOutputHelp:          "A assinatura aparecerá aqui",
+	textSignButton:              "Assinar",
+	textSignRunning:             "Assinando...",
+	textSignDone:                "Assinatura criada",
 }
 
 func localize(language, key string) string {
