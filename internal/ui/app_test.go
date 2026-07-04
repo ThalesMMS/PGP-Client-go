@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	fynetest "fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -77,6 +78,41 @@ func TestDesktopSidebarUsesConfiguredLanguage(t *testing.T) {
 	for _, want := range []string{"Chaves", "Criptografar", "Descriptografar", "Assinar", "Verificar", "Preferências", "Bloquear agora"} {
 		if !labels[want] {
 			t.Fatalf("localized button %q not found in %v", want, labels)
+		}
+	}
+}
+
+func TestKeyringPageUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageKeyring)
+
+	labels := buttonLabels(desktop.content)
+	for _, want := range []string{"Nova", "Importar", "Servidor", "Atualizar", "Gerar chave"} {
+		if !labels[want] {
+			t.Fatalf("localized keyring button %q not found in %v", want, labels)
+		}
+	}
+	texts := textLabels(desktop.content)
+	for _, want := range []string{"Chaves", "Nenhuma chave", "Gere uma chave RSA ou importe um certificado OpenPGP."} {
+		if !texts[want] {
+			t.Fatalf("localized keyring text %q not found in %v", want, texts)
 		}
 	}
 }
@@ -378,6 +414,38 @@ func buttonLabels(object fyne.CanvasObject) map[string]bool {
 	labels := make(map[string]bool)
 	collectButtonLabels(object, labels)
 	return labels
+}
+
+func textLabels(object fyne.CanvasObject) map[string]bool {
+	labels := make(map[string]bool)
+	collectTextLabels(object, labels)
+	return labels
+}
+
+func collectTextLabels(object fyne.CanvasObject, labels map[string]bool) {
+	if label, ok := object.(*widget.Label); ok {
+		labels[label.Text] = true
+	}
+	if text, ok := object.(*canvas.Text); ok {
+		labels[text.Text] = true
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			collectTextLabels(item.Content, labels)
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		collectTextLabels(scroll.Content, labels)
+	}
+	if split, ok := object.(*container.Split); ok {
+		collectTextLabels(split.Leading, labels)
+		collectTextLabels(split.Trailing, labels)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			collectTextLabels(child, labels)
+		}
+	}
 }
 
 func collectButtonLabels(object fyne.CanvasObject, labels map[string]bool) {

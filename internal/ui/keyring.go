@@ -25,19 +25,26 @@ import (
 
 func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	if err := d.reloadKeys(); err != nil {
-		return center(widget.NewLabel("Failed to load keys: " + err.Error()))
+		return center(widget.NewLabel(fmt.Sprintf(d.tr(textKeyringLoadError), err.Error())))
 	}
 
 	search := widget.NewEntry()
-	search.SetPlaceHolder("Search keys...")
-	filter := widget.NewSelect([]string{"All", "Secret", "Public", "Invalid"}, nil)
-	filter.SetSelected("All")
-	sortBy := widget.NewSelect([]string{"Name", "Created", "Key ID"}, nil)
-	sortBy.SetSelected("Name")
+	search.SetPlaceHolder(d.tr(textKeyringSearch))
+	filterAll := d.tr(textKeyringFilterAll)
+	filterSecret := d.tr(textKeyringFilterSecret)
+	filterPublic := d.tr(textKeyringFilterPublic)
+	filterInvalid := d.tr(textKeyringFilterInvalid)
+	filter := widget.NewSelect([]string{filterAll, filterSecret, filterPublic, filterInvalid}, nil)
+	filter.SetSelected(filterAll)
+	sortName := d.tr(textKeyringSortName)
+	sortCreated := d.tr(textKeyringSortCreated)
+	sortKeyID := d.tr(textKeyringSortKeyID)
+	sortBy := widget.NewSelect([]string{sortName, sortCreated, sortKeyID}, nil)
+	sortBy.SetSelected(sortName)
 
 	filtered := append([]model.KeyInfo(nil), d.keys...)
 	selectedFingerprint := ""
-	details := container.NewMax(center(muted("Select a key")))
+	details := container.NewMax(center(muted(d.tr(textKeyringSelectKey))))
 
 	var list *widget.List
 	apply := func() {
@@ -51,15 +58,15 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 				continue
 			}
 			switch filter.Selected {
-			case "Secret":
+			case filterSecret:
 				if !key.IsPrivate {
 					continue
 				}
-			case "Public":
+			case filterPublic:
 				if key.IsPrivate {
 					continue
 				}
-			case "Invalid":
+			case filterInvalid:
 				if !key.Expired && !key.Revoked {
 					continue
 				}
@@ -68,9 +75,9 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 		}
 		sort.SliceStable(filtered, func(i, j int) bool {
 			switch sortBy.Selected {
-			case "Created":
+			case sortCreated:
 				return filtered[i].CreatedAt.After(filtered[j].CreatedAt)
-			case "Key ID":
+			case sortKeyID:
 				return filtered[i].KeyID < filtered[j].KeyID
 			default:
 				return strings.ToLower(filtered[i].DisplayName()) < strings.ToLower(filtered[j].DisplayName())
@@ -142,11 +149,11 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	sortBy.OnChanged = func(string) { apply() }
 
 	toolbar := container.NewHBox(
-		widget.NewButtonWithIcon("New", theme.ContentAddIcon(), d.showGenerateKey),
-		widget.NewButtonWithIcon("Import", theme.DownloadIcon(), d.importKeyDialog),
-		widget.NewButtonWithIcon("Server", theme.SearchIcon(), d.showKeyserverSearch),
+		widget.NewButtonWithIcon(d.tr(textKeyringNew), theme.ContentAddIcon(), d.showGenerateKey),
+		widget.NewButtonWithIcon(d.tr(textKeyringImport), theme.DownloadIcon(), d.importKeyDialog),
+		widget.NewButtonWithIcon(d.tr(textKeyringServer), theme.SearchIcon(), d.showKeyserverSearch),
 		layout.NewSpacer(),
-		widget.NewButtonWithIcon("Refresh", theme.ViewRefreshIcon(), func() {
+		widget.NewButtonWithIcon(d.tr(textKeyringRefresh), theme.ViewRefreshIcon(), func() {
 			if err := d.reloadKeys(); err != nil {
 				dialog.ShowError(err, d.window)
 				return
@@ -156,7 +163,7 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	)
 	controls := container.NewGridWithColumns(2, filter, sortBy)
 	middle := container.NewBorder(
-		container.NewVBox(pageHeader("Keyring", fmt.Sprintf("%d key(s) in your local keyring", len(d.keys))), toolbar, controls, search, canvas.NewLine(theme.Color(theme.ColorNameSeparator))),
+		container.NewVBox(pageHeader(d.tr(textNavKeyring), fmt.Sprintf(d.tr(textKeyringCountFormat), len(d.keys))), toolbar, controls, search, canvas.NewLine(theme.Color(theme.ColorNameSeparator))),
 		nil, nil, nil,
 		list,
 	)
@@ -168,11 +175,11 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	} else {
 		empty := card(
 			center(widget.NewIcon(theme.StorageIcon())),
-			center(heading("No keys")),
-			center(muted("Generate an RSA key or import an OpenPGP certificate.")),
+			center(heading(d.tr(textKeyringNoKeys))),
+			center(muted(d.tr(textKeyringNoKeysHelp))),
 			center(container.NewHBox(
-				widget.NewButtonWithIcon("Generate key", theme.ContentAddIcon(), d.showGenerateKey),
-				widget.NewButtonWithIcon("Import", theme.DownloadIcon(), d.importKeyDialog),
+				widget.NewButtonWithIcon(d.tr(textKeyringGenerateKey), theme.ContentAddIcon(), d.showGenerateKey),
+				widget.NewButtonWithIcon(d.tr(textKeyringImport), theme.DownloadIcon(), d.importKeyDialog),
 			)),
 		)
 		details.Objects = []fyne.CanvasObject{center(empty)}
