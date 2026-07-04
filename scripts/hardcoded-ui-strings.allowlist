@@ -62,30 +62,10 @@ internal/ui/keyring.go	"Manage revocation..."	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Revoke key..."	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Advanced actions"	backlog	section
 internal/ui/keyring.go	"Identities"	backlog	section
-internal/ui/keyring.go	"Full name"	backlog	SetPlaceHolder
 internal/ui/keyring.go	"name@example.com"	technical	SetPlaceHolder
-internal/ui/keyring.go	"Optional"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Recommended"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Repeat the passphrase"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Store in system vault"	backlog	NewCheck
-internal/ui/keyring.go	"Use a long, unique passphrase."	backlog	muted
-internal/ui/keyring.go	"No passphrase: the key will be stored without local protection."	backlog	SetText
-internal/ui/keyring.go	"Short passphrase; use at least 12 characters."	backlog	SetText
-internal/ui/keyring.go	"Reasonable strength; a longer passphrase is preferred."	backlog	SetText
-internal/ui/keyring.go	"Long passphrase."	backlog	SetText
-internal/ui/keyring.go	"Email"	backlog	NewFormItem
-internal/ui/keyring.go	"Comment"	backlog	NewFormItem
-internal/ui/keyring.go	"Key size"	backlog	NewFormItem
-internal/ui/keyring.go	"Expiration (days, 0 = never)"	backlog	NewFormItem
 internal/ui/keyring.go	"Passphrase"	backlog	NewFormItem
 internal/ui/keyring.go	"Confirm"	backlog	NewFormItem
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Generate"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Generate new key"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Generating key..."	backlog	NewCustomConfirm
-internal/ui/keyring.go	"New key created"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"invalid expiration"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"passphrases do not match"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
 internal/ui/keyring.go	"The file will contain private cryptographic material. Store it in a secure location."	backlog	muted

@@ -245,6 +245,70 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestGenerateKeyDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showGenerateKey()
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("generate key dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Gerar nova chave",
+		"Nome",
+		"E-mail",
+		"Comentário",
+		"Algoritmo",
+		"Tamanho da chave",
+		"Expiração (dias, 0 = nunca)",
+		"Senha",
+		"Confirmar",
+		"Use uma senha longa e única.",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized generate-key text %q not found in %v", want, texts)
+		}
+	}
+
+	for _, want := range []string{"Nome completo", "Opcional", "Recomendada", "Repita a senha"} {
+		if findEntryByPlaceholder(popup.Content, want) == nil {
+			t.Fatalf("localized generate-key placeholder %q not found", want)
+		}
+	}
+
+	checks := checkLabels(popup.Content)
+	if !checks["Armazenar no cofre do sistema"] {
+		t.Fatalf("localized store-passphrase check not found in %v", checks)
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Gerar", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized generate-key button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
@@ -1015,6 +1079,13 @@ func collectButtonLabels(object fyne.CanvasObject, labels map[string]bool) {
 func findEntryByPlaceholder(object fyne.CanvasObject, placeholder string) *widget.Entry {
 	if entry, ok := object.(*widget.Entry); ok && entry.PlaceHolder == placeholder {
 		return entry
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			if entry := findEntryByPlaceholder(item.Widget, placeholder); entry != nil {
+				return entry
+			}
+		}
 	}
 	if tabs, ok := object.(*container.AppTabs); ok {
 		for _, item := range tabs.Items {

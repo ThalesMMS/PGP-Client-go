@@ -54,6 +54,30 @@ const (
 	textSettingsErrExpiry    = "settings.error.expiry"
 	textSettingsErrCache     = "settings.error.cache"
 	textSettingsErrBackup    = "settings.error.backup"
+	textKeygenTitle          = "keygen.title"
+	textKeygenName           = "keygen.name"
+	textKeygenNameHelp       = "keygen.name_placeholder"
+	textKeygenEmail          = "keygen.email"
+	textKeygenComment        = "keygen.comment"
+	textKeygenOptional       = "keygen.optional"
+	textKeygenAlgorithm      = "keygen.algorithm"
+	textKeygenKeySize        = "keygen.key_size"
+	textKeygenExpiration     = "keygen.expiration_days"
+	textKeygenPassphrase     = "keygen.passphrase"
+	textKeygenRecommended    = "keygen.recommended"
+	textKeygenConfirm        = "keygen.confirm"
+	textKeygenRepeat         = "keygen.repeat_passphrase"
+	textKeygenStoreVault     = "keygen.store_in_vault"
+	textKeygenStrengthHelp   = "keygen.strength_help"
+	textKeygenNoPassphrase   = "keygen.no_passphrase"
+	textKeygenShort          = "keygen.short_passphrase"
+	textKeygenReasonable     = "keygen.reasonable_passphrase"
+	textKeygenLong           = "keygen.long_passphrase"
+	textKeygenGenerate       = "keygen.generate"
+	textKeygenErrMismatch    = "keygen.error.passphrase_mismatch"
+	textKeygenErrExpiration  = "keygen.error.expiration"
+	textKeygenGenerating     = "keygen.generating"
+	textKeygenCreated        = "keygen.created"
 	textKeyringLoadError     = "keyring.load_error"
 	textKeyringSearch        = "keyring.search"
 	textKeyringFilterAll     = "keyring.filter.all"
@@ -132,6 +156,30 @@ var englishText = map[string]string{
 	textSettingsErrExpiry:    "invalid default expiration",
 	textSettingsErrCache:     "cache must be at least 1 minute",
 	textSettingsErrBackup:    "invalid backup interval",
+	textKeygenTitle:          "Generate new key",
+	textKeygenName:           "Name",
+	textKeygenNameHelp:       "Full name",
+	textKeygenEmail:          "Email",
+	textKeygenComment:        "Comment",
+	textKeygenOptional:       "Optional",
+	textKeygenAlgorithm:      "Algorithm",
+	textKeygenKeySize:        "Key size",
+	textKeygenExpiration:     "Expiration (days, 0 = never)",
+	textKeygenPassphrase:     "Passphrase",
+	textKeygenRecommended:    "Recommended",
+	textKeygenConfirm:        "Confirm",
+	textKeygenRepeat:         "Repeat the passphrase",
+	textKeygenStoreVault:     "Store in system vault",
+	textKeygenStrengthHelp:   "Use a long, unique passphrase.",
+	textKeygenNoPassphrase:   "No passphrase: the key will be stored without local protection.",
+	textKeygenShort:          "Short passphrase; use at least 12 characters.",
+	textKeygenReasonable:     "Reasonable strength; a longer passphrase is preferred.",
+	textKeygenLong:           "Long passphrase.",
+	textKeygenGenerate:       "Generate",
+	textKeygenErrMismatch:    "passphrases do not match",
+	textKeygenErrExpiration:  "invalid expiration",
+	textKeygenGenerating:     "Generating key...",
+	textKeygenCreated:        "New key created",
 	textKeyringLoadError:     "Failed to load keys: %s",
 	textKeyringSearch:        "Search keys...",
 	textKeyringFilterAll:     "All",
@@ -210,6 +258,30 @@ var portugueseText = map[string]string{
 	textSettingsErrExpiry:    "expiração padrão inválida",
 	textSettingsErrCache:     "o cache deve ser de pelo menos 1 minuto",
 	textSettingsErrBackup:    "intervalo de backup inválido",
+	textKeygenTitle:          "Gerar nova chave",
+	textKeygenName:           "Nome",
+	textKeygenNameHelp:       "Nome completo",
+	textKeygenEmail:          "E-mail",
+	textKeygenComment:        "Comentário",
+	textKeygenOptional:       "Opcional",
+	textKeygenAlgorithm:      "Algoritmo",
+	textKeygenKeySize:        "Tamanho da chave",
+	textKeygenExpiration:     "Expiração (dias, 0 = nunca)",
+	textKeygenPassphrase:     "Senha",
+	textKeygenRecommended:    "Recomendada",
+	textKeygenConfirm:        "Confirmar",
+	textKeygenRepeat:         "Repita a senha",
+	textKeygenStoreVault:     "Armazenar no cofre do sistema",
+	textKeygenStrengthHelp:   "Use uma senha longa e única.",
+	textKeygenNoPassphrase:   "Sem senha: a chave será armazenada sem proteção local.",
+	textKeygenShort:          "Senha curta; use pelo menos 12 caracteres.",
+	textKeygenReasonable:     "Força razoável; uma senha mais longa é preferível.",
+	textKeygenLong:           "Senha longa.",
+	textKeygenGenerate:       "Gerar",
+	textKeygenErrMismatch:    "as senhas não correspondem",
+	textKeygenErrExpiration:  "expiração inválida",
+	textKeygenGenerating:     "Gerando chave...",
+	textKeygenCreated:        "Nova chave criada",
 	textKeyringLoadError:     "Falha ao carregar chaves: %s",
 	textKeyringSearch:        "Buscar chaves...",
 	textKeyringFilterAll:     "Todas",

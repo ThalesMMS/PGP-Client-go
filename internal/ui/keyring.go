@@ -341,11 +341,11 @@ func boolText(value bool) string {
 func (d *Desktop) showGenerateKey() {
 	settings := d.service.Settings()
 	name := widget.NewEntry()
-	name.SetPlaceHolder("Full name")
+	name.SetPlaceHolder(d.tr(textKeygenNameHelp))
 	email := widget.NewEntry()
 	email.SetPlaceHolder("name@example.com")
 	comment := widget.NewEntry()
-	comment.SetPlaceHolder("Optional")
+	comment.SetPlaceHolder(d.tr(textKeygenOptional))
 	algorithm := widget.NewSelect(keyAlgorithmOptions(), nil)
 	bits := widget.NewSelect(nil, nil)
 	algorithm.OnChanged = func(value string) {
@@ -357,47 +357,47 @@ func (d *Desktop) showGenerateKey() {
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(settings.DefaultExpiryDays))
 	passphrase := widget.NewPasswordEntry()
-	passphrase.SetPlaceHolder("Recommended")
+	passphrase.SetPlaceHolder(d.tr(textKeygenRecommended))
 	confirm := widget.NewPasswordEntry()
-	confirm.SetPlaceHolder("Repeat the passphrase")
-	remember := widget.NewCheck("Store in system vault", nil)
+	confirm.SetPlaceHolder(d.tr(textKeygenRepeat))
+	remember := widget.NewCheck(d.tr(textKeygenStoreVault), nil)
 	remember.SetChecked(settings.RememberPassphrases)
-	strength := muted("Use a long, unique passphrase.")
+	strength := muted(d.tr(textKeygenStrengthHelp))
 	passphrase.OnChanged = func(value string) {
 		switch {
 		case len(value) == 0:
-			strength.SetText("No passphrase: the key will be stored without local protection.")
+			strength.SetText(d.tr(textKeygenNoPassphrase))
 		case len(value) < 12:
-			strength.SetText("Short passphrase; use at least 12 characters.")
+			strength.SetText(d.tr(textKeygenShort))
 		case len(value) < 20:
-			strength.SetText("Reasonable strength; a longer passphrase is preferred.")
+			strength.SetText(d.tr(textKeygenReasonable))
 		default:
-			strength.SetText("Long passphrase.")
+			strength.SetText(d.tr(textKeygenLong))
 		}
 	}
 	form := widget.NewForm(
-		widget.NewFormItem("Name", name),
-		widget.NewFormItem("Email", email),
-		widget.NewFormItem("Comment", comment),
-		widget.NewFormItem("Algorithm", algorithm),
-		widget.NewFormItem("Key size", bits),
-		widget.NewFormItem("Expiration (days, 0 = never)", expiry),
-		widget.NewFormItem("Passphrase", passphrase),
-		widget.NewFormItem("Confirm", confirm),
+		widget.NewFormItem(d.tr(textKeygenName), name),
+		widget.NewFormItem(d.tr(textKeygenEmail), email),
+		widget.NewFormItem(d.tr(textKeygenComment), comment),
+		widget.NewFormItem(d.tr(textKeygenAlgorithm), algorithm),
+		widget.NewFormItem(d.tr(textKeygenKeySize), bits),
+		widget.NewFormItem(d.tr(textKeygenExpiration), expiry),
+		widget.NewFormItem(d.tr(textKeygenPassphrase), passphrase),
+		widget.NewFormItem(d.tr(textKeygenConfirm), confirm),
 	)
 	content := container.NewVBox(form, strength, remember)
-	prompt := dialog.NewCustomConfirm("Generate new key", "Generate", "Cancel", content, func(ok bool) {
+	prompt := dialog.NewCustomConfirm(d.tr(textKeygenTitle), d.tr(textKeygenGenerate), d.tr(textSettingsCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}
 		if passphrase.Text != confirm.Text {
-			dialog.ShowError(errors.New("passphrases do not match"), d.window)
+			dialog.ShowError(errors.New(d.tr(textKeygenErrMismatch)), d.window)
 			return
 		}
 		keyBits, _ := strconv.Atoi(bits.Selected)
 		expiryDays, err := strconv.Atoi(strings.TrimSpace(expiry.Text))
 		if err != nil || expiryDays < 0 {
-			dialog.ShowError(errors.New("invalid expiration"), d.window)
+			dialog.ShowError(errors.New(d.tr(textKeygenErrExpiration)), d.window)
 			return
 		}
 		req := model.KeyGenerationRequest{
@@ -412,13 +412,13 @@ func (d *Desktop) showGenerateKey() {
 		}
 		passphrase.SetText("")
 		confirm.SetText("")
-		d.runAsync("Generating key...", func() error {
+		d.runAsync(d.tr(textKeygenGenerating), func() error {
 			_, err := d.service.GenerateKey(req)
 			return err
 		}, func() {
 			_ = d.reloadKeys()
 			d.showPage(pageKeyring)
-			d.setStatus("New key created")
+			d.setStatus(d.tr(textKeygenCreated))
 		})
 	}, d.window)
 	prompt.Resize(fyne.NewSize(620, 600))
