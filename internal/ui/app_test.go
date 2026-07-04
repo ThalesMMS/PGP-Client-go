@@ -53,6 +53,34 @@ func TestDesktopPagesRender(t *testing.T) {
 	}
 }
 
+func TestDesktopSidebarUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	labels := buttonLabels(desktop.window.Content())
+	for _, want := range []string{"Chaves", "Criptografar", "Descriptografar", "Assinar", "Verificar", "Preferências", "Bloquear agora"} {
+		if !labels[want] {
+			t.Fatalf("localized button %q not found in %v", want, labels)
+		}
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
@@ -344,6 +372,35 @@ func findCheckGroup(object fyne.CanvasObject) *widget.CheckGroup {
 		}
 	}
 	return nil
+}
+
+func buttonLabels(object fyne.CanvasObject) map[string]bool {
+	labels := make(map[string]bool)
+	collectButtonLabels(object, labels)
+	return labels
+}
+
+func collectButtonLabels(object fyne.CanvasObject, labels map[string]bool) {
+	if button, ok := object.(*widget.Button); ok {
+		labels[button.Text] = true
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			collectButtonLabels(item.Content, labels)
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		collectButtonLabels(scroll.Content, labels)
+	}
+	if split, ok := object.(*container.Split); ok {
+		collectButtonLabels(split.Leading, labels)
+		collectButtonLabels(split.Trailing, labels)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			collectButtonLabels(child, labels)
+		}
+	}
 }
 
 func findEntryByPlaceholder(object fyne.CanvasObject, placeholder string) *widget.Entry {

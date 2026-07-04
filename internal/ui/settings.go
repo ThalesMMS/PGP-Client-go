@@ -15,6 +15,8 @@ import (
 
 func (d *Desktop) showSettings() {
 	current := d.service.Settings()
+	language := widget.NewSelect(languageOptions(), nil)
+	language.SetSelected(languageLabel(current.Language))
 	armor := widget.NewCheck("Use ASCII armor by default", nil)
 	armor.SetChecked(current.DefaultArmor)
 	algorithm := widget.NewSelect(keyAlgorithmOptions(), nil)
@@ -71,7 +73,10 @@ func (d *Desktop) showSettings() {
 			confirmDelete,
 			warnTrust,
 		),
-		section("Interface", showFullID),
+		section("Interface",
+			widget.NewForm(widget.NewFormItem(d.tr(textSettingsLanguage), language)),
+			showFullID,
+		),
 	)
 	network := container.NewVBox(
 		section("Keyserver",
@@ -84,12 +89,12 @@ func (d *Desktop) showSettings() {
 		),
 	)
 	tabs := container.NewAppTabs(
-		container.NewTabItem("General", container.NewVScroll(general)),
+		container.NewTabItem(d.tr(textSettingsGeneral), container.NewVScroll(general)),
 		container.NewTabItem("Network and backup", container.NewVScroll(network)),
 	)
 	tabs.SetTabLocation(container.TabLocationTop)
 
-	prompt := dialog.NewCustomConfirm("Preferences", "Save", "Cancel", tabs, func(ok bool) {
+	prompt := dialog.NewCustomConfirm(d.tr(textSettingsTitle), d.tr(textSettingsSave), d.tr(textSettingsCancel), tabs, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -114,7 +119,7 @@ func (d *Desktop) showSettings() {
 			return
 		}
 		settings := model.Settings{
-			Language:                     current.Language,
+			Language:                     languageCode(language.Selected),
 			DefaultArmor:                 armor.Checked,
 			DefaultKeyAlgorithm:          model.NormalizeDefaultKeyAlgorithm(algorithm.Selected),
 			DefaultKeyBits:               keyBits,
@@ -134,7 +139,8 @@ func (d *Desktop) showSettings() {
 			dialog.ShowError(err, d.window)
 			return
 		}
-		d.setStatus("Preferences saved")
+		d.buildWindow()
+		d.setStatus(d.tr(textSettingsSaved))
 	}, d.window)
 	prompt.Resize(fyne.NewSize(680, 600))
 	prompt.Show()

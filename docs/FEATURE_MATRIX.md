@@ -62,8 +62,8 @@ Status values:
 | Share extension | macOS share-sheet encryption UI | Gap | Go has no Share Extension. The closest substitutes are drag-and-drop, file open routing, CLI and Automator. |
 | Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Gap | Go has no App Group container because it has no extension targets. |
 | Reveal output in Finder | Native reveal selected output files | Parity | Go enables a Reveal action after successful file encrypt, decrypt, sign and verified-output workflows; on macOS it calls Finder selection through `open -R`, with Explorer and `xdg-open` fallbacks on other platforms. |
-| Localization | Localized app and extension strings for multiple locales | Gap | Go currently presents English UI strings. The `Language` setting is persisted but no localized resource catalog is wired. |
-| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP also has richer localization and notification settings. |
+| Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus and language preference, with English and Portuguese catalogs plus English fallback. It does not yet have full-view translation coverage, parity checks or MacPGP's six-locale resource catalog. |
+| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP also has richer localization and notification settings. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
@@ -97,6 +97,7 @@ Go/Fyne app:
 - `internal/pgp/backup.go`
 - `internal/pgp/keyserver.go`
 - `internal/ui/app.go`
+- `internal/ui/i18n.go`
 - `internal/ui/keyring.go`
 - `internal/ui/operations.go`
 - `internal/ui/workflow_state.go`

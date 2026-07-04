@@ -68,7 +68,8 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 	if iconBytes, err := embeddedAssets.ReadFile("icon.png"); err == nil {
 		application.SetIcon(fyne.NewStaticResource("pgp-client.png", iconBytes))
 	}
-	window := application.NewWindow("PGP Client")
+	settings := service.Settings()
+	window := application.NewWindow(localize(settings.Language, textAppTitle))
 	window.Resize(fyne.NewSize(1280, 800))
 	window.SetMaster()
 
@@ -78,7 +79,7 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 		service:    service,
 		content:    container.NewMax(),
 		status:     widget.NewLabel("Ready"),
-		workflow:   newWorkflowSessionState(service.Settings()),
+		workflow:   newWorkflowSessionState(settings),
 		navButtons: make(map[pageID]*widget.Button),
 	}
 	if err := desktop.reloadKeys(); err != nil {
@@ -192,10 +193,10 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 	logoBackground := canvas.NewRectangle(color.NRGBA{R: 255, G: 149, B: 48, A: 30})
 	logoBackground.CornerRadius = 10
 	logoBadge := container.NewStack(logoBackground, spacer(48, 48), container.NewCenter(logo))
-	title := canvas.NewText("PGP Client", theme.Color(theme.ColorNameForeground))
+	title := canvas.NewText(d.tr(textAppTitle), theme.Color(theme.ColorNameForeground))
 	title.TextStyle = fyne.TextStyle{Bold: true}
 	title.TextSize = 17
-	subtitle := canvas.NewText("OpenPGP toolkit", theme.Color(theme.ColorNamePlaceHolder))
+	subtitle := canvas.NewText(d.tr(textAppSubtitle), theme.Color(theme.ColorNamePlaceHolder))
 	subtitle.TextSize = 11
 	header := container.NewHBox(logoBadge, container.NewVBox(spacer(1, 2), title, subtitle))
 
@@ -205,9 +206,9 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 		d.navButtons[id] = button
 		return button
 	}
-	settingsButton := widget.NewButtonWithIcon("Preferences", theme.SettingsIcon(), d.showSettings)
+	settingsButton := widget.NewButtonWithIcon(d.tr(textPreferences), theme.SettingsIcon(), d.showSettings)
 	settingsButton.Alignment = widget.ButtonAlignLeading
-	lockButton := widget.NewButtonWithIcon("Lock now", theme.LogoutIcon(), func() {
+	lockButton := widget.NewButtonWithIcon(d.tr(textLockNow), theme.LogoutIcon(), func() {
 		d.lockSensitiveSession("Sensitive session locked")
 	})
 	lockButton.Alignment = widget.ButtonAlignLeading
@@ -218,14 +219,14 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 		container.NewVBox(canvas.NewLine(theme.Color(theme.ColorNameSeparator)), spacer(1, 4), settingsButton, lockButton, spacer(1, 4)),
 		nil, nil,
 		container.NewVBox(
-			sidebarSectionLabel("KEYS"),
-			makeNav(pageKeyring, "Keyring", theme.StorageIcon()),
+			sidebarSectionLabel(d.tr(textSidebarKeys)),
+			makeNav(pageKeyring, d.tr(textNavKeyring), theme.StorageIcon()),
 			spacer(1, 14),
-			sidebarSectionLabel("OPERATIONS"),
-			makeNav(pageEncrypt, "Encrypt", theme.LoginIcon()),
-			makeNav(pageDecrypt, "Decrypt", theme.LogoutIcon()),
-			makeNav(pageSign, "Sign", theme.DocumentCreateIcon()),
-			makeNav(pageVerify, "Verify", theme.ConfirmIcon()),
+			sidebarSectionLabel(d.tr(textSidebarActions)),
+			makeNav(pageEncrypt, d.tr(textNavEncrypt), theme.LoginIcon()),
+			makeNav(pageDecrypt, d.tr(textNavDecrypt), theme.LogoutIcon()),
+			makeNav(pageSign, d.tr(textNavSign), theme.DocumentCreateIcon()),
+			makeNav(pageVerify, d.tr(textNavVerify), theme.ConfirmIcon()),
 		),
 	)
 	padded := container.NewPadded(body)
@@ -234,25 +235,32 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 
 func (d *Desktop) mainMenu() *fyne.MainMenu {
 	return fyne.NewMainMenu(
-		fyne.NewMenu("File",
-			fyne.NewMenuItem("Generate new key...", d.showGenerateKey),
-			fyne.NewMenuItem("Import key...", d.importKeyDialog),
+		fyne.NewMenu(d.tr(textMenuFile),
+			fyne.NewMenuItem(d.tr(textMenuNewKey), d.showGenerateKey),
+			fyne.NewMenuItem(d.tr(textMenuImportKey), d.importKeyDialog),
 			fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem("Create encrypted backup...", d.showBackup),
-			fyne.NewMenuItem("Restore backup...", d.showRestore),
+			fyne.NewMenuItem(d.tr(textMenuBackup), d.showBackup),
+			fyne.NewMenuItem(d.tr(textMenuRestore), d.showRestore),
 			fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem("Quit", d.app.Quit),
+			fyne.NewMenuItem(d.tr(textMenuQuit), d.app.Quit),
 		),
-		fyne.NewMenu("Keys",
-			fyne.NewMenuItem("Search server...", d.showKeyserverSearch),
-			fyne.NewMenuItem("Lock session", func() {
+		fyne.NewMenu(d.tr(textMenuKeys),
+			fyne.NewMenuItem(d.tr(textMenuSearch), d.showKeyserverSearch),
+			fyne.NewMenuItem(d.tr(textMenuLock), func() {
 				d.lockSensitiveSession("Sensitive session locked")
 			}),
 		),
-		fyne.NewMenu("Help",
-			fyne.NewMenuItem("About PGP Client", d.showAbout),
+		fyne.NewMenu(d.tr(textMenuHelp),
+			fyne.NewMenuItem(d.tr(textMenuAbout), d.showAbout),
 		),
 	)
+}
+
+func (d *Desktop) tr(key string) string {
+	if d == nil || d.service == nil {
+		return localize("", key)
+	}
+	return localize(d.service.Settings().Language, key)
 }
 
 func (d *Desktop) showPage(id pageID) {
