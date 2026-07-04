@@ -109,6 +109,13 @@ func localize(language, key string) string {
 	return key
 }
 
+func localizationCatalogs() map[string]map[string]string {
+	return map[string]map[string]string{
+		"en":    englishText,
+		"pt-BR": portugueseText,
+	}
+}
+
 func languageOptions() []string {
 	return []string{"Português (Brasil)", "English"}
 }

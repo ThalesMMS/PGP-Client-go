@@ -18,3 +18,22 @@ func TestLocalizeUsesPortugueseAndFallsBackToEnglish(t *testing.T) {
 		t.Fatalf("missing key fallback = %q", got)
 	}
 }
+
+func TestLocalizationCatalogsHaveMatchingKeys(t *testing.T) {
+	catalogs := localizationCatalogs()
+	if len(catalogs) < 2 {
+		t.Fatalf("catalog count = %d, want at least 2", len(catalogs))
+	}
+	for language, catalog := range catalogs {
+		for key := range englishText {
+			if _, ok := catalog[key]; !ok {
+				t.Fatalf("%s catalog missing key %q", language, key)
+			}
+		}
+		for key := range catalog {
+			if _, ok := englishText[key]; !ok {
+				t.Fatalf("%s catalog has extra key %q", language, key)
+			}
+		}
+	}
+}
