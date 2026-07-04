@@ -93,7 +93,7 @@ func usage() {
 
 Usage:
   pgp-client-cli list [--json]
-  pgp-client-cli generate --name NAME --email EMAIL [--bits 3072] [--expires 730]
+  pgp-client-cli generate --name NAME --email EMAIL [--algorithm rsa|eddsa] [--bits 3072] [--expires 730]
   pgp-client-cli import FILE [FILE...]
   pgp-client-cli export-public  --key FINGERPRINT --out FILE
   pgp-client-cli export-private --key FINGERPRINT --out FILE
@@ -146,7 +146,8 @@ func generateKey(service *pgpcore.Service, args []string) error {
 	name := fs.String("name", "", "name")
 	email := fs.String("email", "", "email")
 	comment := fs.String("comment", "", "comment")
-	bits := fs.Int("bits", 3072, "RSA 2048, 3072 or 4096")
+	algorithm := fs.String("algorithm", "rsa", "key algorithm: rsa or eddsa")
+	bits := fs.Int("bits", 0, "RSA 2048, 3072 or 4096; EdDSA 256")
 	expires := fs.Int("expires", 730, "expiration in days; 0 = never")
 	unprotected := fs.Bool("unprotected", false, "do not protect the private key")
 	remember := fs.Bool("remember", false, "store the passphrase in the system vault")
@@ -171,6 +172,7 @@ func generateKey(service *pgpcore.Service, args []string) error {
 		}
 	}
 	info, err := service.GenerateKey(model.KeyGenerationRequest{
+		Algorithm:      *algorithm,
 		Name:           *name,
 		Email:          *email,
 		Comment:        *comment,

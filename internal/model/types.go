@@ -96,8 +96,9 @@ func DefaultSettings() Settings {
 	}
 }
 
-// KeyGenerationRequest defines a new RSA OpenPGP key.
+// KeyGenerationRequest defines a new OpenPGP key.
 type KeyGenerationRequest struct {
+	Algorithm      string
 	Name           string
 	Email          string
 	Comment        string

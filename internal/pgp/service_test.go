@@ -178,6 +178,52 @@ func TestPassphrasePromptAndInvalidPassphrase(t *testing.T) {
 	}
 }
 
+func TestGenerateEdDSAKeySupportsEncryptAndSign(t *testing.T) {
+	service := newTestService(t)
+	info, err := service.GenerateKey(model.KeyGenerationRequest{
+		Algorithm:  "EdDSA",
+		Name:       "Ed",
+		Email:      "ed@example.test",
+		Bits:       256,
+		ExpiryDays: 30,
+		Passphrase: []byte("ed-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Algorithm != "EdDSA" || info.Bits != 256 {
+		t.Fatalf("algorithm = %s-%d, want EdDSA-256", info.Algorithm, info.Bits)
+	}
+	if !info.CanEncrypt || !info.CanVerify {
+		t.Fatalf("generated EdDSA key lacks expected capabilities: %+v", info)
+	}
+	service.LockNow()
+	ciphertext, err := service.Encrypt(model.EncryptRequest{
+		Plaintext:             []byte("ed25519/x25519 round trip"),
+		RecipientFingerprints: []string{info.Fingerprint},
+		SignerFingerprint:     info.Fingerprint,
+		SignerPassphrase:      []byte("ed-long-passphrase"),
+		Armor:                 true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.LockNow()
+	result, err := service.Decrypt(model.DecryptRequest{
+		Ciphertext: ciphertext,
+		Passphrases: map[string][]byte{
+			info.Fingerprint: []byte("ed-long-passphrase"),
+		},
+		UTF8: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(result.Plaintext) != "ed25519/x25519 round trip" || !result.SignatureValid {
+		t.Fatalf("unexpected decrypt result: %+v", result)
+	}
+}
+
 func TestSetKeyExpirationUpdatesLockedSecretKey(t *testing.T) {
 	service := newTestService(t)
 	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")

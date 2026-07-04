@@ -331,8 +331,23 @@ func (d *Desktop) showGenerateKey() {
 	email.SetPlaceHolder("name@example.com")
 	comment := widget.NewEntry()
 	comment.SetPlaceHolder("Optional")
+	algorithm := widget.NewSelect([]string{"RSA", "EdDSA"}, nil)
+	algorithm.SetSelected("RSA")
 	bits := widget.NewSelect([]string{"2048", "3072", "4096"}, nil)
 	bits.SetSelected(strconv.Itoa(settings.DefaultKeyBits))
+	algorithm.OnChanged = func(value string) {
+		switch value {
+		case "EdDSA":
+			bits.Options = []string{"256"}
+			bits.SetSelected("256")
+			bits.Disable()
+		default:
+			bits.Options = []string{"2048", "3072", "4096"}
+			bits.SetSelected(strconv.Itoa(settings.DefaultKeyBits))
+			bits.Enable()
+		}
+		bits.Refresh()
+	}
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(settings.DefaultExpiryDays))
 	passphrase := widget.NewPasswordEntry()
@@ -358,7 +373,8 @@ func (d *Desktop) showGenerateKey() {
 		widget.NewFormItem("Name", name),
 		widget.NewFormItem("Email", email),
 		widget.NewFormItem("Comment", comment),
-		widget.NewFormItem("RSA", bits),
+		widget.NewFormItem("Algorithm", algorithm),
+		widget.NewFormItem("Key size", bits),
 		widget.NewFormItem("Expiration (days, 0 = never)", expiry),
 		widget.NewFormItem("Passphrase", passphrase),
 		widget.NewFormItem("Confirm", confirm),
@@ -379,6 +395,7 @@ func (d *Desktop) showGenerateKey() {
 			return
 		}
 		req := model.KeyGenerationRequest{
+			Algorithm:      algorithm.Selected,
 			Name:           name.Text,
 			Email:          email.Text,
 			Comment:        comment.Text,
@@ -389,7 +406,7 @@ func (d *Desktop) showGenerateKey() {
 		}
 		passphrase.SetText("")
 		confirm.SetText("")
-		d.runAsync("Generating RSA key...", func() error {
+		d.runAsync("Generating key...", func() error {
 			_, err := d.service.GenerateKey(req)
 			return err
 		}, func() {

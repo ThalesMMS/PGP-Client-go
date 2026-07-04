@@ -19,8 +19,8 @@ Status values:
 |---|---|---|---|
 | Platform target | Native SwiftUI macOS app for Apple Silicon and modern macOS | Alternative | Go/Fyne targets macOS, Linux and Windows from one codebase. This trades native macOS extension depth for portability. |
 | Main app navigation | Keyring, Encrypt, Decrypt, Sign, Verify, Settings and backup flows | Parity | The Go sidebar and menus expose the same core work areas. |
-| Key generation algorithms | RSA, ECDSA P-256/P-384/P-521 and EdDSA Ed25519/X25519 | Partial | Go generation is RSA-only: 2048, 3072 or 4096 bits. Imported ECC keys may be displayed if parsed by the OpenPGP stack, but there is no ECC generation UI or CLI. |
-| Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, RSA size, expiration days, passphrase and optional system-vault storage. |
+| Key generation algorithms | RSA, ECDSA P-256/P-384/P-521 and EdDSA Ed25519/X25519 | Partial | Go generates RSA 2048, 3072 or 4096-bit keys and EdDSA 256-bit keys. ECDSA P-256/P-384/P-521 generation remains missing. Imported ECC keys may be displayed if parsed by the OpenPGP stack. |
+| Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, algorithm, supported key size, expiration days, passphrase and optional system-vault storage. |
 | Expiration editing | Existing supported secret keys can have expiration changed | Parity | Go edits supported secret-key expiration from key details and the CLI, including clearing expiration to "never". |
 | Expiration enforcement | Expired keys are excluded/rejected for encryption and signing | Parity | Go recipient and signer selectors filter expired keys; service extraction recomputes expiration from loaded key material. |
 | Revocation workflow | Generate, import and apply revocation certificates; manage revocation from key details | Partial | Go can revoke a local secret key in place and export or publish the revoked key. It does not expose standalone revocation certificate generation, import or apply flows. |
@@ -74,8 +74,8 @@ Status values:
 1. Native macOS extensions: Finder Sync, Quick Look, Thumbnail and Share
    Extension require Xcode App Extension targets, entitlements, signing and App
    Group review. They are outside pure Fyne scope.
-2. ECC key generation: MacPGP generates ECDSA and EdDSA keys; Go generation is
-   RSA-only.
+2. ECC key generation: MacPGP generates ECDSA and EdDSA keys; Go now generates
+   EdDSA, but ECDSA P-256/P-384/P-521 generation remains missing.
 3. Existing-key lifecycle tools: Go lacks standalone revocation certificate
    generation/import/apply workflows.
 4. Keyserver hardening parity: Go has search/import/refresh/upload over HTTPS

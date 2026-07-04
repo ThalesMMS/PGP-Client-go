@@ -12,7 +12,9 @@ import (
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
+	"github.com/ProtonMail/gopenpgp/v3/constants"
 	gcrypto "github.com/ProtonMail/gopenpgp/v3/crypto"
+	"github.com/ProtonMail/gopenpgp/v3/profile"
 	keyring "github.com/zalando/go-keyring"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
@@ -108,6 +110,7 @@ func (s *Service) MarkBackupCreated() error {
 }
 
 func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, error) {
+	req.Algorithm = strings.TrimSpace(req.Algorithm)
 	req.Name = strings.TrimSpace(req.Name)
 	req.Email = strings.TrimSpace(req.Email)
 	req.Comment = strings.TrimSpace(req.Comment)
@@ -119,12 +122,6 @@ func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, er
 		if err != nil || !strings.EqualFold(address.Address, req.Email) {
 			return model.KeyInfo{}, errors.New("invalid email")
 		}
-	}
-	if req.Bits == 0 {
-		req.Bits = s.Settings().DefaultKeyBits
-	}
-	if req.Bits != 2048 && req.Bits != 3072 && req.Bits != 4096 {
-		return model.KeyInfo{}, model.ErrUnsupportedKeySize
 	}
 	if req.ExpiryDays < 0 {
 		return model.KeyInfo{}, errors.New("expiration cannot be negative")
@@ -138,14 +135,13 @@ func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, er
 		lifetime = uint32(seconds)
 	}
 
-	config := &packet.Config{
-		Algorithm:       packet.PubKeyAlgoRSA,
-		RSABits:         req.Bits,
-		KeyLifetimeSecs: lifetime,
+	config, err := s.keyGenerationConfig(req, lifetime)
+	if err != nil {
+		return model.KeyInfo{}, err
 	}
 	entity, err := openpgp.NewEntity(req.Name, req.Comment, req.Email, config)
 	if err != nil {
-		return model.KeyInfo{}, fmt.Errorf("generate RSA key: %w", err)
+		return model.KeyInfo{}, fmt.Errorf("generate %s key: %w", keyAlgorithmLabel(req.Algorithm), err)
 	}
 	key, err := gcrypto.NewKeyFromEntity(entity)
 	if err != nil {
@@ -178,6 +174,47 @@ func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, er
 		}
 	}
 	return s.KeyInfo(fingerprint)
+}
+
+func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime uint32) (*packet.Config, error) {
+	algorithm := strings.ToUpper(strings.TrimSpace(req.Algorithm))
+	if algorithm == "" {
+		algorithm = "RSA"
+	}
+	switch algorithm {
+	case "RSA":
+		if req.Bits == 0 {
+			req.Bits = s.Settings().DefaultKeyBits
+		}
+		if req.Bits != 2048 && req.Bits != 3072 && req.Bits != 4096 {
+			return nil, model.ErrUnsupportedKeySize
+		}
+		return &packet.Config{
+			Algorithm:       packet.PubKeyAlgoRSA,
+			RSABits:         req.Bits,
+			KeyLifetimeSecs: lifetime,
+		}, nil
+	case "EDDSA", "ED25519":
+		if req.Bits == 0 {
+			req.Bits = 256
+		}
+		if req.Bits != 256 {
+			return nil, errors.New("unsupported EdDSA key size")
+		}
+		config := profile.Default().KeyGenerationConfig(constants.StandardSecurity)
+		config.KeyLifetimeSecs = lifetime
+		return config, nil
+	default:
+		return nil, errors.New("unsupported key algorithm")
+	}
+}
+
+func keyAlgorithmLabel(algorithm string) string {
+	algorithm = strings.TrimSpace(algorithm)
+	if algorithm == "" {
+		return "RSA"
+	}
+	return algorithm
 }
 
 func (s *Service) Import(data []byte) ([]model.KeyInfo, error) {
@@ -543,6 +580,10 @@ func extractKeyInfo(key *gcrypto.Key, metadata model.KeyMetadata) (model.KeyInfo
 	}
 
 	bits, _ := entity.PrimaryKey.BitLength()
+	algorithm := algorithmName(entity.PrimaryKey.PubKeyAlgo)
+	if algorithm == "EdDSA" {
+		bits = 256
+	}
 	created := entity.PrimaryKey.CreationTime
 	var expiresAt *time.Time
 	if selfSignature, err := entity.PrimarySelfSignature(time.Time{}, &packet.Config{}); err == nil &&
@@ -563,7 +604,7 @@ func extractKeyInfo(key *gcrypto.Key, metadata model.KeyMetadata) (model.KeyInfo
 		Email:       email,
 		Comment:     comment,
 		UserIDs:     identities,
-		Algorithm:   algorithmName(entity.PrimaryKey.PubKeyAlgo),
+		Algorithm:   algorithm,
 		Bits:        int(bits),
 		CreatedAt:   created,
 		ExpiresAt:   expiresAt,
@@ -597,7 +638,7 @@ func algorithmName(algorithm packet.PublicKeyAlgorithm) string {
 		return "ECDSA"
 	case packet.PubKeyAlgoECDH:
 		return "ECDH"
-	case packet.PubKeyAlgoEdDSA:
+	case packet.PubKeyAlgoEdDSA, packet.PubKeyAlgoEd25519:
 		return "EdDSA"
 	default:
 		return fmt.Sprintf("OpenPGP (%d)", algorithm)
