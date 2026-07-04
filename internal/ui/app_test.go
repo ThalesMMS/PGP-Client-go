@@ -258,6 +258,50 @@ func TestWorkflowDraftSurvivesPageNavigation(t *testing.T) {
 	}
 }
 
+func TestWorkflowSelectionSurvivesPageNavigation(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showPage(pageEncrypt)
+	recipients := findCheckGroup(desktop.content)
+	if recipients == nil || len(recipients.Options) == 0 {
+		t.Fatal("encrypt recipients not found")
+	}
+	selected := recipients.Options[0]
+	recipients.SetSelected([]string{selected})
+
+	desktop.showPage(pageKeyring)
+	desktop.showPage(pageEncrypt)
+
+	restored := findCheckGroup(desktop.content)
+	if restored == nil {
+		t.Fatal("restored encrypt recipients not found")
+	}
+	if len(restored.Selected) != 1 || restored.Selected[0] != selected {
+		t.Fatalf("restored recipients = %v, want %q", restored.Selected, selected)
+	}
+}
+
 func findAppTabs(object fyne.CanvasObject) *container.AppTabs {
 	if tabs, ok := object.(*container.AppTabs); ok {
 		return tabs
@@ -266,6 +310,36 @@ func findAppTabs(object fyne.CanvasObject) *container.AppTabs {
 		for _, child := range group.Objects {
 			if tabs := findAppTabs(child); tabs != nil {
 				return tabs
+			}
+		}
+	}
+	return nil
+}
+
+func findCheckGroup(object fyne.CanvasObject) *widget.CheckGroup {
+	if group, ok := object.(*widget.CheckGroup); ok {
+		return group
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			if group := findCheckGroup(item.Content); group != nil {
+				return group
+			}
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		return findCheckGroup(scroll.Content)
+	}
+	if split, ok := object.(*container.Split); ok {
+		if group := findCheckGroup(split.Leading); group != nil {
+			return group
+		}
+		return findCheckGroup(split.Trailing)
+	}
+	if container, ok := object.(*fyne.Container); ok {
+		for _, child := range container.Objects {
+			if group := findCheckGroup(child); group != nil {
+				return group
 			}
 		}
 	}

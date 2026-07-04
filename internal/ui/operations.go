@@ -200,11 +200,13 @@ func outputActions(window fyne.Window, output *widget.Entry, defaultName string,
 func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 	recipients, recipientLookup := d.recipientSelector()
 	signer, signerLookup := d.signerSelector()
+	bindCheckGroupFingerprints(recipients, recipientLookup, &d.workflow.Encrypt.TextRecipientKeys)
+	bindSelectFingerprint(signer, signerLookup, &d.workflow.Encrypt.TextSignerKey)
 	symmetric := widget.NewCheck("Encrypt with password instead of keys", nil)
 	password := widget.NewPasswordEntry()
 	password.SetPlaceHolder("Message password")
 	password.Disable()
-	symmetric.OnChanged = func(checked bool) {
+	bindCheckValue(symmetric, &d.workflow.Encrypt.TextUsePassword, func(checked bool) {
 		if checked {
 			password.Enable()
 			recipients.Disable()
@@ -212,12 +214,12 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 			password.Disable()
 			recipients.Enable()
 		}
-	}
+	})
 	armor := widget.NewCheck("ASCII armor (required for text)", nil)
 	armor.SetChecked(true)
 	armor.Disable()
 	compress := widget.NewCheck("Compress before encrypting", nil)
-	compress.SetChecked(true)
+	bindCheckValue(compress, &d.workflow.Encrypt.TextCompress, nil)
 	input := textEditor("Plaintext message")
 	bindEntryText(input, &d.workflow.Encrypt.TextInput)
 	output := textEditor("The encrypted message will appear here")
@@ -279,6 +281,8 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	recipients, recipientLookup := d.recipientSelector()
 	signer, signerLookup := d.signerSelector()
+	bindCheckGroupFingerprints(recipients, recipientLookup, &d.workflow.Encrypt.FileRecipientKeys)
+	bindSelectFingerprint(signer, signerLookup, &d.workflow.Encrypt.FileSignerKey)
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
@@ -289,13 +293,12 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	bindEntryText(inputPath, &d.workflow.Encrypt.FileInputPath)
 	bindEntryText(outputPath, &d.workflow.Encrypt.FileOutputPath)
 	armor := widget.NewCheck("ASCII armor", nil)
-	armor.SetChecked(d.service.Settings().DefaultArmor)
 	compress := widget.NewCheck("Compress", nil)
-	compress.SetChecked(true)
+	bindCheckValue(compress, &d.workflow.Encrypt.FileCompress, nil)
 	symmetric := widget.NewCheck("Use password instead of recipients", nil)
 	password := widget.NewPasswordEntry()
 	password.Disable()
-	symmetric.OnChanged = func(checked bool) {
+	bindCheckValue(symmetric, &d.workflow.Encrypt.FileUsePassword, func(checked bool) {
 		if checked {
 			password.Enable()
 			recipients.Disable()
@@ -303,7 +306,7 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			password.Disable()
 			recipients.Enable()
 		}
-	}
+	})
 	updateOutput := func() {
 		if strings.TrimSpace(inputPath.Text) == "" {
 			return
@@ -316,7 +319,7 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			updateOutput()
 		}
 	}
-	armor.OnChanged = func(bool) { updateOutput() }
+	bindCheckValue(armor, &d.workflow.Encrypt.FileArmor, func(bool) { updateOutput() })
 	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
@@ -490,6 +493,8 @@ func signatureModeSelect() (*widget.Select, map[string]model.SignatureMode) {
 func (d *Desktop) buildSignText() fyne.CanvasObject {
 	signer, signerLookup := d.privateKeySelector()
 	mode, modeLookup := signatureModeSelect()
+	bindSelectFingerprint(signer, signerLookup, &d.workflow.Sign.TextSignerKey)
+	bindSignatureMode(mode, modeLookup, &d.workflow.Sign.TextMode, nil)
 	armor := widget.NewCheck("ASCII armor (required for text)", nil)
 	armor.SetChecked(true)
 	armor.Disable()
@@ -542,8 +547,8 @@ func (d *Desktop) buildSignText() fyne.CanvasObject {
 func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	signer, signerLookup := d.privateKeySelector()
 	mode, modeLookup := signatureModeSelect()
+	bindSelectFingerprint(signer, signerLookup, &d.workflow.Sign.FileSignerKey)
 	armor := widget.NewCheck("ASCII armor", nil)
-	armor.SetChecked(true)
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
@@ -574,8 +579,8 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 			updateOutput()
 		}
 	}
-	mode.OnChanged = func(string) { updateOutput() }
-	armor.OnChanged = func(bool) { updateOutput() }
+	bindSignatureMode(mode, modeLookup, &d.workflow.Sign.FileMode, func(string) { updateOutput() })
+	bindCheckValue(armor, &d.workflow.Sign.FileArmor, func(bool) { updateOutput() })
 	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
@@ -622,13 +627,13 @@ func (d *Desktop) buildVerifyText() fyne.CanvasObject {
 	bindEntryText(output, &d.workflow.Verify.TextOutput)
 	output.Disable()
 	status := container.NewMax(muted("No verification performed"))
-	mode.OnChanged = func(value string) {
+	bindSignatureMode(mode, modeLookup, &d.workflow.Verify.TextMode, func(value string) {
 		if modeLookup[value] == model.SignatureDetached {
 			data.Enable()
 		} else {
 			data.Disable()
 		}
-	}
+	})
 	var verified model.VerifyResult
 	button := widget.NewButtonWithIcon("Verify", theme.ConfirmIcon(), func() {
 		req := model.VerifyRequest{
@@ -698,13 +703,13 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 	bindEntryText(signaturePath, &d.workflow.Verify.FileSignaturePath)
 	bindEntryText(outputPath, &d.workflow.Verify.FileOutputPath)
 	status := container.NewMax(muted("No verification performed"))
-	mode.OnChanged = func(value string) {
+	bindSignatureMode(mode, modeLookup, &d.workflow.Verify.FileMode, func(value string) {
 		if modeLookup[value] == model.SignatureDetached {
 			dataPath.Enable()
 		} else {
 			dataPath.Disable()
 		}
-	}
+	})
 	var verified model.VerifyResult
 	button := widget.NewButtonWithIcon("Verify file", theme.ConfirmIcon(), func() {
 		dataFile := dataPath.Text

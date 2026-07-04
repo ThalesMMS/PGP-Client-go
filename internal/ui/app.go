@@ -78,6 +78,7 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 		service:    service,
 		content:    container.NewMax(),
 		status:     widget.NewLabel("Ready"),
+		workflow:   newWorkflowSessionState(service.Settings()),
 		navButtons: make(map[pageID]*widget.Button),
 	}
 	if err := desktop.reloadKeys(); err != nil {
