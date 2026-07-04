@@ -66,7 +66,7 @@ Status values:
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP also has richer localization and notification settings. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
-| Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Partial | Go has `SECURITY.md`, notices and validation docs, but not Mac App Store privacy manifests, screenshot provenance or extension release guardrails. |
+| Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
 | Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write and Fyne rendering tests. It has no native-extension or macOS App Store release-gate coverage. |
 
 ## Highest-Value Parity Gaps
@@ -87,6 +87,7 @@ Go/Fyne app:
 
 - `README.md`
 - `docs/MACOS_INTEGRATION.md`
+- `docs/PRIVACY_COMPLIANCE.md`
 - `docs/ARCHITECTURE.md`
 - `cmd/pgp-client-cli/main.go`
 - `internal/model/types.go`
