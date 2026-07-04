@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	fynedesktop "fyne.io/fyne/v2/driver/desktop"
 	fynetest "fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
@@ -94,6 +95,51 @@ func TestDesktopSidebarUsesConfiguredLanguage(t *testing.T) {
 	lockButton.OnTapped()
 	if desktop.status.Text != "Sessão sensível bloqueada" {
 		t.Fatalf("lock status = %q", desktop.status.Text)
+	}
+}
+
+func TestMainMenuDefinesMacPGPShortcuts(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	menu := desktop.mainMenu()
+	for _, tt := range []struct {
+		menu     string
+		item     string
+		key      fyne.KeyName
+		modifier fyne.KeyModifier
+	}{
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuNewKey), key: fyne.KeyN, modifier: fyne.KeyModifierShortcutDefault},
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuImportKey), key: fyne.KeyI, modifier: fyne.KeyModifierShortcutDefault},
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuBackup), key: fyne.KeyB, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuRestore), key: fyne.KeyR, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
+		{menu: desktop.tr(textMenuKeys), item: desktop.tr(textMenuSearch), key: fyne.KeyK, modifier: fyne.KeyModifierShortcutDefault},
+		{menu: desktop.tr(textMenuKeys), item: desktop.tr(textMenuLock), key: fyne.KeyL, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierControl},
+	} {
+		t.Run(tt.item, func(t *testing.T) {
+			item := findMenuItem(menu, tt.menu, tt.item)
+			if item == nil {
+				t.Fatalf("menu item %q/%q not found", tt.menu, tt.item)
+			}
+			shortcut, ok := item.Shortcut.(*fynedesktop.CustomShortcut)
+			if !ok {
+				t.Fatalf("shortcut for %q = %T, want desktop.CustomShortcut", tt.item, item.Shortcut)
+			}
+			if shortcut.KeyName != tt.key || shortcut.Modifier != tt.modifier {
+				t.Fatalf("shortcut for %q = key %q modifier %v, want key %q modifier %v", tt.item, shortcut.KeyName, shortcut.Modifier, tt.key, tt.modifier)
+			}
+		})
 	}
 }
 
@@ -2266,6 +2312,23 @@ func findEntryByPlaceholder(object fyne.CanvasObject, placeholder string) *widge
 		for _, child := range group.Objects {
 			if entry := findEntryByPlaceholder(child, placeholder); entry != nil {
 				return entry
+			}
+		}
+	}
+	return nil
+}
+
+func findMenuItem(main *fyne.MainMenu, menuLabel, itemLabel string) *fyne.MenuItem {
+	if main == nil {
+		return nil
+	}
+	for _, menu := range main.Items {
+		if menu.Label != menuLabel {
+			continue
+		}
+		for _, item := range menu.Items {
+			if item.Label == itemLabel {
+				return item
 			}
 		}
 	}

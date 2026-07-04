@@ -19,7 +19,7 @@ Status values:
 |---|---|---|---|
 | Platform target | Native SwiftUI macOS app for Apple Silicon and modern macOS | Alternative | Go/Fyne targets macOS, Linux and Windows from one codebase. This trades native macOS extension depth for portability. |
 | Main app navigation | Keyring, Encrypt, Decrypt, Sign, Verify, Settings and backup flows | Parity | The Go sidebar and menus expose the same core work areas. |
-| Keyboard shortcuts | Native command shortcuts for generate, import, keyserver search, backup, restore, clipboard encryption/decryption and lock | Partial | Go exposes the corresponding menu or page actions for core flows, but the Fyne menu does not currently assign MacPGP's release-visible keyboard shortcuts. |
+| Keyboard shortcuts | Native command shortcuts for generate, import, keyserver search, backup, restore, clipboard encryption/decryption and lock | Partial | Go now assigns MacPGP-equivalent shortcuts for generate, import, keyserver search, backup, restore and lock. Clipboard encryption/decryption shortcuts remain pending because Go does not yet have one-command clipboard crypto flows. |
 | Key generation algorithms | RSA, ECDSA P-256/P-384/P-521 and EdDSA Ed25519/X25519 | Parity | Go generates RSA 2048, 3072 or 4096-bit keys, ECDSA P-256/P-384/P-521 keys and EdDSA 256-bit keys. |
 | Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, algorithm, supported key size, expiration days, passphrase and optional system-vault storage. |
 | Expiration editing | Existing supported secret keys can have expiration changed | Parity | Go edits supported secret-key expiration from key details and the CLI, including clearing expiration to "never". |

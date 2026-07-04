@@ -18,6 +18,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
+	fynedesktop "fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -308,24 +309,30 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 func (d *Desktop) mainMenu() *fyne.MainMenu {
 	return fyne.NewMainMenu(
 		fyne.NewMenu(d.tr(textMenuFile),
-			fyne.NewMenuItem(d.tr(textMenuNewKey), d.showGenerateKey),
-			fyne.NewMenuItem(d.tr(textMenuImportKey), d.importKeyDialog),
+			menuItemWithShortcut(d.tr(textMenuNewKey), d.showGenerateKey, fyne.KeyN, fyne.KeyModifierShortcutDefault),
+			menuItemWithShortcut(d.tr(textMenuImportKey), d.importKeyDialog, fyne.KeyI, fyne.KeyModifierShortcutDefault),
 			fyne.NewMenuItemSeparator(),
-			fyne.NewMenuItem(d.tr(textMenuBackup), d.showBackup),
-			fyne.NewMenuItem(d.tr(textMenuRestore), d.showRestore),
+			menuItemWithShortcut(d.tr(textMenuBackup), d.showBackup, fyne.KeyB, fyne.KeyModifierShortcutDefault|fyne.KeyModifierShift),
+			menuItemWithShortcut(d.tr(textMenuRestore), d.showRestore, fyne.KeyR, fyne.KeyModifierShortcutDefault|fyne.KeyModifierShift),
 			fyne.NewMenuItemSeparator(),
 			fyne.NewMenuItem(d.tr(textMenuQuit), d.app.Quit),
 		),
 		fyne.NewMenu(d.tr(textMenuKeys),
-			fyne.NewMenuItem(d.tr(textMenuSearch), d.showKeyserverSearch),
-			fyne.NewMenuItem(d.tr(textMenuLock), func() {
+			menuItemWithShortcut(d.tr(textMenuSearch), d.showKeyserverSearch, fyne.KeyK, fyne.KeyModifierShortcutDefault),
+			menuItemWithShortcut(d.tr(textMenuLock), func() {
 				d.lockSensitiveSession(d.tr(textStatusLockedManual))
-			}),
+			}, fyne.KeyL, fyne.KeyModifierShortcutDefault|fyne.KeyModifierControl),
 		),
 		fyne.NewMenu(d.tr(textMenuHelp),
 			fyne.NewMenuItem(d.tr(textMenuAbout), d.showAbout),
 		),
 	)
+}
+
+func menuItemWithShortcut(label string, action func(), key fyne.KeyName, modifier fyne.KeyModifier) *fyne.MenuItem {
+	item := fyne.NewMenuItem(label, action)
+	item.Shortcut = &fynedesktop.CustomShortcut{KeyName: key, Modifier: modifier}
+	return item
 }
 
 func (d *Desktop) tr(key string) string {
