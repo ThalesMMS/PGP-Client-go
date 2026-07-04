@@ -49,7 +49,7 @@ Status values:
 | Backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
 | Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
-| Backup reminders | Configurable reminder and notification-oriented release flow | Partial | Go tracks last backup and displays a status reminder after launch; it does not schedule native notifications. |
+| Backup reminders | Configurable reminder and notification-oriented release flow | Partial | Go tracks last backup, displays a status reminder after launch and sends a local desktop notification when a backup is missing or overdue. It does not schedule native reminders while the app is closed. |
 | Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL by default, with an explicit HTTP lookup opt-in. |
 | Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
 | Keyserver upload | Publish a public key | Parity | Go uploads armored public keys to the configured keyserver. |

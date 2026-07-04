@@ -5,7 +5,9 @@ package ui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -46,6 +48,54 @@ func TestDesktopPagesRender(t *testing.T) {
 		if markup := fynetest.RenderObjectToMarkup(desktop.content); markup == "" {
 			t.Fatalf("page %q rendered empty markup", page)
 		}
+	}
+}
+
+func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
+	decision := backupReminderDecisionFor(model.Settings{BackupReminderDays: 30}, time.Date(2026, 7, 4, 12, 0, 0, 0, time.UTC))
+	if decision.Status != "Backup recommended: no backup recorded" {
+		t.Fatalf("status = %q", decision.Status)
+	}
+	if decision.Notification == nil {
+		t.Fatal("missing backup did not create a notification")
+	}
+	if decision.Notification.Title != "Backup recommended" || !strings.Contains(decision.Notification.Content, "No backup has been recorded") {
+		t.Fatalf("unexpected notification: %+v", decision.Notification)
+	}
+}
+
+func TestBackupReminderDecisionCreatesNotificationWhenBackupIsOverdue(t *testing.T) {
+	lastBackup := time.Date(2026, 5, 1, 9, 30, 0, 0, time.Local)
+	decision := backupReminderDecisionFor(model.Settings{
+		BackupReminderDays: 30,
+		LastBackupAt:       &lastBackup,
+	}, lastBackup.Add(31*24*time.Hour))
+	if decision.Status != "Backup recommended: last backup on 2026-05-01" {
+		t.Fatalf("status = %q", decision.Status)
+	}
+	if decision.Notification == nil {
+		t.Fatal("overdue backup did not create a notification")
+	}
+	if decision.Notification.Title != "Backup recommended" || !strings.Contains(decision.Notification.Content, "2026-05-01") {
+		t.Fatalf("unexpected notification: %+v", decision.Notification)
+	}
+}
+
+func TestBackupReminderDecisionSkipsNotificationWhenDisabledOrCurrent(t *testing.T) {
+	lastBackup := time.Date(2026, 7, 1, 9, 30, 0, 0, time.Local)
+	for _, tt := range []struct {
+		name     string
+		settings model.Settings
+	}{
+		{name: "disabled", settings: model.Settings{BackupReminderDays: 0, LastBackupAt: &lastBackup}},
+		{name: "current", settings: model.Settings{BackupReminderDays: 30, LastBackupAt: &lastBackup}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			decision := backupReminderDecisionFor(tt.settings, lastBackup.Add(24*time.Hour))
+			if decision.Status != "" || decision.Notification != nil {
+				t.Fatalf("decision = %+v, want no reminder", decision)
+			}
+		})
 	}
 }
 

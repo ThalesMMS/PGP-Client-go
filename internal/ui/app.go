@@ -82,17 +82,45 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 }
 
 func (d *Desktop) showBackupReminder() {
-	settings := d.service.Settings()
-	if settings.BackupReminderDays <= 0 {
+	decision := backupReminderDecisionFor(d.service.Settings(), time.Now())
+	if decision.Status == "" {
 		return
+	}
+	d.setStatus(decision.Status)
+	if decision.Notification != nil {
+		d.app.SendNotification(decision.Notification)
+	}
+}
+
+type backupReminderDecision struct {
+	Status       string
+	Notification *fyne.Notification
+}
+
+func backupReminderDecisionFor(settings model.Settings, now time.Time) backupReminderDecision {
+	if settings.BackupReminderDays <= 0 {
+		return backupReminderDecision{}
 	}
 	if settings.LastBackupAt == nil {
-		d.setStatus("Backup recommended: no backup recorded")
-		return
+		return backupReminderDecision{
+			Status: "Backup recommended: no backup recorded",
+			Notification: &fyne.Notification{
+				Title:   "Backup recommended",
+				Content: "No backup has been recorded. Create an encrypted backup to help protect access to your keys.",
+			},
+		}
 	}
 	dueAt := settings.LastBackupAt.Add(time.Duration(settings.BackupReminderDays) * 24 * time.Hour)
-	if !time.Now().Before(dueAt) {
-		d.setStatus("Backup recommended: last backup on " + settings.LastBackupAt.Local().Format("2006-01-02"))
+	if now.Before(dueAt) {
+		return backupReminderDecision{}
+	}
+	lastBackup := settings.LastBackupAt.Local().Format("2006-01-02")
+	return backupReminderDecision{
+		Status: "Backup recommended: last backup on " + lastBackup,
+		Notification: &fyne.Notification{
+			Title:   "Backup recommended",
+			Content: "Your last backup was on " + lastBackup + ". Create a new encrypted backup to keep recovery current.",
+		},
 	}
 }
 
