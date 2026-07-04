@@ -55,11 +55,22 @@ type Desktop struct {
 	workflow     workflowSessionState
 	activeMu     sync.Mutex
 	activeCancel context.CancelFunc
+	stopSystem   func()
 
 	navButtons map[pageID]*widget.Button
 }
 
 func New(service *pgpcore.Service) (*Desktop, error) {
+	return newDesktopWithOptions(service, desktopOptions{
+		systemLifecycle: newSystemLifecycleNotifier(),
+	})
+}
+
+type desktopOptions struct {
+	systemLifecycle systemLifecycleNotifier
+}
+
+func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*Desktop, error) {
 	if service == nil {
 		return nil, errors.New("nil OpenPGP service")
 	}
@@ -85,7 +96,7 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 	if err := desktop.reloadKeys(); err != nil {
 		return nil, err
 	}
-	desktop.installLifecycleLocks()
+	desktop.installLifecycleLocks(options.systemLifecycle)
 	desktop.buildWindow()
 	desktop.showBackupReminder()
 	return desktop, nil
@@ -304,12 +315,19 @@ func (d *Desktop) setStatus(text string) {
 	d.setRevealPath("")
 }
 
-func (d *Desktop) installLifecycleLocks() {
+func (d *Desktop) installLifecycleLocks(systemLifecycle systemLifecycleNotifier) {
 	d.app.Lifecycle().SetOnExitedForeground(func() {
 		d.lockSensitiveSession("Sensitive session locked after app moved to background")
 	})
 	d.app.Lifecycle().SetOnStopped(func() {
 		d.lockSensitiveSession("Sensitive session locked")
+		d.stopSystemLifecycleLocks()
+	})
+	if systemLifecycle == nil {
+		return
+	}
+	d.stopSystem = systemLifecycle.Start(func(event systemLifecycleEvent) {
+		d.lockSensitiveSession(event.status(d.tr(textStatusLockedSystem)))
 	})
 }
 
@@ -317,6 +335,15 @@ func (d *Desktop) lockSensitiveSession(status string) {
 	d.cancelActiveOperation()
 	d.service.LockNow()
 	d.setStatus(status)
+}
+
+func (d *Desktop) stopSystemLifecycleLocks() {
+	if d.stopSystem == nil {
+		return
+	}
+	stop := d.stopSystem
+	d.stopSystem = nil
+	stop()
 }
 
 func (d *Desktop) setOutputStatus(text, path string) {

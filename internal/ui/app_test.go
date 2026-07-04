@@ -292,6 +292,71 @@ func TestLockSensitiveSessionCancelsActiveOperation(t *testing.T) {
 	}
 }
 
+func TestSystemLifecycleEventLocksSensitiveSession(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Sign(model.SignRequest{
+		Data:              []byte("cached passphrase check"),
+		SignerFingerprint: alice.Fingerprint,
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	}); err != nil {
+		t.Fatalf("expected generated key passphrase to be cached: %v", err)
+	}
+
+	var systemLock func(systemLifecycleEvent)
+	desktop, err := newDesktopWithOptions(service, desktopOptions{
+		systemLifecycle: systemLifecycleNotifierFunc(func(lock func(systemLifecycleEvent)) func() {
+			systemLock = lock
+			return func() {}
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	if systemLock == nil {
+		t.Fatal("system lifecycle lock handler was not installed")
+	}
+
+	canceled := false
+	desktop.setActiveCancel(func() { canceled = true })
+	systemLock(systemLifecycleEvent{})
+
+	if !canceled {
+		t.Fatal("system lifecycle lock did not cancel active operation")
+	}
+	if desktop.status.Text != localize(service.Settings().Language, textStatusLockedSystem) {
+		t.Fatalf("status = %q", desktop.status.Text)
+	}
+	_, err = service.Sign(model.SignRequest{
+		Data:              []byte("cached passphrase check"),
+		SignerFingerprint: alice.Fingerprint,
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	})
+	var required *model.PassphraseRequiredError
+	if !errors.As(err, &required) {
+		t.Fatalf("expected passphrase prompt after system lifecycle lock, got %v", err)
+	}
+}
+
 func TestOpenPathRoutesToFileWorkflow(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

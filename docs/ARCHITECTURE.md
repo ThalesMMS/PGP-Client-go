@@ -69,6 +69,7 @@ cmd/pgp-client-cli -> internal/pgp
 - `SecretCache` protects its map and overwrites removed buffers.
 - The UI runs use cases in goroutines and performs visual mutations on the Fyne thread.
 - File operations observe `context.Context` in 128 KiB blocks.
+- On macOS, AppKit/NSWorkspace sleep, display sleep, session-switch and termination notifications feed the same sensitive-session lock path as **Lock now**, clearing in-memory passphrases and cancelling active file work.
 
 ## Persistence
 

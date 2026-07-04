@@ -117,7 +117,7 @@ Private keys are written with `0600` permissions on POSIX systems. A key without
 - Inline content is saved as verified only after cryptographic validation.
 - Keyserver responses have a size limit, timeout and require HTTPS, except for `localhost`/`127.0.0.1` in tests.
 - Backups use an authenticated envelope and defensive limits for Argon2id parameters.
-- Persistent passphrases use the native vault through `go-keyring`; the session cache remains in memory only and can be cleared through **Lock now**.
+- Persistent passphrases use the native vault through `go-keyring`; the session cache remains in memory only and can be cleared through **Lock now**. On macOS, system sleep, display sleep, session switch and app termination also trigger the same sensitive-session lock.
 
 See [SECURITY.md](SECURITY.md) for the threat model and limitations.
 

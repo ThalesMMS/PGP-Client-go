@@ -25,6 +25,7 @@ const (
 	textMenuSearch           = "menu.search_server"
 	textMenuLock             = "menu.lock_session"
 	textMenuAbout            = "menu.about"
+	textStatusLockedSystem   = "status.locked_system"
 	textSettingsTitle        = "settings.title"
 	textSettingsSave         = "settings.save"
 	textSettingsCancel       = "settings.cancel"
@@ -80,6 +81,7 @@ var englishText = map[string]string{
 	textMenuSearch:           "Search server...",
 	textMenuLock:             "Lock session",
 	textMenuAbout:            "About PGP Client",
+	textStatusLockedSystem:   "Sensitive session locked after system sleep or session switch",
 	textSettingsTitle:        "Preferences",
 	textSettingsSave:         "Save",
 	textSettingsCancel:       "Cancel",
@@ -135,6 +137,7 @@ var portugueseText = map[string]string{
 	textMenuSearch:           "Buscar no servidor...",
 	textMenuLock:             "Bloquear sessão",
 	textMenuAbout:            "Sobre o PGP Client",
+	textStatusLockedSystem:   "Sessão sensível bloqueada após repouso do sistema ou troca de sessão",
 	textSettingsTitle:        "Preferências",
 	textSettingsSave:         "Salvar",
 	textSettingsCancel:       "Cancelar",

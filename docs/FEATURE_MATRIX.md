@@ -42,9 +42,9 @@ Status values:
 | ASCII armor and binary message formats | Armored and binary message/signature flows | Parity | Go supports armored or binary encryption/signing outputs for file workflows, armored text workflows and armored or binary key export. |
 | Streaming large files | Path-based streaming encrypt/decrypt/sign/verify in the main app | Parity | Go streams encrypt, decrypt, detached sign, inline sign, cleartext sign and detached/inline/cleartext verify paths, with cleartext verification normalizing signed content through temporary files instead of the text verifier's in-memory decode path. |
 | Transactional output safety | Temporary output and commit-only-on-success behavior | Parity | Go centralizes atomic file writes and avoids publishing verified inline output before cryptographic validation completes. |
-| Cancel/lock commit gate | MacPGP invalidates pending file commits on cancel, lock, sleep and session switch | Partial | Go honors `context.Context` in copy loops, uses atomic output, exposes Cancel controls for path-based file crypto, and cancels active work when the session locks. It still lacks MacPGP's direct sleep/session-switch commit invalidation hooks. |
-| Passphrase storage | macOS Keychain-backed saved passphrases | Partial | Go uses `go-keyring`, mapping to macOS Keychain, Linux Secret Service/KWallet and Windows Credential Manager. It now clears the in-memory cache on app background/stop, but does not have MacPGP's NSWorkspace sleep/session-switch hooks. |
-| Session passphrase cache and lock | Temporary cache plus lock action and system-triggered locking | Partial | Go has a configurable TTL cache, manual "Lock now" and automatic cache clearing when Fyne reports app background/stop lifecycle events. It still lacks MacPGP's direct system sleep/session-switch notifications. |
+| Cancel/lock commit gate | MacPGP invalidates pending file commits on cancel, lock, sleep and session switch | Parity | Go honors `context.Context` in copy loops, uses atomic output, exposes Cancel controls for path-based file crypto, cancels active work when the session locks, and wires macOS sleep/display-sleep/session-switch notifications into that same lock path. |
+| Passphrase storage | macOS Keychain-backed saved passphrases | Partial | Go uses `go-keyring`, mapping to macOS Keychain, Linux Secret Service/KWallet and Windows Credential Manager. It clears the in-memory cache on manual lock, app background/stop and macOS sleep/display-sleep/session-switch events while leaving persisted vault entries intact. |
+| Session passphrase cache and lock | Temporary cache plus lock action and system-triggered locking | Parity | Go has a configurable TTL cache, manual "Lock now", automatic cache clearing when Fyne reports app background/stop lifecycle events, and direct macOS NSWorkspace hooks for sleep, display sleep and session switch. |
 | Session state persistence | Preserve release-visible workflow state | Parity | Go keeps Encrypt/Decrypt/Sign/Verify draft text, output text, file paths, recipient and signer selections, mode/armor/compression options and the selected message/file tab while navigating inside the app session. Like MacPGP's `SessionStateManager`, this state is ephemeral and does not restore after app relaunch. |
 | Backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
 | Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
@@ -75,8 +75,7 @@ Status values:
    Extension require Xcode App Extension targets, entitlements, signing and App
    Group review. They are outside pure Fyne scope.
 2. Native lifecycle behavior: Go lacks restart restoration for in-progress
-   workflows, native notification scheduling and automatic lock-on-sleep or
-   session-switch behavior.
+   workflows and native notification scheduling while the app is closed.
 3. Localization and release packaging: Go does not yet have full localized
    resources, notarization/App Store assets, privacy manifests or extension release
    guardrails.
@@ -100,6 +99,8 @@ Go/Fyne app:
 - `internal/ui/i18n.go`
 - `internal/ui/keyring.go`
 - `internal/ui/operations.go`
+- `internal/ui/system_lifecycle.go`
+- `internal/ui/system_lifecycle_darwin.go`
 - `internal/ui/workflow_state.go`
 - `internal/ui/settings.go`
 - `scripts/hardcoded-ui-strings.allowlist`
