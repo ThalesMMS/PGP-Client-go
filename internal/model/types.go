@@ -66,18 +66,19 @@ func (k KeyInfo) PrimaryIdentity() string {
 
 // Settings contains non-secret application preferences.
 type Settings struct {
-	Language                 string     `json:"language"`
-	DefaultArmor             bool       `json:"defaultArmor"`
-	DefaultKeyBits           int        `json:"defaultKeyBits"`
-	DefaultExpiryDays        int        `json:"defaultExpiryDays"`
-	RememberPassphrases      bool       `json:"rememberPassphrases"`
-	PassphraseCacheMinutes   int        `json:"passphraseCacheMinutes"`
-	ConfirmBeforeDelete      bool       `json:"confirmBeforeDelete"`
-	ShowFullKeyID            bool       `json:"showFullKeyID"`
-	DefaultKeyserver         string     `json:"defaultKeyserver"`
-	BackupReminderDays       int        `json:"backupReminderDays"`
-	LastBackupAt             *time.Time `json:"lastBackupAt,omitempty"`
-	WarnOnUntrustedRecipient bool       `json:"warnOnUntrustedRecipient"`
+	Language                     string     `json:"language"`
+	DefaultArmor                 bool       `json:"defaultArmor"`
+	DefaultKeyBits               int        `json:"defaultKeyBits"`
+	DefaultExpiryDays            int        `json:"defaultExpiryDays"`
+	RememberPassphrases          bool       `json:"rememberPassphrases"`
+	PassphraseCacheMinutes       int        `json:"passphraseCacheMinutes"`
+	ConfirmBeforeDelete          bool       `json:"confirmBeforeDelete"`
+	ShowFullKeyID                bool       `json:"showFullKeyID"`
+	DefaultKeyserver             string     `json:"defaultKeyserver"`
+	AllowInsecureKeyserverLookup bool       `json:"allowInsecureKeyserverLookup"`
+	BackupReminderDays           int        `json:"backupReminderDays"`
+	LastBackupAt                 *time.Time `json:"lastBackupAt,omitempty"`
+	WarnOnUntrustedRecipient     bool       `json:"warnOnUntrustedRecipient"`
 }
 
 func DefaultSettings() Settings {

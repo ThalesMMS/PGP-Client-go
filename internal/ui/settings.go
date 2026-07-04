@@ -36,6 +36,8 @@ func (d *Desktop) showSettings() {
 		"https://keyserver.ubuntu.com",
 	})
 	keyserver.SetText(current.DefaultKeyserver)
+	insecureLookup := widget.NewCheck("Allow HKP/HTTP search and refresh", nil)
+	insecureLookup.SetChecked(current.AllowInsecureKeyserverLookup)
 	backupDays := widget.NewEntry()
 	backupDays.SetText(strconv.Itoa(current.BackupReminderDays))
 
@@ -57,8 +59,8 @@ func (d *Desktop) showSettings() {
 	)
 	network := container.NewVBox(
 		section("Keyserver",
-			widget.NewForm(widget.NewFormItem("HKPS", keyserver)),
-			muted("Only HTTPS is accepted, except localhost for tests."),
+			widget.NewForm(widget.NewFormItem("Server", keyserver)),
+			insecureLookup,
 		),
 		section("Backup",
 			widget.NewForm(widget.NewFormItem("Reminder (days; 0 disables)", backupDays)),
@@ -95,18 +97,19 @@ func (d *Desktop) showSettings() {
 			return
 		}
 		settings := model.Settings{
-			Language:                 current.Language,
-			DefaultArmor:             armor.Checked,
-			DefaultKeyBits:           keyBits,
-			DefaultExpiryDays:        expiryDays,
-			RememberPassphrases:      remember.Checked,
-			PassphraseCacheMinutes:   cacheMinutes,
-			ConfirmBeforeDelete:      confirmDelete.Checked,
-			ShowFullKeyID:            showFullID.Checked,
-			DefaultKeyserver:         strings.TrimSpace(keyserver.Text),
-			BackupReminderDays:       reminderDays,
-			LastBackupAt:             current.LastBackupAt,
-			WarnOnUntrustedRecipient: warnTrust.Checked,
+			Language:                     current.Language,
+			DefaultArmor:                 armor.Checked,
+			DefaultKeyBits:               keyBits,
+			DefaultExpiryDays:            expiryDays,
+			RememberPassphrases:          remember.Checked,
+			PassphraseCacheMinutes:       cacheMinutes,
+			ConfirmBeforeDelete:          confirmDelete.Checked,
+			ShowFullKeyID:                showFullID.Checked,
+			DefaultKeyserver:             strings.TrimSpace(keyserver.Text),
+			AllowInsecureKeyserverLookup: insecureLookup.Checked,
+			BackupReminderDays:           reminderDays,
+			LastBackupAt:                 current.LastBackupAt,
+			WarnOnUntrustedRecipient:     warnTrust.Checked,
 		}
 		if err := d.service.SaveSettings(settings); err != nil {
 			dialog.ShowError(err, d.window)

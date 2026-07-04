@@ -80,7 +80,7 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 	if settings.PassphraseCacheMinutes < 1 {
 		settings.PassphraseCacheMinutes = 1
 	}
-	if _, err := NewKeyserverClient(settings.DefaultKeyserver); err != nil {
+	if _, err := NewKeyserverClientWithPolicy(settings.DefaultKeyserver, settings.AllowInsecureKeyserverLookup); err != nil {
 		return err
 	}
 	settings = cloneSettings(settings)

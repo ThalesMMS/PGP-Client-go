@@ -20,11 +20,38 @@ import (
 const maxKeyserverResponse = 16 << 20
 
 type KeyserverClient struct {
-	baseURL *url.URL
-	client  *http.Client
+	baseURL           *url.URL
+	client            *http.Client
+	insecureTransport bool
+}
+
+type InsecureKeyserverTransportError struct {
+	Host string
+}
+
+func (e *InsecureKeyserverTransportError) Error() string {
+	if e.Host == "" {
+		return "insecure keyserver transport is not allowed"
+	}
+	return "insecure keyserver transport is not allowed for " + e.Host
+}
+
+type InsecureKeyserverUploadError struct {
+	Host string
+}
+
+func (e *InsecureKeyserverUploadError) Error() string {
+	if e.Host == "" {
+		return "keyserver upload over insecure transport is prohibited"
+	}
+	return "keyserver upload over insecure transport is prohibited for " + e.Host
 }
 
 func NewKeyserverClient(rawURL string) (*KeyserverClient, error) {
+	return NewKeyserverClientWithPolicy(rawURL, false)
+}
+
+func NewKeyserverClientWithPolicy(rawURL string, allowInsecureLookup bool) (*KeyserverClient, error) {
 	if strings.TrimSpace(rawURL) == "" {
 		rawURL = "https://keys.openpgp.org"
 	}
@@ -32,28 +59,48 @@ func NewKeyserverClient(rawURL string) (*KeyserverClient, error) {
 	if err != nil {
 		return nil, fmt.Errorf("keyserver URL: %w", err)
 	}
-	if base.Scheme != "https" && !(base.Scheme == "http" && (base.Hostname() == "localhost" || base.Hostname() == "127.0.0.1")) {
-		return nil, errors.New("keyserver must use HTTPS")
-	}
 	if base.Host == "" {
 		return nil, errors.New("invalid keyserver")
 	}
+	if !isSecureKeyserverURL(base) && !isInsecureKeyserverURL(base) {
+		return nil, errors.New("keyserver must use HTTP or HTTPS")
+	}
+	insecureTransport := isInsecureKeyserverURL(base)
+	if insecureTransport && !allowInsecureLookup && !isLocalKeyserverHost(base.Hostname()) {
+		return nil, &InsecureKeyserverTransportError{Host: base.Hostname()}
+	}
 	base.Path = strings.TrimSuffix(base.Path, "/")
 	return &KeyserverClient{
-		baseURL: base,
+		baseURL:           base,
+		insecureTransport: insecureTransport,
 		client: &http.Client{
 			Timeout: 20 * time.Second,
 			CheckRedirect: func(req *http.Request, via []*http.Request) error {
 				if len(via) >= 5 {
 					return errors.New("too many redirects")
 				}
-				if req.URL.Scheme != "https" && !(req.URL.Scheme == "http" && (req.URL.Hostname() == "localhost" || req.URL.Hostname() == "127.0.0.1")) {
-					return errors.New("blocked insecure redirect")
+				if isSecureKeyserverURL(req.URL) || (isInsecureKeyserverURL(req.URL) && isLocalKeyserverHost(req.URL.Hostname())) {
+					return nil
 				}
-				return nil
+				if isInsecureKeyserverURL(req.URL) {
+					return &InsecureKeyserverTransportError{Host: req.URL.Hostname()}
+				}
+				return errors.New("keyserver redirect must use HTTP or HTTPS")
 			},
 		},
 	}, nil
+}
+
+func isSecureKeyserverURL(u *url.URL) bool {
+	return strings.EqualFold(u.Scheme, "https")
+}
+
+func isInsecureKeyserverURL(u *url.URL) bool {
+	return strings.EqualFold(u.Scheme, "http")
+}
+
+func isLocalKeyserverHost(host string) bool {
+	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
 func (c *KeyserverClient) endpoint(path string) *url.URL {
@@ -98,6 +145,9 @@ func (c *KeyserverClient) Fetch(ctx context.Context, fingerprintOrKeyID string) 
 }
 
 func (c *KeyserverClient) Upload(ctx context.Context, armoredPublicKey []byte) error {
+	if c.insecureTransport {
+		return &InsecureKeyserverUploadError{Host: c.baseURL.Hostname()}
+	}
 	form := url.Values{}
 	form.Set("keytext", string(armoredPublicKey))
 	endpoint := c.endpoint("/pks/add")
@@ -139,7 +189,7 @@ func (c *KeyserverClient) do(ctx context.Context, method, endpoint string, body 
 }
 
 func (s *Service) SearchKeyserver(ctx context.Context, query string) ([]model.KeyserverResult, error) {
-	client, err := NewKeyserverClient(s.Settings().DefaultKeyserver)
+	client, err := s.keyserverClient()
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +205,7 @@ func (s *Service) ImportFromKeyserverMatching(ctx context.Context, fingerprintOr
 }
 
 func (s *Service) importFromKeyserver(ctx context.Context, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
-	client, err := NewKeyserverClient(s.Settings().DefaultKeyserver)
+	client, err := s.keyserverClient()
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +281,7 @@ func keyserverFingerprintMatches(actual, expected string) bool {
 }
 
 func (s *Service) UploadToKeyserver(ctx context.Context, fingerprint string) error {
-	client, err := NewKeyserverClient(s.Settings().DefaultKeyserver)
+	client, err := s.keyserverClient()
 	if err != nil {
 		return err
 	}
@@ -246,6 +296,11 @@ func (s *Service) UploadToKeyserver(ctx context.Context, fingerprint string) err
 	return s.store.UpdateMetadata(fingerprint, func(metadata *model.KeyMetadata) {
 		metadata.LastKeyserverSync = &now
 	})
+}
+
+func (s *Service) keyserverClient() (*KeyserverClient, error) {
+	settings := s.Settings()
+	return NewKeyserverClientWithPolicy(settings.DefaultKeyserver, settings.AllowInsecureKeyserverLookup)
 }
 
 func parseMachineReadableIndex(data []byte) ([]model.KeyserverResult, error) {

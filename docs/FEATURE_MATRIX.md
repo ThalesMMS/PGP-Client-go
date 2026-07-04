@@ -50,11 +50,11 @@ Status values:
 | Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
 | Backup reminders | Configurable reminder and notification-oriented release flow | Partial | Go tracks last backup and displays a status reminder after launch; it does not schedule native notifications. |
-| Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL. |
+| Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL by default, with an explicit HTTP lookup opt-in. |
 | Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
 | Keyserver upload | Publish a public key | Parity | Go uploads armored public keys to the configured keyserver. |
 | Keyserver refresh | Refresh an existing local key from a keyserver | Parity | Go refreshes an existing local key by fingerprint from the configured keyserver, rejects mismatched key material and records `LastKeyserverSync`. |
-| Keyserver transport policy | Secure defaults, typed errors, explicit insecure search opt-in and insecure upload prohibition | Partial | Go requires HTTPS for configured servers, except localhost test cases. This is simpler and stricter, but lacks MacPGP's typed insecure-transport opt-in UX and refresh/upload policy distinctions. |
+| Keyserver transport policy | Secure defaults, typed errors, explicit insecure search opt-in and insecure upload prohibition | Parity | Go defaults to HTTPS, returns typed insecure-transport errors for non-opted-in HTTP keyservers, permits explicit HTTP search/import/refresh, and rejects public-key upload over HTTP before sending a request. |
 | File open handoff | Open files from Finder/extensions into the correct app flow | Alternative | Go handles process arguments and drag-and-drop routing by extension/content. Finder handoff is via "Open With", CLI or Automator Quick Actions. |
 | Finder Sync extension | Finder badges and context menu actions for supported encrypted/plain files | Gap | Fyne does not ship native Finder Sync targets. Go documents `Open With`, CLI and Automator alternatives. |
 | Quick Look extension | Metadata-only encrypted-file preview | Gap | Go has no Quick Look extension or encrypted-file metadata preview outside the app. |
@@ -63,7 +63,7 @@ Status values:
 | Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Gap | Go has no App Group container because it has no extension targets. |
 | Reveal output in Finder | Native reveal selected output files | Gap | Go shows output paths in status text and dialogs but does not call Finder to reveal completed output. |
 | Localization | Localized app and extension strings for multiple locales | Gap | Go currently presents English UI strings. The `Language` setting is persisted but no localized resource catalog is wired. |
-| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for default armor, RSA size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, backup interval and trust warnings. MacPGP also has algorithm defaults, richer localization and notification settings. |
+| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for default armor, RSA size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup interval and trust warnings. MacPGP also has algorithm defaults, richer localization and notification settings. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Partial | Go has `SECURITY.md`, notices and validation docs, but not Mac App Store privacy manifests, screenshot provenance or extension release guardrails. |
@@ -74,13 +74,10 @@ Status values:
 1. Native macOS extensions: Finder Sync, Quick Look, Thumbnail and Share
    Extension require Xcode App Extension targets, entitlements, signing and App
    Group review. They are outside pure Fyne scope.
-2. Keyserver hardening parity: Go has search/import/refresh/upload over HTTPS
-   and selected-result fingerprint binding, but lacks MacPGP's richer typed
-   transport-policy UX.
-3. Native lifecycle behavior: Go lacks restart restoration for in-progress
+2. Native lifecycle behavior: Go lacks restart restoration for in-progress
    workflows, native notification scheduling and automatic lock-on-sleep or
    session-switch behavior.
-4. Localization and release packaging: Go does not yet have localized resources,
+3. Localization and release packaging: Go does not yet have localized resources,
    notarization/App Store assets, privacy manifests or extension release
    guardrails.
 

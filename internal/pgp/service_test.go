@@ -462,6 +462,59 @@ func TestKeyserverMachineReadableParser(t *testing.T) {
 	}
 }
 
+func TestKeyserverInsecureTransportRequiresExplicitOptIn(t *testing.T) {
+	_, err := NewKeyserverClientWithPolicy("http://keys.example.test", false)
+	var insecureErr *InsecureKeyserverTransportError
+	if !errors.As(err, &insecureErr) {
+		t.Fatalf("expected InsecureKeyserverTransportError, got %T %v", err, err)
+	}
+	if insecureErr.Host != "keys.example.test" {
+		t.Fatalf("host = %q, want keys.example.test", insecureErr.Host)
+	}
+
+	if _, err := NewKeyserverClientWithPolicy("http://keys.example.test", true); err != nil {
+		t.Fatalf("explicit insecure lookup opt-in was rejected: %v", err)
+	}
+}
+
+func TestSaveSettingsAllowsInsecureKeyserverOnlyWithOptIn(t *testing.T) {
+	service := newTestService(t)
+	settings := service.Settings()
+	settings.DefaultKeyserver = "http://keys.example.test"
+	settings.AllowInsecureKeyserverLookup = false
+
+	err := service.SaveSettings(settings)
+	var insecureErr *InsecureKeyserverTransportError
+	if !errors.As(err, &insecureErr) {
+		t.Fatalf("expected InsecureKeyserverTransportError, got %T %v", err, err)
+	}
+
+	settings.AllowInsecureKeyserverLookup = true
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatalf("explicit insecure lookup opt-in was rejected: %v", err)
+	}
+	persisted := service.Settings()
+	if !persisted.AllowInsecureKeyserverLookup {
+		t.Fatal("insecure lookup opt-in was not persisted")
+	}
+}
+
+func TestKeyserverUploadRejectsInsecureTransportEvenWithOptIn(t *testing.T) {
+	client, err := NewKeyserverClientWithPolicy("http://keys.example.test", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = client.Upload(context.Background(), []byte("-----BEGIN PGP PUBLIC KEY BLOCK-----\n"))
+	var uploadErr *InsecureKeyserverUploadError
+	if !errors.As(err, &uploadErr) {
+		t.Fatalf("expected InsecureKeyserverUploadError, got %T %v", err, err)
+	}
+	if uploadErr.Host != "keys.example.test" {
+		t.Fatalf("host = %q, want keys.example.test", uploadErr.Host)
+	}
+}
+
 func TestImportFromKeyserverMatchingRejectsMismatchedKeyMaterial(t *testing.T) {
 	source := newTestService(t)
 	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
