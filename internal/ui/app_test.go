@@ -1250,6 +1250,50 @@ func TestBackupDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestKeyserverDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showKeyserverSearch()
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("keyserver dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	if !texts["Servidor de chaves"] {
+		t.Fatalf("localized keyserver title not found in %v", texts)
+	}
+
+	if findEntryByPlaceholder(popup.Content, "E-mail, impressão digital ou ID da chave") == nil {
+		t.Fatal("localized keyserver query placeholder not found")
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Buscar", "Importar selecionada", "Fechar"} {
+		if !buttons[want] {
+			t.Fatalf("localized keyserver button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

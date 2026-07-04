@@ -863,14 +863,14 @@ func (d *Desktop) showRestore() {
 
 func (d *Desktop) showKeyserverSearch() {
 	query := widget.NewEntry()
-	query.SetPlaceHolder("Email, fingerprint or Key ID")
+	query.SetPlaceHolder(d.tr(textKeyserverQuery))
 	results := []model.KeyserverResult{}
 	list := widget.NewList(
 		func() int { return len(results) },
 		func() fyne.CanvasObject {
 			return container.NewVBox(
-				widget.NewLabelWithStyle("Identity", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-				muted("Key ID"),
+				widget.NewLabelWithStyle(d.tr(textKeyserverIdentity), fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
+				muted(d.tr(textKeydetailsKeyID)),
 				canvas.NewLine(theme.Color(theme.ColorNameSeparator)),
 			)
 		},
@@ -880,7 +880,7 @@ func (d *Desktop) showKeyserverSearch() {
 			}
 			result := results[id]
 			box := object.(*fyne.Container)
-			identity := "No published identity"
+			identity := d.tr(textKeyserverNoIdentity)
 			if len(result.UserIDs) > 0 {
 				identity = result.UserIDs[0]
 			}
@@ -890,21 +890,21 @@ func (d *Desktop) showKeyserverSearch() {
 	)
 	selected := -1
 	list.OnSelected = func(id widget.ListItemID) { selected = id }
-	searchButton := widget.NewButtonWithIcon("Search", theme.SearchIcon(), func() {
+	searchButton := widget.NewButtonWithIcon(d.tr(textKeyserverSearch), theme.SearchIcon(), func() {
 		searchTerm := query.Text
-		d.runAsync("Querying server...", func() error {
+		d.runAsync(d.tr(textKeyserverQuerying), func() error {
 			var err error
 			results, err = d.service.SearchKeyserver(context.Background(), searchTerm)
 			return err
 		}, func() {
 			list.Refresh()
-			d.setStatus(fmt.Sprintf("%d result(s)", len(results)))
+			d.setStatus(fmt.Sprintf(d.tr(textKeyserverResultsFormat), len(results)))
 		})
 	})
 	query.OnSubmitted = func(string) { searchButton.OnTapped() }
-	importButton := widget.NewButtonWithIcon("Import selected", theme.DownloadIcon(), func() {
+	importButton := widget.NewButtonWithIcon(d.tr(textKeyserverImportSelected), theme.DownloadIcon(), func() {
 		if selected < 0 || selected >= len(results) {
-			dialog.ShowError(errors.New("select a result"), d.window)
+			dialog.ShowError(errors.New(d.tr(textKeyserverSelectResult)), d.window)
 			return
 		}
 		identifier := results[selected].Fingerprint
@@ -912,7 +912,7 @@ func (d *Desktop) showKeyserverSearch() {
 			identifier = results[selected].KeyID
 		}
 		expectedFingerprint := results[selected].Fingerprint
-		d.runAsync("Downloading key...", func() error {
+		d.runAsync(d.tr(textKeyserverDownloading), func() error {
 			var err error
 			if expectedFingerprint != "" {
 				_, err = d.service.ImportFromKeyserverMatching(context.Background(), identifier, expectedFingerprint)
@@ -922,7 +922,7 @@ func (d *Desktop) showKeyserverSearch() {
 			return err
 		}, func() {
 			_ = d.reloadKeys()
-			d.setStatus("Key imported from server")
+			d.setStatus(d.tr(textKeyserverImported))
 		})
 	})
 	content := container.NewBorder(
@@ -931,5 +931,5 @@ func (d *Desktop) showKeyserverSearch() {
 		list,
 	)
 	sizedContent := container.NewStack(spacer(720, 520), content)
-	dialog.NewCustom("Keyserver", "Close", sizedContent, d.window).Show()
+	dialog.NewCustom(d.tr(textKeyserverTitle), d.tr(textAboutClose), sizedContent, d.window).Show()
 }

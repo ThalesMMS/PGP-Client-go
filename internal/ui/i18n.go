@@ -175,6 +175,17 @@ const (
 	textBackupMismatch          = "backup.error.mismatch"
 	textBackupCreating          = "backup.creating"
 	textBackupCreated           = "backup.created"
+	textKeyserverTitle          = "keyserver.title"
+	textKeyserverQuery          = "keyserver.query_placeholder"
+	textKeyserverIdentity       = "keyserver.identity"
+	textKeyserverNoIdentity     = "keyserver.no_identity"
+	textKeyserverSearch         = "keyserver.search"
+	textKeyserverQuerying       = "keyserver.querying"
+	textKeyserverResultsFormat  = "keyserver.results_format"
+	textKeyserverImportSelected = "keyserver.import_selected"
+	textKeyserverSelectResult   = "keyserver.select_result"
+	textKeyserverDownloading    = "keyserver.downloading"
+	textKeyserverImported       = "keyserver.imported"
 	textExpirationTitle         = "expiration.title"
 	textExpirationDate          = "expiration.date"
 	textExpirationNever         = "expiration.never"
@@ -473,6 +484,17 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textBackupMismatch:          "passwords do not match",
 	textBackupCreating:          "Creating backup...",
 	textBackupCreated:           "Backup created",
+	textKeyserverTitle:          "Keyserver",
+	textKeyserverQuery:          "Email, fingerprint or Key ID",
+	textKeyserverIdentity:       "Identity",
+	textKeyserverNoIdentity:     "No published identity",
+	textKeyserverSearch:         "Search",
+	textKeyserverQuerying:       "Querying server...",
+	textKeyserverResultsFormat:  "%d result(s)",
+	textKeyserverImportSelected: "Import selected",
+	textKeyserverSelectResult:   "select a result",
+	textKeyserverDownloading:    "Downloading key...",
+	textKeyserverImported:       "Key imported from server",
 	textExpirationTitle:         "Edit expiration",
 	textExpirationDate:          "Expiration date",
 	textExpirationNever:         "Never expire",
@@ -771,6 +793,17 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textBackupMismatch:          "as senhas não correspondem",
 	textBackupCreating:          "Criando backup...",
 	textBackupCreated:           "Backup criado",
+	textKeyserverTitle:          "Servidor de chaves",
+	textKeyserverQuery:          "E-mail, impressão digital ou ID da chave",
+	textKeyserverIdentity:       "Identidade",
+	textKeyserverNoIdentity:     "Nenhuma identidade publicada",
+	textKeyserverSearch:         "Buscar",
+	textKeyserverQuerying:       "Consultando servidor...",
+	textKeyserverResultsFormat:  "%d resultado(s)",
+	textKeyserverImportSelected: "Importar selecionada",
+	textKeyserverSelectResult:   "selecione um resultado",
+	textKeyserverDownloading:    "Baixando chave...",
+	textKeyserverImported:       "Chave importada do servidor",
 	textExpirationTitle:         "Editar expiração",
 	textExpirationDate:          "Data de expiração",
 	textExpirationNever:         "Nunca expirar",

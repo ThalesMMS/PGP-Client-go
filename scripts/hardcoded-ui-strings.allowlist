@@ -4,12 +4,10 @@ internal/ui/helpers.go	"output.bin"	technical	NewButtonWithIcon
 internal/ui/keyring.go	"Name"	backlog	NewLabelWithStyle
 internal/ui/keyring.go	"%s %d"	technical	labeledValue
 internal/ui/keyring.go	"name@example.com"	technical	SetPlaceHolder
-internal/ui/keyring.go	"Key ID"	backlog	muted
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
 internal/ui/keyring.go	"Key exported"	backlog	setStatus
-internal/ui/keyring.go	"Close"	backlog	NewCustom
 internal/ui/keyring.go	"Revocation certificate saved"	backlog	setStatus
 internal/ui/keyring.go	"Apply revocation certificate"	backlog	ShowConfirm
 internal/ui/keyring.go	"Applying revocation certificate..."	backlog	ShowConfirm
@@ -29,17 +27,7 @@ internal/ui/keyring.go	"Backup restored"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Restore"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Restore backup"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Restoring backup..."	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Email, fingerprint or Key ID"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Identity"	backlog	NewLabelWithStyle
 internal/ui/keyring.go	"%s · %s %d"	technical	SetText
-internal/ui/keyring.go	"%d result(s)"	technical	NewButtonWithIcon
-internal/ui/keyring.go	"Querying server..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Search"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Downloading key..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Import selected"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Key imported from server"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"select a result"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Keyserver"	backlog	NewCustom
 internal/ui/operations.go	"Recipients without confirmed trust"	backlog	ShowConfirm
 internal/ui/operations.go	"message.asc"	technical	section
 internal/ui/operations.go	"decrypted.txt"	technical	section
