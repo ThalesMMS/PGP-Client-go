@@ -445,15 +445,15 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 		}
 	}
 	password := widget.NewPasswordEntry()
-	password.SetPlaceHolder("Only for password-encrypted messages")
-	status := container.NewMax(muted("The signature will be verified when present."))
+	password.SetPlaceHolder(d.tr(textDecryptFilePasswordHelp))
+	status := container.NewMax(muted(d.tr(textDecryptFileVerifyHint)))
 	var decrypted model.DecryptResult
-	button := widget.NewButtonWithIcon("Decrypt file", theme.LogoutIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textDecryptFileButton), theme.LogoutIcon(), func() {
 		inputFile := inputPath.Text
 		outputFile := outputPath.Text
 		symmetricPassword := []byte(password.Text)
 		passphrases := make(map[string][]byte)
-		d.runPassphraseAwareCancelable("Decrypting file...", func(ctx context.Context, fingerprint string, passphrase []byte) error {
+		d.runPassphraseAwareCancelable(d.tr(textDecryptFileRunning), func(ctx context.Context, fingerprint string, passphrase []byte) error {
 			if fingerprint != "" {
 				passphrases[fingerprint] = passphrase
 			}
@@ -466,15 +466,15 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 		}, func() {
 			status.Objects = []fyne.CanvasObject{d.decryptSignatureStatus(decrypted)}
 			status.Refresh()
-			d.setOutputStatus("File decrypted: "+outputFile, outputFile)
+			d.setOutputStatus(d.tr(textDecryptFileDone)+outputFile, outputFile)
 		})
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem("PGP file", filePickerRow(d.window, inputPath, false, "")),
-			widget.NewFormItem("Destination", filePickerRow(d.window, outputPath, true, "decrypted.bin")),
-			widget.NewFormItem("Symmetric password", password),
+			widget.NewFormItem(d.tr(textDecryptFilePGP), filePickerRow(d.window, inputPath, false, "")),
+			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "decrypted.bin")),
+			widget.NewFormItem(d.tr(textDecryptFilePassword), password),
 		)),
 		status,
 		button,

@@ -342,6 +342,49 @@ func TestDecryptTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestDecryptFileViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageDecrypt)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"Arquivo PGP",
+		"Destino",
+		"Senha simétrica",
+		"A assinatura será verificada quando presente.",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized decrypt file label %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	if !buttons["Descriptografar arquivo"] {
+		t.Fatalf("localized decrypt file button not found in %v", buttons)
+	}
+
+	if findEntryByPlaceholder(desktop.content, "Somente para mensagens criptografadas por senha") == nil {
+		t.Fatal("localized decrypt file password placeholder not found")
+	}
+}
+
 func TestSignTextViewUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

@@ -184,6 +184,13 @@ const (
 	textDecryptRunning          = "decrypt.running"
 	textDecryptDone             = "decrypt.done"
 	textDecryptNoSignature      = "decrypt.no_embedded_signature"
+	textDecryptFilePGP          = "decrypt.file_pgp"
+	textDecryptFilePassword     = "decrypt.file_password"
+	textDecryptFilePasswordHelp = "decrypt.file_password_placeholder"
+	textDecryptFileVerifyHint   = "decrypt.file_verify_hint"
+	textDecryptFileButton       = "decrypt.file_button"
+	textDecryptFileRunning      = "decrypt.file_running"
+	textDecryptFileDone         = "decrypt.file_done"
 	textSignatureValid          = "signature.valid"
 	textSignatureNotValidated   = "signature.not_validated"
 	textSignatureDetached       = "signature.mode.detached"
@@ -390,6 +397,13 @@ var englishText = map[string]string{
 	textDecryptRunning:          "Decrypting...",
 	textDecryptDone:             "Message decrypted",
 	textDecryptNoSignature:      "Message has no embedded signature",
+	textDecryptFilePGP:          "PGP file",
+	textDecryptFilePassword:     "Symmetric password",
+	textDecryptFilePasswordHelp: "Only for password-encrypted messages",
+	textDecryptFileVerifyHint:   "The signature will be verified when present.",
+	textDecryptFileButton:       "Decrypt file",
+	textDecryptFileRunning:      "Decrypting file...",
+	textDecryptFileDone:         "File decrypted: ",
 	textSignatureValid:          "Valid signature",
 	textSignatureNotValidated:   "Signature not validated: ",
 	textSignatureDetached:       "Detached signature",
@@ -596,6 +610,13 @@ var portugueseText = map[string]string{
 	textDecryptRunning:          "Descriptografando...",
 	textDecryptDone:             "Mensagem descriptografada",
 	textDecryptNoSignature:      "A mensagem não tem assinatura embutida",
+	textDecryptFilePGP:          "Arquivo PGP",
+	textDecryptFilePassword:     "Senha simétrica",
+	textDecryptFilePasswordHelp: "Somente para mensagens criptografadas por senha",
+	textDecryptFileVerifyHint:   "A assinatura será verificada quando presente.",
+	textDecryptFileButton:       "Descriptografar arquivo",
+	textDecryptFileRunning:      "Descriptografando arquivo...",
+	textDecryptFileDone:         "Arquivo descriptografado: ",
 	textSignatureValid:          "Assinatura válida",
 	textSignatureNotValidated:   "Assinatura não validada: ",
 	textSignatureDetached:       "Assinatura destacada",
