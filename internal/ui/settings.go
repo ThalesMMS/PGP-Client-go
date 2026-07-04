@@ -135,7 +135,7 @@ func (d *Desktop) showSettings() {
 			LastBackupAt:                 current.LastBackupAt,
 			WarnOnUntrustedRecipient:     warnTrust.Checked,
 		}
-		if err := d.service.SaveSettings(settings); err != nil {
+		if err := d.saveSettings(settings); err != nil {
 			dialog.ShowError(err, d.window)
 			return
 		}

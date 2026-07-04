@@ -49,7 +49,7 @@ Status values:
 | Backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
 | Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
-| Backup reminders | Configurable reminder and notification-oriented release flow | Partial | Go has an explicit reminder opt-in, configurable interval, last-backup tracking, a status reminder after launch and a local desktop notification when a backup is missing or overdue. It does not schedule native reminders while the app is closed. |
+| Backup reminders | Configurable reminder and notification-oriented release flow | Parity | Go has an explicit reminder opt-in, configurable interval, last-backup tracking, status and desktop reminders when a backup is missing or overdue, and macOS UserNotifications scheduling for the next reminder when the app is closed. |
 | Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL by default, with an explicit HTTP lookup opt-in. |
 | Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
 | Keyserver upload | Publish a public key | Parity | Go uploads armored public keys to the configured keyserver. |
@@ -75,7 +75,7 @@ Status values:
    Extension require Xcode App Extension targets, entitlements, signing and App
    Group review. They are outside pure Fyne scope.
 2. Native lifecycle behavior: Go lacks restart restoration for in-progress
-   workflows and native notification scheduling while the app is closed.
+   workflows.
 3. Localization and release packaging: Go does not yet have full localized
    resources, notarization/App Store assets, privacy manifests or extension release
    guardrails.
@@ -96,6 +96,8 @@ Go/Fyne app:
 - `internal/pgp/backup.go`
 - `internal/pgp/keyserver.go`
 - `internal/ui/app.go`
+- `internal/ui/backup_reminder_scheduler.go`
+- `internal/ui/backup_reminder_scheduler_darwin.go`
 - `internal/ui/i18n.go`
 - `internal/ui/key_validity_refresh.go`
 - `internal/ui/key_validity_refresh_darwin.go`

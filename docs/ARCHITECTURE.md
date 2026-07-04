@@ -71,6 +71,7 @@ cmd/pgp-client-cli -> internal/pgp
 - File operations observe `context.Context` in 128 KiB blocks.
 - On macOS, AppKit/NSWorkspace sleep, display sleep, session-switch and termination notifications feed the same sensitive-session lock path as **Lock now**, clearing in-memory passphrases and cancelling active file work.
 - Key validity is refreshed from the service when the app enters the foreground and, on macOS, when system clock or calendar-day notifications fire, so cached UI selectors re-evaluate expiration without relaunching.
+- Backup reminder scheduling is abstracted behind a platform scheduler: macOS uses UserNotifications for a pending local reminder, while other platforms keep the in-app reminder behavior.
 
 ## Persistence
 

@@ -58,6 +58,7 @@ type Desktop struct {
 	activeCancel context.CancelFunc
 	stopSystem   func()
 	stopValidity func()
+	reminders    backupReminderScheduler
 
 	navButtons map[pageID]*widget.Button
 }
@@ -66,12 +67,14 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 	return newDesktopWithOptions(service, desktopOptions{
 		systemLifecycle: newSystemLifecycleNotifier(),
 		keyValidity:     newKeyValidityNotifier(),
+		backupReminders: newBackupReminderScheduler(),
 	})
 }
 
 type desktopOptions struct {
 	systemLifecycle systemLifecycleNotifier
 	keyValidity     keyValidityNotifier
+	backupReminders backupReminderScheduler
 }
 
 func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*Desktop, error) {
@@ -95,6 +98,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		content:    container.NewMax(),
 		status:     widget.NewLabel("Ready"),
 		workflow:   newWorkflowSessionState(settings),
+		reminders:  options.backupReminders,
 		navButtons: make(map[pageID]*widget.Button),
 	}
 	if err := desktop.reloadKeys(); err != nil {
@@ -104,6 +108,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 	desktop.installKeyValidityRefresh(options.keyValidity)
 	desktop.buildWindow()
 	desktop.showBackupReminder()
+	desktop.updateBackupReminderSchedule()
 	return desktop, nil
 }
 
@@ -148,6 +153,57 @@ func backupReminderDecisionFor(settings model.Settings, now time.Time) backupRem
 			Content: "Your last backup was on " + lastBackup + ". Create a new encrypted backup to keep recovery current.",
 		},
 	}
+}
+
+type backupReminderSchedule struct {
+	ScheduleAt *time.Time
+	Title      string
+	Body       string
+}
+
+func backupReminderScheduleFor(settings model.Settings, now time.Time) backupReminderSchedule {
+	if !settings.BackupReminderEnabled || settings.BackupReminderDays <= 0 {
+		return backupReminderSchedule{}
+	}
+	var scheduleAt time.Time
+	if settings.LastBackupAt == nil {
+		scheduleAt = now.Add(24 * time.Hour)
+	} else {
+		scheduleAt = settings.LastBackupAt.Add(time.Duration(settings.BackupReminderDays) * 24 * time.Hour)
+	}
+	if !scheduleAt.After(now) {
+		return backupReminderSchedule{}
+	}
+	return backupReminderSchedule{
+		ScheduleAt: &scheduleAt,
+		Title:      "Backup recommended",
+		Body:       "Create an encrypted backup to keep recovery current.",
+	}
+}
+
+func (d *Desktop) updateBackupReminderSchedule() {
+	if d.reminders == nil {
+		return
+	}
+	if err := d.reminders.Update(backupReminderScheduleFor(d.service.Settings(), time.Now())); err != nil {
+		d.setStatus("Failed: " + errorText(err))
+	}
+}
+
+func (d *Desktop) saveSettings(settings model.Settings) error {
+	if err := d.service.SaveSettings(settings); err != nil {
+		return err
+	}
+	d.updateBackupReminderSchedule()
+	return nil
+}
+
+func (d *Desktop) markBackupCreated() error {
+	if err := d.service.MarkBackupCreated(); err != nil {
+		return err
+	}
+	d.updateBackupReminderSchedule()
+	return nil
 }
 
 func Run(service *pgpcore.Service, initialPaths ...string) error {

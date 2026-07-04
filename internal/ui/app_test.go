@@ -219,6 +219,168 @@ func TestBackupReminderDecisionSkipsNotificationWhenDisabledOrCurrent(t *testing
 	}
 }
 
+func TestBackupReminderScheduleDecision(t *testing.T) {
+	now := time.Date(2026, 7, 4, 12, 0, 0, 0, time.UTC)
+	lastBackup := time.Date(2026, 7, 1, 9, 30, 0, 0, time.UTC)
+	tests := []struct {
+		name     string
+		settings model.Settings
+		wantDate *time.Time
+	}{
+		{
+			name:     "disabled",
+			settings: model.Settings{BackupReminderEnabled: false, BackupReminderDays: 30},
+		},
+		{
+			name:     "no backup",
+			settings: model.Settings{BackupReminderEnabled: true, BackupReminderDays: 30},
+			wantDate: ptrTime(now.Add(24 * time.Hour)),
+		},
+		{
+			name: "current backup",
+			settings: model.Settings{
+				BackupReminderEnabled: true,
+				BackupReminderDays:    30,
+				LastBackupAt:          &lastBackup,
+			},
+			wantDate: ptrTime(lastBackup.Add(30 * 24 * time.Hour)),
+		},
+		{
+			name: "overdue backup",
+			settings: model.Settings{
+				BackupReminderEnabled: true,
+				BackupReminderDays:    30,
+				LastBackupAt:          ptrTime(now.Add(-31 * 24 * time.Hour)),
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			decision := backupReminderScheduleFor(tt.settings, now)
+			if tt.wantDate == nil {
+				if decision.ScheduleAt != nil {
+					t.Fatalf("schedule = %s, want none", decision.ScheduleAt)
+				}
+				return
+			}
+			if decision.ScheduleAt == nil || !decision.ScheduleAt.Equal(*tt.wantDate) {
+				t.Fatalf("schedule = %v, want %s", decision.ScheduleAt, tt.wantDate)
+			}
+			if decision.Title == "" || decision.Body == "" {
+				t.Fatalf("scheduled reminder missing content: %+v", decision)
+			}
+		})
+	}
+}
+
+func TestDesktopSchedulesBackupReminderOnLaunch(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	lastBackup := time.Now().Add(-24 * time.Hour).UTC()
+	settings := service.Settings()
+	settings.BackupReminderEnabled = true
+	settings.BackupReminderDays = 30
+	settings.LastBackupAt = &lastBackup
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	scheduler := &recordingBackupReminderScheduler{}
+	desktop, err := newDesktopWithOptions(service, desktopOptions{backupReminders: scheduler})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	if len(scheduler.decisions) != 1 {
+		t.Fatalf("scheduled decisions = %d, want 1", len(scheduler.decisions))
+	}
+	want := lastBackup.Add(30 * 24 * time.Hour)
+	if scheduler.decisions[0].ScheduleAt == nil || !scheduler.decisions[0].ScheduleAt.Equal(want) {
+		t.Fatalf("schedule = %v, want %s", scheduler.decisions[0].ScheduleAt, want)
+	}
+}
+
+func TestDesktopSaveSettingsUpdatesBackupReminderSchedule(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	scheduler := &recordingBackupReminderScheduler{}
+	desktop, err := newDesktopWithOptions(service, desktopOptions{backupReminders: scheduler})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	lastBackup := time.Now().Add(-48 * time.Hour).UTC()
+	settings := service.Settings()
+	settings.BackupReminderEnabled = true
+	settings.BackupReminderDays = 14
+	settings.LastBackupAt = &lastBackup
+	if err := desktop.saveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(scheduler.decisions) != 2 {
+		t.Fatalf("scheduled decisions = %d, want launch + save", len(scheduler.decisions))
+	}
+	want := lastBackup.Add(14 * 24 * time.Hour)
+	got := scheduler.decisions[1].ScheduleAt
+	if got == nil || !got.Equal(want) {
+		t.Fatalf("schedule after settings save = %v, want %s", got, want)
+	}
+}
+
+func TestDesktopMarkBackupCreatedUpdatesBackupReminderSchedule(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.BackupReminderEnabled = true
+	settings.BackupReminderDays = 30
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	scheduler := &recordingBackupReminderScheduler{}
+	desktop, err := newDesktopWithOptions(service, desktopOptions{backupReminders: scheduler})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	before := time.Now().UTC()
+	if err := desktop.markBackupCreated(); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(scheduler.decisions) != 2 {
+		t.Fatalf("scheduled decisions = %d, want launch + backup", len(scheduler.decisions))
+	}
+	got := scheduler.decisions[1].ScheduleAt
+	if got == nil {
+		t.Fatal("backup completion did not schedule next reminder")
+	}
+	if got.Before(before.Add(30*24*time.Hour)) || got.After(time.Now().UTC().Add(30*24*time.Hour+time.Minute)) {
+		t.Fatalf("schedule after backup = %s, want about 30 days from now", got)
+	}
+}
+
 func TestDesktopLifecycleLockClearsCachedPassphrases(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
@@ -650,6 +812,19 @@ func containsOptionWithPrefix(options []string, prefix string) bool {
 		}
 	}
 	return false
+}
+
+func ptrTime(value time.Time) *time.Time {
+	return &value
+}
+
+type recordingBackupReminderScheduler struct {
+	decisions []backupReminderSchedule
+}
+
+func (s *recordingBackupReminderScheduler) Update(decision backupReminderSchedule) error {
+	s.decisions = append(s.decisions, decision)
+	return nil
 }
 
 func buttonLabels(object fyne.CanvasObject) map[string]bool {

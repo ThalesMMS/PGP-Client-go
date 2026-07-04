@@ -794,7 +794,7 @@ func (d *Desktop) showBackup() {
 					dialog.ShowError(err, d.window)
 					return
 				}
-				if err := d.service.MarkBackupCreated(); err != nil {
+				if err := d.markBackupCreated(); err != nil {
 					dialog.ShowError(fmt.Errorf("backup saved, but the reminder could not be updated: %w", err), d.window)
 					return
 				}
@@ -838,6 +838,7 @@ func (d *Desktop) showRestore() {
 				return err
 			}, func() {
 				_ = d.reloadKeys()
+				d.updateBackupReminderSchedule()
 				d.showPage(pageKeyring)
 				d.setStatus("Backup restored")
 			})
