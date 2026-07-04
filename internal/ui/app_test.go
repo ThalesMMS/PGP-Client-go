@@ -166,6 +166,77 @@ func TestOperationPagesUseConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestEncryptTextViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageEncrypt)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{"Destinatários", "Assinar com", "ENTRADA", "SAÍDA"} {
+		if !texts[want] {
+			t.Fatalf("localized encrypt text label %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(desktop.content)
+	for _, want := range []string{
+		"Criptografar com senha em vez de chaves",
+		"ASCII armor (obrigatório para texto)",
+		"Comprimir antes de criptografar",
+	} {
+		if !checks[want] {
+			t.Fatalf("localized encrypt text check %q not found in %v", want, checks)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	for _, want := range []string{"Criptografar", "Copiar", "Salvar..."} {
+		if !buttons[want] {
+			t.Fatalf("localized encrypt text button %q not found in %v", want, buttons)
+		}
+	}
+
+	options := selectOptions(desktop.content)
+	if !options["Não assinar"] {
+		t.Fatalf("localized signer option not found in %v", options)
+	}
+
+	for _, want := range []string{
+		"Senha da mensagem",
+		"Mensagem em texto claro",
+		"A mensagem criptografada aparecerá aqui",
+	} {
+		if findEntryByPlaceholder(desktop.content, want) == nil {
+			t.Fatalf("localized encrypt text placeholder %q not found", want)
+		}
+	}
+}
+
 func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
@@ -912,7 +983,8 @@ func TestWorkflowDraftSurvivesPageNavigation(t *testing.T) {
 	defer desktop.app.Quit()
 
 	desktop.showPage(pageEncrypt)
-	input := findEntryByPlaceholder(desktop.content, "Plaintext message")
+	encryptInputPlaceholder := localize(service.Settings().Language, textEncryptPlaintext)
+	input := findEntryByPlaceholder(desktop.content, encryptInputPlaceholder)
 	if input == nil {
 		t.Fatal("encrypt message input not found")
 	}
@@ -921,7 +993,7 @@ func TestWorkflowDraftSurvivesPageNavigation(t *testing.T) {
 	desktop.showPage(pageKeyring)
 	desktop.showPage(pageEncrypt)
 
-	restored := findEntryByPlaceholder(desktop.content, "Plaintext message")
+	restored := findEntryByPlaceholder(desktop.content, encryptInputPlaceholder)
 	if restored == nil {
 		t.Fatal("restored encrypt message input not found")
 	}
@@ -1064,6 +1136,42 @@ func checkLabels(object fyne.CanvasObject) map[string]bool {
 	labels := make(map[string]bool)
 	collectCheckLabels(object, labels)
 	return labels
+}
+
+func selectOptions(object fyne.CanvasObject) map[string]bool {
+	options := make(map[string]bool)
+	collectSelectOptions(object, options)
+	return options
+}
+
+func collectSelectOptions(object fyne.CanvasObject, options map[string]bool) {
+	if selectWidget, ok := object.(*widget.Select); ok {
+		for _, option := range selectWidget.Options {
+			options[option] = true
+		}
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			collectSelectOptions(item.Widget, options)
+		}
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			collectSelectOptions(item.Content, options)
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		collectSelectOptions(scroll.Content, options)
+	}
+	if split, ok := object.(*container.Split); ok {
+		collectSelectOptions(split.Leading, options)
+		collectSelectOptions(split.Trailing, options)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			collectSelectOptions(child, options)
+		}
+	}
 }
 
 func collectCheckLabels(object fyne.CanvasObject, labels map[string]bool) {

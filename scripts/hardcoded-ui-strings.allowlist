@@ -101,21 +101,7 @@ internal/ui/keyring.go	"Key imported from server"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"select a result"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Keyserver"	backlog	NewCustom
 internal/ui/operations.go	"Recipients without confirmed trust"	backlog	ShowConfirm
-internal/ui/operations.go	"Import the recipient public key or use password encryption."	backlog	muted
-internal/ui/operations.go	"No keys suitable for encryption"	backlog	statusBadge
-internal/ui/operations.go	"Recipients"	backlog	NewLabel
-internal/ui/operations.go	"Copy"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Save..."	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Encrypt with password instead of keys"	backlog	NewCheck
-internal/ui/operations.go	"Message password"	backlog	SetPlaceHolder
 internal/ui/operations.go	"ASCII armor (required for text)"	backlog	NewCheck
-internal/ui/operations.go	"Compress before encrypting"	backlog	NewCheck
-internal/ui/operations.go	"Encrypt"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Encrypting..."	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Message encrypted"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Sign with"	backlog	NewFormItem
-internal/ui/operations.go	"Input"	backlog	section
-internal/ui/operations.go	"Output"	backlog	section
 internal/ui/operations.go	"message.asc"	technical	section
 internal/ui/operations.go	"ASCII armor"	backlog	NewCheck
 internal/ui/operations.go	"Compress"	backlog	NewCheck

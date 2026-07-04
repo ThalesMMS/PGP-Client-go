@@ -73,8 +73,9 @@ func selectedFingerprints(group *widget.CheckGroup, lookup map[string]string) []
 }
 
 func (d *Desktop) signerSelector() (*widget.Select, map[string]string) {
-	options := []string{"No signature"}
-	lookup := map[string]string{"No signature": ""}
+	noSignature := d.tr(textOperationNoSignature)
+	options := []string{noSignature}
+	lookup := map[string]string{noSignature: ""}
 	for _, key := range d.keys {
 		if !key.IsPrivate || key.Revoked || key.Expired || !key.CanVerify {
 			continue
@@ -157,13 +158,13 @@ func (d *Desktop) confirmRecipientTrust(fingerprints []string, proceed func()) {
 	}, d.window)
 }
 
-func recipientPanel(group *widget.CheckGroup) fyne.CanvasObject {
+func (d *Desktop) recipientPanel(group *widget.CheckGroup) fyne.CanvasObject {
 	if len(group.Options) == 0 {
-		return card(statusBadge("No keys suitable for encryption", false), muted("Import the recipient public key or use password encryption."))
+		return card(statusBadge(d.tr(textRecipientsNoKeys), false), muted(d.tr(textRecipientsImportFirst)))
 	}
 	scroll := container.NewVScroll(group)
 	scroll.SetMinSize(fyne.NewSize(380, 150))
-	return card(widget.NewLabel("Recipients"), scroll)
+	return card(widget.NewLabel(d.tr(textRecipientsTitle)), scroll)
 }
 
 func textEditor(placeHolder string) *widget.Entry {
@@ -174,25 +175,25 @@ func textEditor(placeHolder string) *widget.Entry {
 	return entry
 }
 
-func outputActions(window fyne.Window, output *widget.Entry, defaultName string, mode os.FileMode) fyne.CanvasObject {
-	copyButton := widget.NewButtonWithIcon("Copy", theme.ContentCopyIcon(), func() {
-		window.Clipboard().SetContent(output.Text)
+func (d *Desktop) outputActions(output *widget.Entry, defaultName string, mode os.FileMode) fyne.CanvasObject {
+	copyButton := widget.NewButtonWithIcon(d.tr(textOperationCopy), theme.ContentCopyIcon(), func() {
+		d.window.Clipboard().SetContent(output.Text)
 	})
-	saveButton := widget.NewButtonWithIcon("Save...", theme.DocumentSaveIcon(), func() {
-		d := dialog.NewFileSave(func(writer fyne.URIWriteCloser, err error) {
+	saveButton := widget.NewButtonWithIcon(d.tr(textOperationSave), theme.DocumentSaveIcon(), func() {
+		saveDialog := dialog.NewFileSave(func(writer fyne.URIWriteCloser, err error) {
 			if err != nil {
-				dialog.ShowError(err, window)
+				dialog.ShowError(err, d.window)
 				return
 			}
 			if writer == nil {
 				return
 			}
 			if err := writeURI(writer, []byte(output.Text), mode); err != nil {
-				dialog.ShowError(err, window)
+				dialog.ShowError(err, d.window)
 			}
-		}, window)
-		d.SetFileName(defaultName)
-		d.Show()
+		}, d.window)
+		saveDialog.SetFileName(defaultName)
+		saveDialog.Show()
 	})
 	return container.NewHBox(copyButton, saveButton)
 }
@@ -202,9 +203,9 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 	signer, signerLookup := d.signerSelector()
 	bindCheckGroupFingerprints(recipients, recipientLookup, &d.workflow.Encrypt.TextRecipientKeys)
 	bindSelectFingerprint(signer, signerLookup, &d.workflow.Encrypt.TextSignerKey)
-	symmetric := widget.NewCheck("Encrypt with password instead of keys", nil)
+	symmetric := widget.NewCheck(d.tr(textEncryptPasswordMode), nil)
 	password := widget.NewPasswordEntry()
-	password.SetPlaceHolder("Message password")
+	password.SetPlaceHolder(d.tr(textEncryptMessagePassword))
 	password.Disable()
 	bindCheckValue(symmetric, &d.workflow.Encrypt.TextUsePassword, func(checked bool) {
 		if checked {
@@ -215,19 +216,19 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 			recipients.Enable()
 		}
 	})
-	armor := widget.NewCheck("ASCII armor (required for text)", nil)
+	armor := widget.NewCheck(d.tr(textEncryptTextArmor), nil)
 	armor.SetChecked(true)
 	armor.Disable()
-	compress := widget.NewCheck("Compress before encrypting", nil)
+	compress := widget.NewCheck(d.tr(textEncryptCompress), nil)
 	bindCheckValue(compress, &d.workflow.Encrypt.TextCompress, nil)
-	input := textEditor("Plaintext message")
+	input := textEditor(d.tr(textEncryptPlaintext))
 	bindEntryText(input, &d.workflow.Encrypt.TextInput)
-	output := textEditor("The encrypted message will appear here")
+	output := textEditor(d.tr(textEncryptOutput))
 	bindEntryText(output, &d.workflow.Encrypt.TextOutput)
 	output.Disable()
 
 	var encrypted []byte
-	encryptButton := widget.NewButtonWithIcon("Encrypt", theme.LoginIcon(), func() {
+	encryptButton := widget.NewButtonWithIcon(d.tr(textEncryptButton), theme.LoginIcon(), func() {
 		req := model.EncryptRequest{
 			Plaintext:             []byte(input.Text),
 			RecipientFingerprints: selectedFingerprints(recipients, recipientLookup),
@@ -241,7 +242,7 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 			req.Password = []byte(password.Text)
 		}
 		start := func() {
-			d.runPassphraseAware("Encrypting...", func(fingerprint string, passphrase []byte) error {
+			d.runPassphraseAware(d.tr(textEncryptRunning), func(fingerprint string, passphrase []byte) error {
 				if fingerprint == req.SignerFingerprint {
 					req.SignerPassphrase = passphrase
 				}
@@ -252,7 +253,7 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 				output.Enable()
 				output.SetText(string(encrypted))
 				output.Disable()
-				d.setStatus("Message encrypted")
+				d.setStatus(d.tr(textEncryptDone))
 			})
 		}
 		if symmetric.Checked {
@@ -264,14 +265,14 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 	encryptButton.Importance = widget.HighImportance
 
 	left := container.NewVBox(
-		recipientPanel(recipients),
+		d.recipientPanel(recipients),
 		card(symmetric, password),
-		card(widget.NewForm(widget.NewFormItem("Sign with", signer)), armor, compress),
+		card(widget.NewForm(widget.NewFormItem(d.tr(textEncryptSignWith), signer)), armor, compress),
 	)
 	right := container.NewVBox(
-		section("Input", input),
+		section(d.tr(textOperationInput), input),
 		container.NewHBox(encryptButton),
-		section("Output", outputActions(d.window, output, "message.asc", 0o644), output),
+		section(d.tr(textOperationOutput), d.outputActions(output, "message.asc", 0o644), output),
 	)
 	split := container.NewHSplit(container.NewVScroll(container.NewPadded(left)), container.NewVScroll(container.NewPadded(right)))
 	split.Offset = 0.35
@@ -358,9 +359,9 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			widget.NewFormItem("File", inputRow),
 			widget.NewFormItem("Destination", outputRow),
 		)),
-		recipientPanel(recipients),
+		d.recipientPanel(recipients),
 		card(symmetric, password),
-		card(widget.NewForm(widget.NewFormItem("Sign with", signer)), armor, compress),
+		card(widget.NewForm(widget.NewFormItem(d.tr(textEncryptSignWith), signer)), armor, compress),
 		button,
 	)
 	return container.NewVScroll(container.NewPadded(content))
@@ -406,7 +407,7 @@ func (d *Desktop) buildDecryptText() fyne.CanvasObject {
 		section("PGP message", input),
 		card(widget.NewForm(widget.NewFormItem("Symmetric password (optional)", password))),
 		button,
-		section("Result", verification, outputActions(d.window, output, "decrypted.txt", 0o600), output),
+		section("Result", verification, d.outputActions(output, "decrypted.txt", 0o600), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }
@@ -539,7 +540,7 @@ func (d *Desktop) buildSignText() fyne.CanvasObject {
 		), armor),
 		section("Content", input),
 		button,
-		section("Signature", outputActions(d.window, output, "signature.asc", 0o644), output),
+		section("Signature", d.outputActions(output, "signature.asc", 0o644), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }
@@ -665,7 +666,7 @@ func (d *Desktop) buildVerifyText() fyne.CanvasObject {
 		section("Data", data),
 		section("Signature or signed message", signature),
 		button,
-		section("Result", status, outputActions(d.window, output, "verified.txt", 0o644), output),
+		section("Result", status, d.outputActions(output, "verified.txt", 0o644), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }

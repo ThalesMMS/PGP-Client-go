@@ -146,6 +146,24 @@ const (
 	textDecryptSubtitle        = "decrypt.subtitle"
 	textSignSubtitle           = "sign.subtitle"
 	textVerifySubtitle         = "verify.subtitle"
+	textRecipientsTitle        = "recipients.title"
+	textRecipientsNoKeys       = "recipients.no_keys"
+	textRecipientsImportFirst  = "recipients.import_first"
+	textOperationCopy          = "operation.copy"
+	textOperationSave          = "operation.save"
+	textOperationNoSignature   = "operation.no_signature"
+	textOperationInput         = "operation.input"
+	textOperationOutput        = "operation.output"
+	textEncryptPasswordMode    = "encrypt.password_mode"
+	textEncryptMessagePassword = "encrypt.message_password"
+	textEncryptTextArmor       = "encrypt.text_armor"
+	textEncryptCompress        = "encrypt.compress"
+	textEncryptPlaintext       = "encrypt.plaintext"
+	textEncryptOutput          = "encrypt.output_placeholder"
+	textEncryptButton          = "encrypt.button"
+	textEncryptRunning         = "encrypt.running"
+	textEncryptDone            = "encrypt.done"
+	textEncryptSignWith        = "encrypt.sign_with"
 )
 
 var englishText = map[string]string{
@@ -292,6 +310,24 @@ var englishText = map[string]string{
 	textDecryptSubtitle:        "Recover plaintext from an encrypted message or file",
 	textSignSubtitle:           "Attach a cryptographic signature to prove authorship",
 	textVerifySubtitle:         "Confirm a signature's authenticity and integrity",
+	textRecipientsTitle:        "Recipients",
+	textRecipientsNoKeys:       "No keys suitable for encryption",
+	textRecipientsImportFirst:  "Import the recipient public key or use password encryption.",
+	textOperationCopy:          "Copy",
+	textOperationSave:          "Save...",
+	textOperationNoSignature:   "No signature",
+	textOperationInput:         "Input",
+	textOperationOutput:        "Output",
+	textEncryptPasswordMode:    "Encrypt with password instead of keys",
+	textEncryptMessagePassword: "Message password",
+	textEncryptTextArmor:       "ASCII armor (required for text)",
+	textEncryptCompress:        "Compress before encrypting",
+	textEncryptPlaintext:       "Plaintext message",
+	textEncryptOutput:          "The encrypted message will appear here",
+	textEncryptButton:          "Encrypt",
+	textEncryptRunning:         "Encrypting...",
+	textEncryptDone:            "Message encrypted",
+	textEncryptSignWith:        "Sign with",
 }
 
 var portugueseText = map[string]string{
@@ -438,6 +474,24 @@ var portugueseText = map[string]string{
 	textDecryptSubtitle:        "Recupere o texto claro de uma mensagem ou arquivo criptografado",
 	textSignSubtitle:           "Anexe uma assinatura criptográfica para comprovar autoria",
 	textVerifySubtitle:         "Confirme a autenticidade e integridade de uma assinatura",
+	textRecipientsTitle:        "Destinatários",
+	textRecipientsNoKeys:       "Nenhuma chave adequada para criptografia",
+	textRecipientsImportFirst:  "Importe a chave pública do destinatário ou use criptografia por senha.",
+	textOperationCopy:          "Copiar",
+	textOperationSave:          "Salvar...",
+	textOperationNoSignature:   "Não assinar",
+	textOperationInput:         "Entrada",
+	textOperationOutput:        "Saída",
+	textEncryptPasswordMode:    "Criptografar com senha em vez de chaves",
+	textEncryptMessagePassword: "Senha da mensagem",
+	textEncryptTextArmor:       "ASCII armor (obrigatório para texto)",
+	textEncryptCompress:        "Comprimir antes de criptografar",
+	textEncryptPlaintext:       "Mensagem em texto claro",
+	textEncryptOutput:          "A mensagem criptografada aparecerá aqui",
+	textEncryptButton:          "Criptografar",
+	textEncryptRunning:         "Criptografando...",
+	textEncryptDone:            "Mensagem criptografada",
+	textEncryptSignWith:        "Assinar com",
 }
 
 func localize(language, key string) string {
