@@ -117,6 +117,55 @@ func TestKeyringPageUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestOperationPagesUseConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	for _, tt := range []struct {
+		page  pageID
+		title string
+	}{
+		{page: pageEncrypt, title: "Criptografar"},
+		{page: pageDecrypt, title: "Descriptografar"},
+		{page: pageSign, title: "Assinar"},
+		{page: pageVerify, title: "Verificar"},
+	} {
+		t.Run(string(tt.page), func(t *testing.T) {
+			desktop.showPage(tt.page)
+			texts := textLabels(desktop.content)
+			if !texts[tt.title] {
+				t.Fatalf("localized page title %q not found in %v", tt.title, texts)
+			}
+			tabs := findAppTabs(desktop.content)
+			if tabs == nil {
+				t.Fatal("operation tabs not found")
+			}
+			labels := tabLabels(tabs)
+			for _, want := range []string{"Mensagem", "Arquivo"} {
+				if !labels[want] {
+					t.Fatalf("localized tab %q not found in %v", want, labels)
+				}
+			}
+		})
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
@@ -378,6 +427,14 @@ func findAppTabs(object fyne.CanvasObject) *container.AppTabs {
 		}
 	}
 	return nil
+}
+
+func tabLabels(tabs *container.AppTabs) map[string]bool {
+	labels := make(map[string]bool, len(tabs.Items))
+	for _, item := range tabs.Items {
+		labels[item.Text] = true
+	}
+	return labels
 }
 
 func findCheckGroup(object fyne.CanvasObject) *widget.CheckGroup {

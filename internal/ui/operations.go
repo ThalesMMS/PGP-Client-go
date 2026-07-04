@@ -17,34 +17,34 @@ import (
 
 func (d *Desktop) buildEncryptPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
-	message := container.NewTabItemWithIcon("Message", theme.MailComposeIcon(), d.buildEncryptText())
-	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildEncryptFile())
+	message := container.NewTabItemWithIcon(d.tr(textTabMessage), theme.MailComposeIcon(), d.buildEncryptText())
+	file := container.NewTabItemWithIcon(d.tr(textTabFile), theme.FileIcon(), d.buildEncryptFile())
 	tabs := d.buildWorkflowTabs(pageEncrypt, hasPendingFile, message, file)
-	return container.NewBorder(pageHeader("Encrypt", "Protect a message or file for one or more recipients"), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader(d.tr(textNavEncrypt), d.tr(textEncryptSubtitle)), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildDecryptPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
-	message := container.NewTabItemWithIcon("Message", theme.MailReplyIcon(), d.buildDecryptText())
-	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildDecryptFile())
+	message := container.NewTabItemWithIcon(d.tr(textTabMessage), theme.MailReplyIcon(), d.buildDecryptText())
+	file := container.NewTabItemWithIcon(d.tr(textTabFile), theme.FileIcon(), d.buildDecryptFile())
 	tabs := d.buildWorkflowTabs(pageDecrypt, hasPendingFile, message, file)
-	return container.NewBorder(pageHeader("Decrypt", "Recover plaintext from an encrypted message or file"), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader(d.tr(textNavDecrypt), d.tr(textDecryptSubtitle)), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildSignPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
-	message := container.NewTabItemWithIcon("Message", theme.DocumentCreateIcon(), d.buildSignText())
-	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildSignFile())
+	message := container.NewTabItemWithIcon(d.tr(textTabMessage), theme.DocumentCreateIcon(), d.buildSignText())
+	file := container.NewTabItemWithIcon(d.tr(textTabFile), theme.FileIcon(), d.buildSignFile())
 	tabs := d.buildWorkflowTabs(pageSign, hasPendingFile, message, file)
-	return container.NewBorder(pageHeader("Sign", "Attach a cryptographic signature to prove authorship"), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader(d.tr(textNavSign), d.tr(textSignSubtitle)), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildVerifyPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
-	message := container.NewTabItemWithIcon("Message", theme.ConfirmIcon(), d.buildVerifyText())
-	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildVerifyFile())
+	message := container.NewTabItemWithIcon(d.tr(textTabMessage), theme.ConfirmIcon(), d.buildVerifyText())
+	file := container.NewTabItemWithIcon(d.tr(textTabFile), theme.FileIcon(), d.buildVerifyFile())
 	tabs := d.buildWorkflowTabs(pageVerify, hasPendingFile, message, file)
-	return container.NewBorder(pageHeader("Verify", "Confirm a signature's authenticity and integrity"), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader(d.tr(textNavVerify), d.tr(textVerifySubtitle)), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) recipientSelector() (*widget.CheckGroup, map[string]string) {

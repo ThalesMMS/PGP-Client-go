@@ -49,6 +49,12 @@ const (
 	textKeyringNoKeys        = "keyring.no_keys"
 	textKeyringNoKeysHelp    = "keyring.no_keys_help"
 	textKeyringGenerateKey   = "keyring.generate_key"
+	textTabMessage           = "tabs.message"
+	textTabFile              = "tabs.file"
+	textEncryptSubtitle      = "encrypt.subtitle"
+	textDecryptSubtitle      = "decrypt.subtitle"
+	textSignSubtitle         = "sign.subtitle"
+	textVerifySubtitle       = "verify.subtitle"
 )
 
 var englishText = map[string]string{
@@ -98,6 +104,12 @@ var englishText = map[string]string{
 	textKeyringNoKeys:        "No keys",
 	textKeyringNoKeysHelp:    "Generate an RSA key or import an OpenPGP certificate.",
 	textKeyringGenerateKey:   "Generate key",
+	textTabMessage:           "Message",
+	textTabFile:              "File",
+	textEncryptSubtitle:      "Protect a message or file for one or more recipients",
+	textDecryptSubtitle:      "Recover plaintext from an encrypted message or file",
+	textSignSubtitle:         "Attach a cryptographic signature to prove authorship",
+	textVerifySubtitle:       "Confirm a signature's authenticity and integrity",
 }
 
 var portugueseText = map[string]string{
@@ -147,6 +159,12 @@ var portugueseText = map[string]string{
 	textKeyringNoKeys:        "Nenhuma chave",
 	textKeyringNoKeysHelp:    "Gere uma chave RSA ou importe um certificado OpenPGP.",
 	textKeyringGenerateKey:   "Gerar chave",
+	textTabMessage:           "Mensagem",
+	textTabFile:              "Arquivo",
+	textEncryptSubtitle:      "Proteja uma mensagem ou arquivo para um ou mais destinatários",
+	textDecryptSubtitle:      "Recupere o texto claro de uma mensagem ou arquivo criptografado",
+	textSignSubtitle:         "Anexe uma assinatura criptográfica para comprovar autoria",
+	textVerifySubtitle:       "Confirme a autenticidade e integridade de uma assinatura",
 }
 
 func localize(language, key string) string {
