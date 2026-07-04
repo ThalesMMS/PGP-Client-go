@@ -141,7 +141,7 @@ func (d *Desktop) confirmRecipientTrust(fingerprints []string, proceed func()) {
 			reasons = append(reasons, "fingerprint not verified")
 		}
 		if !trusted {
-			reasons = append(reasons, "local trust: "+trustLabel(key.Metadata.Trust))
+			reasons = append(reasons, "local trust: "+trustLabel(d.service.Settings().Language, key.Metadata.Trust))
 		}
 		warnings = append(warnings, fmt.Sprintf("- %s - %s", key.PrimaryIdentity(), strings.Join(reasons, "; ")))
 	}

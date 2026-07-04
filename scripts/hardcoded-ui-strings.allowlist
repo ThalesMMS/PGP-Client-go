@@ -22,47 +22,9 @@ internal/ui/helpers.go	"."	technical	NewButtonWithIcon
 internal/ui/helpers.go	"Choose..."	backlog	NewButtonWithIcon
 internal/ui/helpers.go	"output.bin"	technical	NewButtonWithIcon
 internal/ui/keyring.go	"Name"	backlog	NewLabelWithStyle
-internal/ui/keyring.go	"Public"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Private"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Delete"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Created"	backlog	labeledValue
-internal/ui/keyring.go	"Key ID"	backlog	labeledValue
 internal/ui/keyring.go	"%s %d"	technical	labeledValue
-internal/ui/keyring.go	"Algorithm"	backlog	labeledValue
-internal/ui/keyring.go	"Expires"	backlog	labeledValue
-internal/ui/keyring.go	"Copy"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Fingerprint copied"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Compare"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Fingerprint"	backlog	section
-internal/ui/keyring.go	"No identities available"	backlog	muted
-internal/ui/keyring.go	"Full trust"	backlog	NewSelect
-internal/ui/keyring.go	"Marginal trust"	backlog	NewSelect
-internal/ui/keyring.go	"Never trust"	backlog	NewSelect
-internal/ui/keyring.go	"Ultimate trust"	backlog	NewSelect
-internal/ui/keyring.go	"Unknown"	backlog	NewSelect
-internal/ui/keyring.go	"Trust level updated"	backlog	NewSelect
-internal/ui/keyring.go	"Fingerprint verified out-of-band"	backlog	NewCheck
-internal/ui/keyring.go	"Verification state updated"	backlog	NewCheck
-internal/ui/keyring.go	"manual comparison"	backlog	NewCheck
-internal/ui/keyring.go	"Local trust"	backlog	section
-internal/ui/keyring.go	"This key has been revoked"	backlog	statusBadge
-internal/ui/keyring.go	"This key has expired"	backlog	statusBadge
-internal/ui/keyring.go	"Usable certificate"	backlog	statusBadge
-internal/ui/keyring.go	"Encryption"	backlog	labeledValue
-internal/ui/keyring.go	"Verification"	backlog	labeledValue
-internal/ui/keyring.go	"Status"	backlog	section
-internal/ui/keyring.go	"Public key sent to server"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Publish to server"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Publishing public key..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Key refreshed from server"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Refresh from server"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Refreshing key..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Edit expiration..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Manage revocation..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Revoke key..."	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Advanced actions"	backlog	section
-internal/ui/keyring.go	"Identities"	backlog	section
 internal/ui/keyring.go	"name@example.com"	technical	SetPlaceHolder
+internal/ui/keyring.go	"Key ID"	backlog	muted
 internal/ui/keyring.go	"Passphrase"	backlog	NewFormItem
 internal/ui/keyring.go	"Confirm"	backlog	NewFormItem
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm

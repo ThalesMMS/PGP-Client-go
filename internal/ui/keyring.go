@@ -121,7 +121,7 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 			text.Objects[0].(*widget.Label).SetText(key.DisplayName())
 			identity := key.Email
 			if identity == "" {
-				identity = keyKind(key)
+				identity = keyKind(d.service.Settings().Language, key)
 			}
 			text.Objects[1].(*canvas.Text).Text = identity
 			text.Objects[1].(*canvas.Text).Refresh()
@@ -203,114 +203,115 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 	name.TextStyle = fyne.TextStyle{Bold: true}
 	name.TextSize = 20
 	identity := muted(info.Email)
-	kind := widget.NewLabel(keyKind(info))
+	language := d.service.Settings().Language
+	kind := widget.NewLabel(keyKind(language, info))
 	kind.Importance = widget.WarningImportance
 	title := container.NewHBox(avatar, container.NewVBox(spacer(1, 2), name, identity, kind))
 
-	exportPublic := widget.NewButtonWithIcon("Public", theme.UploadIcon(), func() { d.exportKeyDialog(info, false) })
-	exportPrivate := widget.NewButtonWithIcon("Private", theme.WarningIcon(), func() { d.exportKeyDialog(info, true) })
+	exportPublic := widget.NewButtonWithIcon(d.tr(textKeydetailsPublic), theme.UploadIcon(), func() { d.exportKeyDialog(info, false) })
+	exportPrivate := widget.NewButtonWithIcon(d.tr(textKeydetailsPrivate), theme.WarningIcon(), func() { d.exportKeyDialog(info, true) })
 	if !info.IsPrivate {
 		exportPrivate.Disable()
 	}
-	deleteButton := widget.NewButtonWithIcon("Delete", theme.DeleteIcon(), func() { d.deleteKeyDialog(info) })
+	deleteButton := widget.NewButtonWithIcon(d.tr(textKeydetailsDelete), theme.DeleteIcon(), func() { d.deleteKeyDialog(info) })
 	deleteButton.Importance = widget.DangerImportance
 	toolbar := container.NewHBox(exportPublic, exportPrivate, layout.NewSpacer(), deleteButton)
 
-	expires := "Never"
+	expires := d.tr(textKeydetailsNever)
 	if info.ExpiresAt != nil {
 		expires = formatDate(*info.ExpiresAt)
 	}
 	facts := container.NewGridWithColumns(2,
-		card(labeledValue("Key ID", info.KeyID), labeledValue("Created", formatDate(info.CreatedAt))),
-		card(labeledValue("Algorithm", fmt.Sprintf("%s %d", info.Algorithm, info.Bits)), labeledValue("Expires", expires)),
+		card(labeledValue(d.tr(textKeydetailsKeyID), info.KeyID), labeledValue(d.tr(textKeydetailsCreated), formatDate(info.CreatedAt))),
+		card(labeledValue(d.tr(textKeydetailsAlgorithm), fmt.Sprintf("%s %d", info.Algorithm, info.Bits)), labeledValue(d.tr(textKeydetailsExpires), expires)),
 	)
 
 	fingerprintEntry := widget.NewEntry()
 	fingerprintEntry.SetText(formatFingerprint(info.Fingerprint))
 	fingerprintEntry.Disable()
-	copyFingerprint := widget.NewButtonWithIcon("Copy", theme.ContentCopyIcon(), func() {
+	copyFingerprint := widget.NewButtonWithIcon(d.tr(textKeydetailsCopy), theme.ContentCopyIcon(), func() {
 		d.window.Clipboard().SetContent(info.Fingerprint)
-		d.setStatus("Fingerprint copied")
+		d.setStatus(d.tr(textKeydetailsCopied))
 	})
-	compare := widget.NewButtonWithIcon("Compare", theme.SearchReplaceIcon(), func() { d.showFingerprintComparison(info) })
-	fingerprint := section("Fingerprint", container.NewBorder(nil, nil, nil, container.NewHBox(copyFingerprint, compare), fingerprintEntry))
+	compare := widget.NewButtonWithIcon(d.tr(textKeydetailsCompare), theme.SearchReplaceIcon(), func() { d.showFingerprintComparison(info) })
+	fingerprint := section(d.tr(textKeydetailsFingerprint), container.NewBorder(nil, nil, nil, container.NewHBox(copyFingerprint, compare), fingerprintEntry))
 
 	uids := container.NewVBox()
 	for _, uid := range info.UserIDs {
 		uids.Add(card(widget.NewLabel(uid)))
 	}
 	if len(info.UserIDs) == 0 {
-		uids.Add(muted("No identities available"))
+		uids.Add(muted(d.tr(textKeydetailsNoIDs)))
 	}
 
 	trustSelect := widget.NewSelect([]string{
-		"Unknown", "Never trust", "Marginal trust", "Full trust", "Ultimate trust",
+		d.tr(textTrustUnknown), d.tr(textTrustNever), d.tr(textTrustMarginal), d.tr(textTrustFull), d.tr(textTrustUltimate),
 	}, func(value string) {
-		if err := d.service.SetTrust(info.Fingerprint, trustFromLabel(value)); err != nil {
+		if err := d.service.SetTrust(info.Fingerprint, trustFromLabel(language, value)); err != nil {
 			dialog.ShowError(err, d.window)
 			return
 		}
-		d.setStatus("Trust level updated")
+		d.setStatus(d.tr(textKeydetailsTrustSaved))
 	})
-	trustSelect.SetSelected(trustLabel(info.Metadata.Trust))
-	verified := widget.NewCheck("Fingerprint verified out-of-band", func(checked bool) {
-		method := "manual comparison"
+	trustSelect.SetSelected(trustLabel(language, info.Metadata.Trust))
+	verified := widget.NewCheck(d.tr(textKeydetailsVerified), func(checked bool) {
+		method := d.tr(textKeydetailsManual)
 		if err := d.service.MarkVerified(info.Fingerprint, method, checked); err != nil {
 			dialog.ShowError(err, d.window)
 			return
 		}
-		d.setStatus("Verification state updated")
+		d.setStatus(d.tr(textKeydetailsVerifySaved))
 	})
 	verified.SetChecked(info.Metadata.Verified)
-	trust := section("Local trust", trustSelect, verified)
+	trust := section(d.tr(textKeydetailsLocalTrust), trustSelect, verified)
 
 	statusItems := []fyne.CanvasObject{}
 	if info.Revoked {
-		statusItems = append(statusItems, statusBadge("This key has been revoked", false))
+		statusItems = append(statusItems, statusBadge(d.tr(textKeydetailsRevoked), false))
 	}
 	if info.Expired {
-		statusItems = append(statusItems, statusBadge("This key has expired", false))
+		statusItems = append(statusItems, statusBadge(d.tr(textKeydetailsExpired), false))
 	}
 	if !info.Revoked && !info.Expired {
-		statusItems = append(statusItems, statusBadge("Usable certificate", true))
+		statusItems = append(statusItems, statusBadge(d.tr(textKeydetailsUsable), true))
 	}
 	statusItems = append(statusItems,
-		labeledValue("Encryption", boolText(info.CanEncrypt)),
-		labeledValue("Verification", boolText(info.CanVerify)),
+		labeledValue(d.tr(textKeydetailsEncryption), d.boolText(info.CanEncrypt)),
+		labeledValue(d.tr(textKeydetailsVerification), d.boolText(info.CanVerify)),
 	)
-	status := section("Status", statusItems...)
+	status := section(d.tr(textKeydetailsStatus), statusItems...)
 
-	serverButton := widget.NewButtonWithIcon("Publish to server", theme.UploadIcon(), func() {
-		d.runAsync("Publishing public key...", func() error {
+	serverButton := widget.NewButtonWithIcon(d.tr(textKeydetailsPublish), theme.UploadIcon(), func() {
+		d.runAsync(d.tr(textKeydetailsPublishing), func() error {
 			return d.service.UploadToKeyserver(context.Background(), info.Fingerprint)
-		}, func() { d.setStatus("Public key sent to server") })
+		}, func() { d.setStatus(d.tr(textKeydetailsSent)) })
 	})
-	refreshServerButton := widget.NewButtonWithIcon("Refresh from server", theme.ViewRefreshIcon(), func() {
-		d.runAsync("Refreshing key...", func() error {
+	refreshServerButton := widget.NewButtonWithIcon(d.tr(textKeydetailsRefresh), theme.ViewRefreshIcon(), func() {
+		d.runAsync(d.tr(textKeydetailsRefreshing), func() error {
 			_, err := d.service.RefreshFromKeyserver(context.Background(), info.Fingerprint)
 			return err
 		}, func() {
 			_ = d.reloadKeys()
 			d.showPage(pageKeyring)
-			d.setStatus("Key refreshed from server")
+			d.setStatus(d.tr(textKeydetailsRefreshed))
 		})
 	})
-	expirationButton := widget.NewButtonWithIcon("Edit expiration...", theme.DocumentCreateIcon(), func() {
+	expirationButton := widget.NewButtonWithIcon(d.tr(textKeydetailsEditExp), theme.DocumentCreateIcon(), func() {
 		d.showEditExpiration(info)
 	})
 	if !info.IsPrivate || info.Revoked {
 		expirationButton.Disable()
 	}
-	revocationButton := widget.NewButtonWithIcon("Manage revocation...", theme.DocumentIcon(), func() { d.showManageRevocation(info) })
+	revocationButton := widget.NewButtonWithIcon(d.tr(textKeydetailsManageRev), theme.DocumentIcon(), func() { d.showManageRevocation(info) })
 	if !info.IsPrivate {
 		revocationButton.Disable()
 	}
-	revokeButton := widget.NewButtonWithIcon("Revoke key...", theme.WarningIcon(), func() { d.showRevokeKey(info) })
+	revokeButton := widget.NewButtonWithIcon(d.tr(textKeydetailsRevoke), theme.WarningIcon(), func() { d.showRevokeKey(info) })
 	revokeButton.Importance = widget.DangerImportance
 	if !info.IsPrivate || info.Revoked {
 		revokeButton.Disable()
 	}
-	actions := section("Advanced actions", container.NewVBox(
+	actions := section(d.tr(textKeydetailsActions), container.NewVBox(
 		container.NewHBox(serverButton, refreshServerButton),
 		container.NewHBox(expirationButton, revocationButton),
 		container.NewHBox(revokeButton),
@@ -322,7 +323,7 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 		canvas.NewLine(theme.Color(theme.ColorNameSeparator)),
 		facts,
 		fingerprint,
-		section("Identities", uids),
+		section(d.tr(textKeydetailsIdentities), uids),
 		trust,
 		status,
 		actions,
@@ -331,11 +332,11 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 	return container.NewVScroll(container.NewPadded(content))
 }
 
-func boolText(value bool) string {
+func (d *Desktop) boolText(value bool) string {
 	if value {
-		return "Available"
+		return d.tr(textKeydetailsAvailable)
 	}
-	return "Unavailable"
+	return d.tr(textKeydetailsUnavailable)
 }
 
 func (d *Desktop) showGenerateKey() {

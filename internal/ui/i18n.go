@@ -3,309 +3,441 @@ package ui
 import "strings"
 
 const (
-	textAppTitle             = "app.title"
-	textAppSubtitle          = "app.subtitle"
-	textSidebarKeys          = "sidebar.keys"
-	textSidebarActions       = "sidebar.actions"
-	textNavKeyring           = "nav.keyring"
-	textNavEncrypt           = "nav.encrypt"
-	textNavDecrypt           = "nav.decrypt"
-	textNavSign              = "nav.sign"
-	textNavVerify            = "nav.verify"
-	textPreferences          = "nav.preferences"
-	textLockNow              = "nav.lock_now"
-	textMenuFile             = "menu.file"
-	textMenuKeys             = "menu.keys"
-	textMenuHelp             = "menu.help"
-	textMenuNewKey           = "menu.new_key"
-	textMenuImportKey        = "menu.import_key"
-	textMenuBackup           = "menu.backup"
-	textMenuRestore          = "menu.restore"
-	textMenuQuit             = "menu.quit"
-	textMenuSearch           = "menu.search_server"
-	textMenuLock             = "menu.lock_session"
-	textMenuAbout            = "menu.about"
-	textStatusLockedSystem   = "status.locked_system"
-	textSettingsTitle        = "settings.title"
-	textSettingsSave         = "settings.save"
-	textSettingsCancel       = "settings.cancel"
-	textSettingsSaved        = "settings.saved"
-	textSettingsGeneral      = "settings.general"
-	textSettingsLanguage     = "settings.language"
-	textSettingsEncryption   = "settings.encryption"
-	textSettingsDefaultAlg   = "settings.default_algorithm"
-	textSettingsDefaultSize  = "settings.default_key_size"
-	textSettingsDefaultExp   = "settings.default_expiration_days"
-	textSettingsDefaultArmor = "settings.default_armor"
-	textSettingsSecurity     = "settings.security"
-	textSettingsRemember     = "settings.remember_passphrases"
-	textSettingsCache        = "settings.passphrase_cache_minutes"
-	textSettingsConfirmDel   = "settings.confirm_delete"
-	textSettingsWarnTrust    = "settings.warn_untrusted"
-	textSettingsInterface    = "settings.interface"
-	textSettingsShowFullID   = "settings.show_full_key_id"
-	textSettingsNetwork      = "settings.network_backup"
-	textSettingsKeyserver    = "settings.keyserver"
-	textSettingsServer       = "settings.server"
-	textSettingsInsecureHTTP = "settings.insecure_http"
-	textSettingsBackup       = "settings.backup"
-	textSettingsBackupEnable = "settings.backup_enable"
-	textSettingsBackupDays   = "settings.backup_days"
-	textSettingsErrExpiry    = "settings.error.expiry"
-	textSettingsErrCache     = "settings.error.cache"
-	textSettingsErrBackup    = "settings.error.backup"
-	textKeygenTitle          = "keygen.title"
-	textKeygenName           = "keygen.name"
-	textKeygenNameHelp       = "keygen.name_placeholder"
-	textKeygenEmail          = "keygen.email"
-	textKeygenComment        = "keygen.comment"
-	textKeygenOptional       = "keygen.optional"
-	textKeygenAlgorithm      = "keygen.algorithm"
-	textKeygenKeySize        = "keygen.key_size"
-	textKeygenExpiration     = "keygen.expiration_days"
-	textKeygenPassphrase     = "keygen.passphrase"
-	textKeygenRecommended    = "keygen.recommended"
-	textKeygenConfirm        = "keygen.confirm"
-	textKeygenRepeat         = "keygen.repeat_passphrase"
-	textKeygenStoreVault     = "keygen.store_in_vault"
-	textKeygenStrengthHelp   = "keygen.strength_help"
-	textKeygenNoPassphrase   = "keygen.no_passphrase"
-	textKeygenShort          = "keygen.short_passphrase"
-	textKeygenReasonable     = "keygen.reasonable_passphrase"
-	textKeygenLong           = "keygen.long_passphrase"
-	textKeygenGenerate       = "keygen.generate"
-	textKeygenErrMismatch    = "keygen.error.passphrase_mismatch"
-	textKeygenErrExpiration  = "keygen.error.expiration"
-	textKeygenGenerating     = "keygen.generating"
-	textKeygenCreated        = "keygen.created"
-	textKeyringLoadError     = "keyring.load_error"
-	textKeyringSearch        = "keyring.search"
-	textKeyringFilterAll     = "keyring.filter.all"
-	textKeyringFilterSecret  = "keyring.filter.secret"
-	textKeyringFilterPublic  = "keyring.filter.public"
-	textKeyringFilterInvalid = "keyring.filter.invalid"
-	textKeyringSortName      = "keyring.sort.name"
-	textKeyringSortCreated   = "keyring.sort.created"
-	textKeyringSortKeyID     = "keyring.sort.key_id"
-	textKeyringSelectKey     = "keyring.select_key"
-	textKeyringNew           = "keyring.new"
-	textKeyringImport        = "keyring.import"
-	textKeyringServer        = "keyring.server"
-	textKeyringRefresh       = "keyring.refresh"
-	textKeyringCountFormat   = "keyring.count_format"
-	textKeyringNoKeys        = "keyring.no_keys"
-	textKeyringNoKeysHelp    = "keyring.no_keys_help"
-	textKeyringGenerateKey   = "keyring.generate_key"
-	textTabMessage           = "tabs.message"
-	textTabFile              = "tabs.file"
-	textEncryptSubtitle      = "encrypt.subtitle"
-	textDecryptSubtitle      = "decrypt.subtitle"
-	textSignSubtitle         = "sign.subtitle"
-	textVerifySubtitle       = "verify.subtitle"
+	textAppTitle               = "app.title"
+	textAppSubtitle            = "app.subtitle"
+	textSidebarKeys            = "sidebar.keys"
+	textSidebarActions         = "sidebar.actions"
+	textNavKeyring             = "nav.keyring"
+	textNavEncrypt             = "nav.encrypt"
+	textNavDecrypt             = "nav.decrypt"
+	textNavSign                = "nav.sign"
+	textNavVerify              = "nav.verify"
+	textPreferences            = "nav.preferences"
+	textLockNow                = "nav.lock_now"
+	textMenuFile               = "menu.file"
+	textMenuKeys               = "menu.keys"
+	textMenuHelp               = "menu.help"
+	textMenuNewKey             = "menu.new_key"
+	textMenuImportKey          = "menu.import_key"
+	textMenuBackup             = "menu.backup"
+	textMenuRestore            = "menu.restore"
+	textMenuQuit               = "menu.quit"
+	textMenuSearch             = "menu.search_server"
+	textMenuLock               = "menu.lock_session"
+	textMenuAbout              = "menu.about"
+	textStatusLockedSystem     = "status.locked_system"
+	textSettingsTitle          = "settings.title"
+	textSettingsSave           = "settings.save"
+	textSettingsCancel         = "settings.cancel"
+	textSettingsSaved          = "settings.saved"
+	textSettingsGeneral        = "settings.general"
+	textSettingsLanguage       = "settings.language"
+	textSettingsEncryption     = "settings.encryption"
+	textSettingsDefaultAlg     = "settings.default_algorithm"
+	textSettingsDefaultSize    = "settings.default_key_size"
+	textSettingsDefaultExp     = "settings.default_expiration_days"
+	textSettingsDefaultArmor   = "settings.default_armor"
+	textSettingsSecurity       = "settings.security"
+	textSettingsRemember       = "settings.remember_passphrases"
+	textSettingsCache          = "settings.passphrase_cache_minutes"
+	textSettingsConfirmDel     = "settings.confirm_delete"
+	textSettingsWarnTrust      = "settings.warn_untrusted"
+	textSettingsInterface      = "settings.interface"
+	textSettingsShowFullID     = "settings.show_full_key_id"
+	textSettingsNetwork        = "settings.network_backup"
+	textSettingsKeyserver      = "settings.keyserver"
+	textSettingsServer         = "settings.server"
+	textSettingsInsecureHTTP   = "settings.insecure_http"
+	textSettingsBackup         = "settings.backup"
+	textSettingsBackupEnable   = "settings.backup_enable"
+	textSettingsBackupDays     = "settings.backup_days"
+	textSettingsErrExpiry      = "settings.error.expiry"
+	textSettingsErrCache       = "settings.error.cache"
+	textSettingsErrBackup      = "settings.error.backup"
+	textKeygenTitle            = "keygen.title"
+	textKeygenName             = "keygen.name"
+	textKeygenNameHelp         = "keygen.name_placeholder"
+	textKeygenEmail            = "keygen.email"
+	textKeygenComment          = "keygen.comment"
+	textKeygenOptional         = "keygen.optional"
+	textKeygenAlgorithm        = "keygen.algorithm"
+	textKeygenKeySize          = "keygen.key_size"
+	textKeygenExpiration       = "keygen.expiration_days"
+	textKeygenPassphrase       = "keygen.passphrase"
+	textKeygenRecommended      = "keygen.recommended"
+	textKeygenConfirm          = "keygen.confirm"
+	textKeygenRepeat           = "keygen.repeat_passphrase"
+	textKeygenStoreVault       = "keygen.store_in_vault"
+	textKeygenStrengthHelp     = "keygen.strength_help"
+	textKeygenNoPassphrase     = "keygen.no_passphrase"
+	textKeygenShort            = "keygen.short_passphrase"
+	textKeygenReasonable       = "keygen.reasonable_passphrase"
+	textKeygenLong             = "keygen.long_passphrase"
+	textKeygenGenerate         = "keygen.generate"
+	textKeygenErrMismatch      = "keygen.error.passphrase_mismatch"
+	textKeygenErrExpiration    = "keygen.error.expiration"
+	textKeygenGenerating       = "keygen.generating"
+	textKeygenCreated          = "keygen.created"
+	textKeydetailsPublic       = "keydetails.public"
+	textKeydetailsPrivate      = "keydetails.private"
+	textKeydetailsSecret       = "keydetails.secret"
+	textKeydetailsProtected    = "keydetails.protected_secret"
+	textKeydetailsDelete       = "keydetails.delete"
+	textKeydetailsKeyID        = "keydetails.key_id"
+	textKeydetailsCreated      = "keydetails.created"
+	textKeydetailsAlgorithm    = "keydetails.algorithm"
+	textKeydetailsExpires      = "keydetails.expires"
+	textKeydetailsNever        = "keydetails.never"
+	textKeydetailsCopy         = "keydetails.copy"
+	textKeydetailsCopied       = "keydetails.fingerprint_copied"
+	textKeydetailsCompare      = "keydetails.compare"
+	textKeydetailsFingerprint  = "keydetails.fingerprint"
+	textKeydetailsNoIDs        = "keydetails.no_identities"
+	textTrustUnknown           = "trust.unknown"
+	textTrustNever             = "trust.never"
+	textTrustMarginal          = "trust.marginal"
+	textTrustFull              = "trust.full"
+	textTrustUltimate          = "trust.ultimate"
+	textKeydetailsTrustSaved   = "keydetails.trust_saved"
+	textKeydetailsVerified     = "keydetails.verified_out_of_band"
+	textKeydetailsVerifySaved  = "keydetails.verification_saved"
+	textKeydetailsManual       = "keydetails.manual_comparison"
+	textKeydetailsLocalTrust   = "keydetails.local_trust"
+	textKeydetailsRevoked      = "keydetails.revoked"
+	textKeydetailsExpired      = "keydetails.expired"
+	textKeydetailsUsable       = "keydetails.usable"
+	textKeydetailsEncryption   = "keydetails.encryption"
+	textKeydetailsVerification = "keydetails.verification"
+	textKeydetailsStatus       = "keydetails.status"
+	textKeydetailsAvailable    = "keydetails.available"
+	textKeydetailsUnavailable  = "keydetails.unavailable"
+	textKeydetailsSent         = "keydetails.sent_to_server"
+	textKeydetailsPublish      = "keydetails.publish_to_server"
+	textKeydetailsPublishing   = "keydetails.publishing"
+	textKeydetailsRefreshed    = "keydetails.refreshed_from_server"
+	textKeydetailsRefresh      = "keydetails.refresh_from_server"
+	textKeydetailsRefreshing   = "keydetails.refreshing"
+	textKeydetailsEditExp      = "keydetails.edit_expiration"
+	textKeydetailsManageRev    = "keydetails.manage_revocation"
+	textKeydetailsRevoke       = "keydetails.revoke_key"
+	textKeydetailsActions      = "keydetails.advanced_actions"
+	textKeydetailsIdentities   = "keydetails.identities"
+	textKeyringLoadError       = "keyring.load_error"
+	textKeyringSearch          = "keyring.search"
+	textKeyringFilterAll       = "keyring.filter.all"
+	textKeyringFilterSecret    = "keyring.filter.secret"
+	textKeyringFilterPublic    = "keyring.filter.public"
+	textKeyringFilterInvalid   = "keyring.filter.invalid"
+	textKeyringSortName        = "keyring.sort.name"
+	textKeyringSortCreated     = "keyring.sort.created"
+	textKeyringSortKeyID       = "keyring.sort.key_id"
+	textKeyringSelectKey       = "keyring.select_key"
+	textKeyringNew             = "keyring.new"
+	textKeyringImport          = "keyring.import"
+	textKeyringServer          = "keyring.server"
+	textKeyringRefresh         = "keyring.refresh"
+	textKeyringCountFormat     = "keyring.count_format"
+	textKeyringNoKeys          = "keyring.no_keys"
+	textKeyringNoKeysHelp      = "keyring.no_keys_help"
+	textKeyringGenerateKey     = "keyring.generate_key"
+	textTabMessage             = "tabs.message"
+	textTabFile                = "tabs.file"
+	textEncryptSubtitle        = "encrypt.subtitle"
+	textDecryptSubtitle        = "decrypt.subtitle"
+	textSignSubtitle           = "sign.subtitle"
+	textVerifySubtitle         = "verify.subtitle"
 )
 
 var englishText = map[string]string{
-	textAppTitle:             "PGP Client",
-	textAppSubtitle:          "OpenPGP toolkit",
-	textSidebarKeys:          "KEYS",
-	textSidebarActions:       "OPERATIONS",
-	textNavKeyring:           "Keyring",
-	textNavEncrypt:           "Encrypt",
-	textNavDecrypt:           "Decrypt",
-	textNavSign:              "Sign",
-	textNavVerify:            "Verify",
-	textPreferences:          "Preferences",
-	textLockNow:              "Lock now",
-	textMenuFile:             "File",
-	textMenuKeys:             "Keys",
-	textMenuHelp:             "Help",
-	textMenuNewKey:           "Generate new key...",
-	textMenuImportKey:        "Import key...",
-	textMenuBackup:           "Create encrypted backup...",
-	textMenuRestore:          "Restore backup...",
-	textMenuQuit:             "Quit",
-	textMenuSearch:           "Search server...",
-	textMenuLock:             "Lock session",
-	textMenuAbout:            "About PGP Client",
-	textStatusLockedSystem:   "Sensitive session locked after system sleep or session switch",
-	textSettingsTitle:        "Preferences",
-	textSettingsSave:         "Save",
-	textSettingsCancel:       "Cancel",
-	textSettingsSaved:        "Preferences saved",
-	textSettingsGeneral:      "General",
-	textSettingsLanguage:     "Language",
-	textSettingsEncryption:   "Encryption",
-	textSettingsDefaultAlg:   "Default algorithm",
-	textSettingsDefaultSize:  "Default key size",
-	textSettingsDefaultExp:   "Default expiration (days)",
-	textSettingsDefaultArmor: "Use ASCII armor by default",
-	textSettingsSecurity:     "Security",
-	textSettingsRemember:     "Suggest storing passphrases in the system vault",
-	textSettingsCache:        "Passphrase cache (min)",
-	textSettingsConfirmDel:   "Confirm before deleting keys",
-	textSettingsWarnTrust:    "Warn about recipients without local trust",
-	textSettingsInterface:    "Interface",
-	textSettingsShowFullID:   "Show full Key ID",
-	textSettingsNetwork:      "Network and backup",
-	textSettingsKeyserver:    "Keyserver",
-	textSettingsServer:       "Server",
-	textSettingsInsecureHTTP: "Allow HKP/HTTP search and refresh",
-	textSettingsBackup:       "Backup",
-	textSettingsBackupEnable: "Enable backup reminders",
-	textSettingsBackupDays:   "Reminder (days)",
-	textSettingsErrExpiry:    "invalid default expiration",
-	textSettingsErrCache:     "cache must be at least 1 minute",
-	textSettingsErrBackup:    "invalid backup interval",
-	textKeygenTitle:          "Generate new key",
-	textKeygenName:           "Name",
-	textKeygenNameHelp:       "Full name",
-	textKeygenEmail:          "Email",
-	textKeygenComment:        "Comment",
-	textKeygenOptional:       "Optional",
-	textKeygenAlgorithm:      "Algorithm",
-	textKeygenKeySize:        "Key size",
-	textKeygenExpiration:     "Expiration (days, 0 = never)",
-	textKeygenPassphrase:     "Passphrase",
-	textKeygenRecommended:    "Recommended",
-	textKeygenConfirm:        "Confirm",
-	textKeygenRepeat:         "Repeat the passphrase",
-	textKeygenStoreVault:     "Store in system vault",
-	textKeygenStrengthHelp:   "Use a long, unique passphrase.",
-	textKeygenNoPassphrase:   "No passphrase: the key will be stored without local protection.",
-	textKeygenShort:          "Short passphrase; use at least 12 characters.",
-	textKeygenReasonable:     "Reasonable strength; a longer passphrase is preferred.",
-	textKeygenLong:           "Long passphrase.",
-	textKeygenGenerate:       "Generate",
-	textKeygenErrMismatch:    "passphrases do not match",
-	textKeygenErrExpiration:  "invalid expiration",
-	textKeygenGenerating:     "Generating key...",
-	textKeygenCreated:        "New key created",
-	textKeyringLoadError:     "Failed to load keys: %s",
-	textKeyringSearch:        "Search keys...",
-	textKeyringFilterAll:     "All",
-	textKeyringFilterSecret:  "Secret",
-	textKeyringFilterPublic:  "Public",
-	textKeyringFilterInvalid: "Invalid",
-	textKeyringSortName:      "Name",
-	textKeyringSortCreated:   "Created",
-	textKeyringSortKeyID:     "Key ID",
-	textKeyringSelectKey:     "Select a key",
-	textKeyringNew:           "New",
-	textKeyringImport:        "Import",
-	textKeyringServer:        "Server",
-	textKeyringRefresh:       "Refresh",
-	textKeyringCountFormat:   "%d key(s) in your local keyring",
-	textKeyringNoKeys:        "No keys",
-	textKeyringNoKeysHelp:    "Generate an RSA key or import an OpenPGP certificate.",
-	textKeyringGenerateKey:   "Generate key",
-	textTabMessage:           "Message",
-	textTabFile:              "File",
-	textEncryptSubtitle:      "Protect a message or file for one or more recipients",
-	textDecryptSubtitle:      "Recover plaintext from an encrypted message or file",
-	textSignSubtitle:         "Attach a cryptographic signature to prove authorship",
-	textVerifySubtitle:       "Confirm a signature's authenticity and integrity",
+	textAppTitle:               "PGP Client",
+	textAppSubtitle:            "OpenPGP toolkit",
+	textSidebarKeys:            "KEYS",
+	textSidebarActions:         "OPERATIONS",
+	textNavKeyring:             "Keyring",
+	textNavEncrypt:             "Encrypt",
+	textNavDecrypt:             "Decrypt",
+	textNavSign:                "Sign",
+	textNavVerify:              "Verify",
+	textPreferences:            "Preferences",
+	textLockNow:                "Lock now",
+	textMenuFile:               "File",
+	textMenuKeys:               "Keys",
+	textMenuHelp:               "Help",
+	textMenuNewKey:             "Generate new key...",
+	textMenuImportKey:          "Import key...",
+	textMenuBackup:             "Create encrypted backup...",
+	textMenuRestore:            "Restore backup...",
+	textMenuQuit:               "Quit",
+	textMenuSearch:             "Search server...",
+	textMenuLock:               "Lock session",
+	textMenuAbout:              "About PGP Client",
+	textStatusLockedSystem:     "Sensitive session locked after system sleep or session switch",
+	textSettingsTitle:          "Preferences",
+	textSettingsSave:           "Save",
+	textSettingsCancel:         "Cancel",
+	textSettingsSaved:          "Preferences saved",
+	textSettingsGeneral:        "General",
+	textSettingsLanguage:       "Language",
+	textSettingsEncryption:     "Encryption",
+	textSettingsDefaultAlg:     "Default algorithm",
+	textSettingsDefaultSize:    "Default key size",
+	textSettingsDefaultExp:     "Default expiration (days)",
+	textSettingsDefaultArmor:   "Use ASCII armor by default",
+	textSettingsSecurity:       "Security",
+	textSettingsRemember:       "Suggest storing passphrases in the system vault",
+	textSettingsCache:          "Passphrase cache (min)",
+	textSettingsConfirmDel:     "Confirm before deleting keys",
+	textSettingsWarnTrust:      "Warn about recipients without local trust",
+	textSettingsInterface:      "Interface",
+	textSettingsShowFullID:     "Show full Key ID",
+	textSettingsNetwork:        "Network and backup",
+	textSettingsKeyserver:      "Keyserver",
+	textSettingsServer:         "Server",
+	textSettingsInsecureHTTP:   "Allow HKP/HTTP search and refresh",
+	textSettingsBackup:         "Backup",
+	textSettingsBackupEnable:   "Enable backup reminders",
+	textSettingsBackupDays:     "Reminder (days)",
+	textSettingsErrExpiry:      "invalid default expiration",
+	textSettingsErrCache:       "cache must be at least 1 minute",
+	textSettingsErrBackup:      "invalid backup interval",
+	textKeygenTitle:            "Generate new key",
+	textKeygenName:             "Name",
+	textKeygenNameHelp:         "Full name",
+	textKeygenEmail:            "Email",
+	textKeygenComment:          "Comment",
+	textKeygenOptional:         "Optional",
+	textKeygenAlgorithm:        "Algorithm",
+	textKeygenKeySize:          "Key size",
+	textKeygenExpiration:       "Expiration (days, 0 = never)",
+	textKeygenPassphrase:       "Passphrase",
+	textKeygenRecommended:      "Recommended",
+	textKeygenConfirm:          "Confirm",
+	textKeygenRepeat:           "Repeat the passphrase",
+	textKeygenStoreVault:       "Store in system vault",
+	textKeygenStrengthHelp:     "Use a long, unique passphrase.",
+	textKeygenNoPassphrase:     "No passphrase: the key will be stored without local protection.",
+	textKeygenShort:            "Short passphrase; use at least 12 characters.",
+	textKeygenReasonable:       "Reasonable strength; a longer passphrase is preferred.",
+	textKeygenLong:             "Long passphrase.",
+	textKeygenGenerate:         "Generate",
+	textKeygenErrMismatch:      "passphrases do not match",
+	textKeygenErrExpiration:    "invalid expiration",
+	textKeygenGenerating:       "Generating key...",
+	textKeygenCreated:          "New key created",
+	textKeydetailsPublic:       "Public",
+	textKeydetailsPrivate:      "Private",
+	textKeydetailsSecret:       "Secret key",
+	textKeydetailsProtected:    "Protected secret key",
+	textKeydetailsDelete:       "Delete",
+	textKeydetailsKeyID:        "Key ID",
+	textKeydetailsCreated:      "Created",
+	textKeydetailsAlgorithm:    "Algorithm",
+	textKeydetailsExpires:      "Expires",
+	textKeydetailsNever:        "Never",
+	textKeydetailsCopy:         "Copy",
+	textKeydetailsCopied:       "Fingerprint copied",
+	textKeydetailsCompare:      "Compare",
+	textKeydetailsFingerprint:  "Fingerprint",
+	textKeydetailsNoIDs:        "No identities available",
+	textTrustUnknown:           "Unknown",
+	textTrustNever:             "Never trust",
+	textTrustMarginal:          "Marginal trust",
+	textTrustFull:              "Full trust",
+	textTrustUltimate:          "Ultimate trust",
+	textKeydetailsTrustSaved:   "Trust level updated",
+	textKeydetailsVerified:     "Fingerprint verified out-of-band",
+	textKeydetailsVerifySaved:  "Verification state updated",
+	textKeydetailsManual:       "manual comparison",
+	textKeydetailsLocalTrust:   "Local trust",
+	textKeydetailsRevoked:      "This key has been revoked",
+	textKeydetailsExpired:      "This key has expired",
+	textKeydetailsUsable:       "Usable certificate",
+	textKeydetailsEncryption:   "Encryption",
+	textKeydetailsVerification: "Verification",
+	textKeydetailsStatus:       "Status",
+	textKeydetailsAvailable:    "Available",
+	textKeydetailsUnavailable:  "Unavailable",
+	textKeydetailsSent:         "Public key sent to server",
+	textKeydetailsPublish:      "Publish to server",
+	textKeydetailsPublishing:   "Publishing public key...",
+	textKeydetailsRefreshed:    "Key refreshed from server",
+	textKeydetailsRefresh:      "Refresh from server",
+	textKeydetailsRefreshing:   "Refreshing key...",
+	textKeydetailsEditExp:      "Edit expiration...",
+	textKeydetailsManageRev:    "Manage revocation...",
+	textKeydetailsRevoke:       "Revoke key...",
+	textKeydetailsActions:      "Advanced actions",
+	textKeydetailsIdentities:   "Identities",
+	textKeyringLoadError:       "Failed to load keys: %s",
+	textKeyringSearch:          "Search keys...",
+	textKeyringFilterAll:       "All",
+	textKeyringFilterSecret:    "Secret",
+	textKeyringFilterPublic:    "Public",
+	textKeyringFilterInvalid:   "Invalid",
+	textKeyringSortName:        "Name",
+	textKeyringSortCreated:     "Created",
+	textKeyringSortKeyID:       "Key ID",
+	textKeyringSelectKey:       "Select a key",
+	textKeyringNew:             "New",
+	textKeyringImport:          "Import",
+	textKeyringServer:          "Server",
+	textKeyringRefresh:         "Refresh",
+	textKeyringCountFormat:     "%d key(s) in your local keyring",
+	textKeyringNoKeys:          "No keys",
+	textKeyringNoKeysHelp:      "Generate an RSA key or import an OpenPGP certificate.",
+	textKeyringGenerateKey:     "Generate key",
+	textTabMessage:             "Message",
+	textTabFile:                "File",
+	textEncryptSubtitle:        "Protect a message or file for one or more recipients",
+	textDecryptSubtitle:        "Recover plaintext from an encrypted message or file",
+	textSignSubtitle:           "Attach a cryptographic signature to prove authorship",
+	textVerifySubtitle:         "Confirm a signature's authenticity and integrity",
 }
 
 var portugueseText = map[string]string{
-	textAppTitle:             "PGP Client",
-	textAppSubtitle:          "Ferramentas OpenPGP",
-	textSidebarKeys:          "CHAVES",
-	textSidebarActions:       "OPERAÇÕES",
-	textNavKeyring:           "Chaves",
-	textNavEncrypt:           "Criptografar",
-	textNavDecrypt:           "Descriptografar",
-	textNavSign:              "Assinar",
-	textNavVerify:            "Verificar",
-	textPreferences:          "Preferências",
-	textLockNow:              "Bloquear agora",
-	textMenuFile:             "Arquivo",
-	textMenuKeys:             "Chaves",
-	textMenuHelp:             "Ajuda",
-	textMenuNewKey:           "Gerar nova chave...",
-	textMenuImportKey:        "Importar chave...",
-	textMenuBackup:           "Criar backup criptografado...",
-	textMenuRestore:          "Restaurar backup...",
-	textMenuQuit:             "Sair",
-	textMenuSearch:           "Buscar no servidor...",
-	textMenuLock:             "Bloquear sessão",
-	textMenuAbout:            "Sobre o PGP Client",
-	textStatusLockedSystem:   "Sessão sensível bloqueada após repouso do sistema ou troca de sessão",
-	textSettingsTitle:        "Preferências",
-	textSettingsSave:         "Salvar",
-	textSettingsCancel:       "Cancelar",
-	textSettingsSaved:        "Preferências salvas",
-	textSettingsGeneral:      "Geral",
-	textSettingsLanguage:     "Idioma",
-	textSettingsEncryption:   "Criptografia",
-	textSettingsDefaultAlg:   "Algoritmo padrão",
-	textSettingsDefaultSize:  "Tamanho padrão da chave",
-	textSettingsDefaultExp:   "Expiração padrão (dias)",
-	textSettingsDefaultArmor: "Usar ASCII armor por padrão",
-	textSettingsSecurity:     "Segurança",
-	textSettingsRemember:     "Sugerir armazenamento de senhas no cofre do sistema",
-	textSettingsCache:        "Cache de senha (min)",
-	textSettingsConfirmDel:   "Confirmar antes de excluir chaves",
-	textSettingsWarnTrust:    "Avisar sobre destinatários sem confiança local",
-	textSettingsInterface:    "Interface",
-	textSettingsShowFullID:   "Mostrar ID completo da chave",
-	textSettingsNetwork:      "Rede e backup",
-	textSettingsKeyserver:    "Servidor de chaves",
-	textSettingsServer:       "Servidor",
-	textSettingsInsecureHTTP: "Permitir busca e atualização HKP/HTTP",
-	textSettingsBackup:       "Backup",
-	textSettingsBackupEnable: "Ativar lembretes de backup",
-	textSettingsBackupDays:   "Lembrete (dias)",
-	textSettingsErrExpiry:    "expiração padrão inválida",
-	textSettingsErrCache:     "o cache deve ser de pelo menos 1 minuto",
-	textSettingsErrBackup:    "intervalo de backup inválido",
-	textKeygenTitle:          "Gerar nova chave",
-	textKeygenName:           "Nome",
-	textKeygenNameHelp:       "Nome completo",
-	textKeygenEmail:          "E-mail",
-	textKeygenComment:        "Comentário",
-	textKeygenOptional:       "Opcional",
-	textKeygenAlgorithm:      "Algoritmo",
-	textKeygenKeySize:        "Tamanho da chave",
-	textKeygenExpiration:     "Expiração (dias, 0 = nunca)",
-	textKeygenPassphrase:     "Senha",
-	textKeygenRecommended:    "Recomendada",
-	textKeygenConfirm:        "Confirmar",
-	textKeygenRepeat:         "Repita a senha",
-	textKeygenStoreVault:     "Armazenar no cofre do sistema",
-	textKeygenStrengthHelp:   "Use uma senha longa e única.",
-	textKeygenNoPassphrase:   "Sem senha: a chave será armazenada sem proteção local.",
-	textKeygenShort:          "Senha curta; use pelo menos 12 caracteres.",
-	textKeygenReasonable:     "Força razoável; uma senha mais longa é preferível.",
-	textKeygenLong:           "Senha longa.",
-	textKeygenGenerate:       "Gerar",
-	textKeygenErrMismatch:    "as senhas não correspondem",
-	textKeygenErrExpiration:  "expiração inválida",
-	textKeygenGenerating:     "Gerando chave...",
-	textKeygenCreated:        "Nova chave criada",
-	textKeyringLoadError:     "Falha ao carregar chaves: %s",
-	textKeyringSearch:        "Buscar chaves...",
-	textKeyringFilterAll:     "Todas",
-	textKeyringFilterSecret:  "Secretas",
-	textKeyringFilterPublic:  "Públicas",
-	textKeyringFilterInvalid: "Inválidas",
-	textKeyringSortName:      "Nome",
-	textKeyringSortCreated:   "Criação",
-	textKeyringSortKeyID:     "ID da chave",
-	textKeyringSelectKey:     "Selecione uma chave",
-	textKeyringNew:           "Nova",
-	textKeyringImport:        "Importar",
-	textKeyringServer:        "Servidor",
-	textKeyringRefresh:       "Atualizar",
-	textKeyringCountFormat:   "%d chave(s) no chaveiro local",
-	textKeyringNoKeys:        "Nenhuma chave",
-	textKeyringNoKeysHelp:    "Gere uma chave RSA ou importe um certificado OpenPGP.",
-	textKeyringGenerateKey:   "Gerar chave",
-	textTabMessage:           "Mensagem",
-	textTabFile:              "Arquivo",
-	textEncryptSubtitle:      "Proteja uma mensagem ou arquivo para um ou mais destinatários",
-	textDecryptSubtitle:      "Recupere o texto claro de uma mensagem ou arquivo criptografado",
-	textSignSubtitle:         "Anexe uma assinatura criptográfica para comprovar autoria",
-	textVerifySubtitle:       "Confirme a autenticidade e integridade de uma assinatura",
+	textAppTitle:               "PGP Client",
+	textAppSubtitle:            "Ferramentas OpenPGP",
+	textSidebarKeys:            "CHAVES",
+	textSidebarActions:         "OPERAÇÕES",
+	textNavKeyring:             "Chaves",
+	textNavEncrypt:             "Criptografar",
+	textNavDecrypt:             "Descriptografar",
+	textNavSign:                "Assinar",
+	textNavVerify:              "Verificar",
+	textPreferences:            "Preferências",
+	textLockNow:                "Bloquear agora",
+	textMenuFile:               "Arquivo",
+	textMenuKeys:               "Chaves",
+	textMenuHelp:               "Ajuda",
+	textMenuNewKey:             "Gerar nova chave...",
+	textMenuImportKey:          "Importar chave...",
+	textMenuBackup:             "Criar backup criptografado...",
+	textMenuRestore:            "Restaurar backup...",
+	textMenuQuit:               "Sair",
+	textMenuSearch:             "Buscar no servidor...",
+	textMenuLock:               "Bloquear sessão",
+	textMenuAbout:              "Sobre o PGP Client",
+	textStatusLockedSystem:     "Sessão sensível bloqueada após repouso do sistema ou troca de sessão",
+	textSettingsTitle:          "Preferências",
+	textSettingsSave:           "Salvar",
+	textSettingsCancel:         "Cancelar",
+	textSettingsSaved:          "Preferências salvas",
+	textSettingsGeneral:        "Geral",
+	textSettingsLanguage:       "Idioma",
+	textSettingsEncryption:     "Criptografia",
+	textSettingsDefaultAlg:     "Algoritmo padrão",
+	textSettingsDefaultSize:    "Tamanho padrão da chave",
+	textSettingsDefaultExp:     "Expiração padrão (dias)",
+	textSettingsDefaultArmor:   "Usar ASCII armor por padrão",
+	textSettingsSecurity:       "Segurança",
+	textSettingsRemember:       "Sugerir armazenamento de senhas no cofre do sistema",
+	textSettingsCache:          "Cache de senha (min)",
+	textSettingsConfirmDel:     "Confirmar antes de excluir chaves",
+	textSettingsWarnTrust:      "Avisar sobre destinatários sem confiança local",
+	textSettingsInterface:      "Interface",
+	textSettingsShowFullID:     "Mostrar ID completo da chave",
+	textSettingsNetwork:        "Rede e backup",
+	textSettingsKeyserver:      "Servidor de chaves",
+	textSettingsServer:         "Servidor",
+	textSettingsInsecureHTTP:   "Permitir busca e atualização HKP/HTTP",
+	textSettingsBackup:         "Backup",
+	textSettingsBackupEnable:   "Ativar lembretes de backup",
+	textSettingsBackupDays:     "Lembrete (dias)",
+	textSettingsErrExpiry:      "expiração padrão inválida",
+	textSettingsErrCache:       "o cache deve ser de pelo menos 1 minuto",
+	textSettingsErrBackup:      "intervalo de backup inválido",
+	textKeygenTitle:            "Gerar nova chave",
+	textKeygenName:             "Nome",
+	textKeygenNameHelp:         "Nome completo",
+	textKeygenEmail:            "E-mail",
+	textKeygenComment:          "Comentário",
+	textKeygenOptional:         "Opcional",
+	textKeygenAlgorithm:        "Algoritmo",
+	textKeygenKeySize:          "Tamanho da chave",
+	textKeygenExpiration:       "Expiração (dias, 0 = nunca)",
+	textKeygenPassphrase:       "Senha",
+	textKeygenRecommended:      "Recomendada",
+	textKeygenConfirm:          "Confirmar",
+	textKeygenRepeat:           "Repita a senha",
+	textKeygenStoreVault:       "Armazenar no cofre do sistema",
+	textKeygenStrengthHelp:     "Use uma senha longa e única.",
+	textKeygenNoPassphrase:     "Sem senha: a chave será armazenada sem proteção local.",
+	textKeygenShort:            "Senha curta; use pelo menos 12 caracteres.",
+	textKeygenReasonable:       "Força razoável; uma senha mais longa é preferível.",
+	textKeygenLong:             "Senha longa.",
+	textKeygenGenerate:         "Gerar",
+	textKeygenErrMismatch:      "as senhas não correspondem",
+	textKeygenErrExpiration:    "expiração inválida",
+	textKeygenGenerating:       "Gerando chave...",
+	textKeygenCreated:          "Nova chave criada",
+	textKeydetailsPublic:       "Pública",
+	textKeydetailsPrivate:      "Privada",
+	textKeydetailsSecret:       "Chave secreta",
+	textKeydetailsProtected:    "Chave secreta protegida",
+	textKeydetailsDelete:       "Excluir",
+	textKeydetailsKeyID:        "ID da chave",
+	textKeydetailsCreated:      "Criada",
+	textKeydetailsAlgorithm:    "Algoritmo",
+	textKeydetailsExpires:      "Expira",
+	textKeydetailsNever:        "Nunca",
+	textKeydetailsCopy:         "Copiar",
+	textKeydetailsCopied:       "Impressão digital copiada",
+	textKeydetailsCompare:      "Comparar",
+	textKeydetailsFingerprint:  "Impressão digital",
+	textKeydetailsNoIDs:        "Nenhuma identidade disponível",
+	textTrustUnknown:           "Desconhecida",
+	textTrustNever:             "Nunca confiar",
+	textTrustMarginal:          "Confiança marginal",
+	textTrustFull:              "Confiança plena",
+	textTrustUltimate:          "Confiança máxima",
+	textKeydetailsTrustSaved:   "Nível de confiança atualizado",
+	textKeydetailsVerified:     "Impressão digital verificada fora do aplicativo",
+	textKeydetailsVerifySaved:  "Estado de verificação atualizado",
+	textKeydetailsManual:       "comparação manual",
+	textKeydetailsLocalTrust:   "Confiança local",
+	textKeydetailsRevoked:      "Esta chave foi revogada",
+	textKeydetailsExpired:      "Esta chave expirou",
+	textKeydetailsUsable:       "Certificado utilizável",
+	textKeydetailsEncryption:   "Criptografia",
+	textKeydetailsVerification: "Verificação",
+	textKeydetailsStatus:       "Status",
+	textKeydetailsAvailable:    "Disponível",
+	textKeydetailsUnavailable:  "Indisponível",
+	textKeydetailsSent:         "Chave pública enviada ao servidor",
+	textKeydetailsPublish:      "Publicar no servidor",
+	textKeydetailsPublishing:   "Publicando chave pública...",
+	textKeydetailsRefreshed:    "Chave atualizada do servidor",
+	textKeydetailsRefresh:      "Atualizar do servidor",
+	textKeydetailsRefreshing:   "Atualizando chave...",
+	textKeydetailsEditExp:      "Editar expiração...",
+	textKeydetailsManageRev:    "Gerenciar revogação...",
+	textKeydetailsRevoke:       "Revogar chave...",
+	textKeydetailsActions:      "Ações avançadas",
+	textKeydetailsIdentities:   "Identidades",
+	textKeyringLoadError:       "Falha ao carregar chaves: %s",
+	textKeyringSearch:          "Buscar chaves...",
+	textKeyringFilterAll:       "Todas",
+	textKeyringFilterSecret:    "Secretas",
+	textKeyringFilterPublic:    "Públicas",
+	textKeyringFilterInvalid:   "Inválidas",
+	textKeyringSortName:        "Nome",
+	textKeyringSortCreated:     "Criação",
+	textKeyringSortKeyID:       "ID da chave",
+	textKeyringSelectKey:       "Selecione uma chave",
+	textKeyringNew:             "Nova",
+	textKeyringImport:          "Importar",
+	textKeyringServer:          "Servidor",
+	textKeyringRefresh:         "Atualizar",
+	textKeyringCountFormat:     "%d chave(s) no chaveiro local",
+	textKeyringNoKeys:          "Nenhuma chave",
+	textKeyringNoKeysHelp:      "Gere uma chave RSA ou importe um certificado OpenPGP.",
+	textKeyringGenerateKey:     "Gerar chave",
+	textTabMessage:             "Mensagem",
+	textTabFile:                "Arquivo",
+	textEncryptSubtitle:        "Proteja uma mensagem ou arquivo para um ou mais destinatários",
+	textDecryptSubtitle:        "Recupere o texto claro de uma mensagem ou arquivo criptografado",
+	textSignSubtitle:           "Anexe uma assinatura criptográfica para comprovar autoria",
+	textVerifySubtitle:         "Confirme a autenticidade e integridade de uma assinatura",
 }
 
 func localize(language, key string) string {

@@ -161,40 +161,40 @@ func formatDate(value time.Time) string {
 	return value.Local().Format("02 Jan 2006")
 }
 
-func keyKind(info model.KeyInfo) string {
+func keyKind(language string, info model.KeyInfo) string {
 	if info.IsPrivate {
 		if info.IsLocked {
-			return "Protected secret key"
+			return localize(language, textKeydetailsProtected)
 		}
-		return "Secret key"
+		return localize(language, textKeydetailsSecret)
 	}
-	return "Public key"
+	return localize(language, textKeydetailsPublic)
 }
 
-func trustLabel(level model.TrustLevel) string {
+func trustLabel(language string, level model.TrustLevel) string {
 	switch level {
 	case model.TrustNever:
-		return "Never trust"
+		return localize(language, textTrustNever)
 	case model.TrustMarginal:
-		return "Marginal trust"
+		return localize(language, textTrustMarginal)
 	case model.TrustFull:
-		return "Full trust"
+		return localize(language, textTrustFull)
 	case model.TrustUltimate:
-		return "Ultimate trust"
+		return localize(language, textTrustUltimate)
 	default:
-		return "Unknown"
+		return localize(language, textTrustUnknown)
 	}
 }
 
-func trustFromLabel(value string) model.TrustLevel {
+func trustFromLabel(language, value string) model.TrustLevel {
 	switch value {
-	case "Never trust":
+	case localize(language, textTrustNever), localize("en", textTrustNever):
 		return model.TrustNever
-	case "Marginal trust":
+	case localize(language, textTrustMarginal), localize("en", textTrustMarginal):
 		return model.TrustMarginal
-	case "Full trust":
+	case localize(language, textTrustFull), localize("en", textTrustFull):
 		return model.TrustFull
-	case "Ultimate trust":
+	case localize(language, textTrustUltimate), localize("en", textTrustUltimate):
 		return model.TrustUltimate
 	default:
 		return model.TrustUnknown

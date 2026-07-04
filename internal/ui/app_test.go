@@ -309,6 +309,84 @@ func TestGenerateKeyDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	details := desktop.buildKeyDetails(key)
+	texts := textLabels(details)
+	for _, want := range []string{
+		"Chave secreta protegida",
+		"ID da chave",
+		"Criada",
+		"Algoritmo",
+		"Expira",
+		"Nunca",
+		"IMPRESSÃO DIGITAL",
+		"IDENTIDADES",
+		"CONFIANÇA LOCAL",
+		"STATUS",
+		"Certificado utilizável",
+		"Criptografia",
+		"Verificação",
+		"Disponível",
+		"AÇÕES AVANÇADAS",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized key detail text %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(details)
+	for _, want := range []string{
+		"Pública",
+		"Privada",
+		"Excluir",
+		"Copiar",
+		"Comparar",
+		"Publicar no servidor",
+		"Atualizar do servidor",
+		"Editar expiração...",
+		"Gerenciar revogação...",
+		"Revogar chave...",
+	} {
+		if !buttons[want] {
+			t.Fatalf("localized key detail button %q not found in %v", want, buttons)
+		}
+	}
+
+	checks := checkLabels(details)
+	if !checks["Impressão digital verificada fora do aplicativo"] {
+		t.Fatalf("localized fingerprint verification check not found in %v", checks)
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
