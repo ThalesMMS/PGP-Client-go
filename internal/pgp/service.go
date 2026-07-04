@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ProtonMail/go-crypto/openpgp/armor"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	openpgp "github.com/ProtonMail/go-crypto/openpgp/v2"
 	"github.com/ProtonMail/gopenpgp/v3/constants"
@@ -375,6 +376,171 @@ func (s *Service) RevokeKey(fingerprint string, passphrase []byte, reason packet
 		}
 	}
 	return s.store.SaveKey(key)
+}
+
+func (s *Service) GenerateRevocationCertificate(fingerprint string, passphrase []byte, reason packet.ReasonForRevocation, reasonText string) ([]byte, error) {
+	stored, err := s.store.LoadKey(fingerprint)
+	if err != nil {
+		return nil, err
+	}
+	if !stored.IsPrivate() {
+		return nil, model.ErrNoPrivateKey
+	}
+	key, err := s.unlockPrivate(fingerprint, passphrase, false)
+	if err != nil {
+		return nil, err
+	}
+	entity := key.GetEntity()
+	if entity == nil || entity.PrimaryKey == nil || entity.PrivateKey == nil {
+		return nil, errors.New("OpenPGP certificate without private primary key")
+	}
+	publicEntity, err := clonePublicEntity(entity)
+	if err != nil {
+		return nil, err
+	}
+	publicEntity.PrivateKey = entity.PrivateKey
+	if err := publicEntity.Revoke(reason, strings.TrimSpace(reasonText), &packet.Config{}); err != nil {
+		return nil, fmt.Errorf("generate revocation certificate: %w", err)
+	}
+	publicEntity.PrivateKey = nil
+
+	var binary bytes.Buffer
+	if err := publicEntity.Serialize(&binary); err != nil {
+		return nil, fmt.Errorf("serialize revocation certificate: %w", err)
+	}
+	var armored bytes.Buffer
+	writer, err := armor.Encode(&armored, openpgp.PublicKeyType, nil)
+	if err != nil {
+		return nil, fmt.Errorf("armor revocation certificate: %w", err)
+	}
+	if _, err := writer.Write(binary.Bytes()); err != nil {
+		_ = writer.Close()
+		return nil, fmt.Errorf("armor revocation certificate: %w", err)
+	}
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("armor revocation certificate: %w", err)
+	}
+	return armored.Bytes(), nil
+}
+
+func (s *Service) ApplyRevocationCertificate(fingerprint string, certificate []byte) (model.KeyInfo, error) {
+	fingerprint = normalizeFingerprint(fingerprint)
+	stored, err := s.store.LoadKey(fingerprint)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	storedEntity := stored.GetEntity()
+	if storedEntity == nil || storedEntity.PrimaryKey == nil {
+		return model.KeyInfo{}, errors.New("OpenPGP certificate without primary key")
+	}
+	certificateEntity, err := parseSingleRevocationCertificate(certificate)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	if normalizeFingerprint(fmt.Sprintf("%X", certificateEntity.PrimaryKey.Fingerprint)) != fingerprint {
+		return model.KeyInfo{}, errors.New("revocation certificate does not match this key")
+	}
+	added := 0
+	for _, revocation := range certificateEntity.Revocations {
+		if revocation == nil || revocation.Packet == nil {
+			continue
+		}
+		if err := storedEntity.PrimaryKey.VerifyRevocationSignature(revocation.Packet); err != nil {
+			return model.KeyInfo{}, fmt.Errorf("verify revocation certificate: %w", err)
+		}
+		if appendRevocationIfMissing(storedEntity, revocation) {
+			added++
+		}
+	}
+	if added == 0 {
+		return model.KeyInfo{}, errors.New("revocation certificate contains no new revocation signatures")
+	}
+	updated, err := gcrypto.NewKeyFromEntity(storedEntity)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	if err := s.store.SaveKey(updated); err != nil {
+		return model.KeyInfo{}, err
+	}
+	info, err := s.KeyInfo(fingerprint)
+	if err != nil {
+		return model.KeyInfo{}, err
+	}
+	if !info.Revoked {
+		return model.KeyInfo{}, errors.New("revocation certificate did not revoke the key")
+	}
+	return info, nil
+}
+
+func clonePublicEntity(entity *openpgp.Entity) (*openpgp.Entity, error) {
+	var buf bytes.Buffer
+	if err := entity.Serialize(&buf); err != nil {
+		return nil, fmt.Errorf("serialize public certificate: %w", err)
+	}
+	entities, err := openpgp.ReadKeyRing(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		return nil, fmt.Errorf("parse public certificate: %w", err)
+	}
+	if len(entities) != 1 {
+		return nil, errors.New("expected one OpenPGP certificate")
+	}
+	return entities[0], nil
+}
+
+func parseSingleRevocationCertificate(data []byte) (*openpgp.Entity, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 {
+		return nil, errors.New("empty revocation certificate")
+	}
+	var (
+		entities openpgp.EntityList
+		err      error
+	)
+	if bytes.HasPrefix(trimmed, []byte("-----BEGIN PGP")) {
+		entities, err = openpgp.ReadArmoredKeyRing(bytes.NewReader(trimmed))
+	} else {
+		entities, err = openpgp.ReadKeyRing(bytes.NewReader(trimmed))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("parse revocation certificate: %w", err)
+	}
+	if len(entities) != 1 {
+		return nil, errors.New("expected one revocation certificate")
+	}
+	entity := entities[0]
+	if entity == nil || entity.PrimaryKey == nil {
+		return nil, errors.New("OpenPGP revocation certificate without primary key")
+	}
+	if len(entity.Revocations) == 0 {
+		return nil, errors.New("OpenPGP certificate has no revocation signatures")
+	}
+	return entity, nil
+}
+
+func appendRevocationIfMissing(entity *openpgp.Entity, revocation *packet.VerifiableSignature) bool {
+	candidate, err := serializedRevocation(revocation)
+	if err != nil {
+		return false
+	}
+	for _, existing := range entity.Revocations {
+		current, err := serializedRevocation(existing)
+		if err == nil && bytes.Equal(current, candidate) {
+			return false
+		}
+	}
+	entity.Revocations = append(entity.Revocations, revocation)
+	return true
+}
+
+func serializedRevocation(revocation *packet.VerifiableSignature) ([]byte, error) {
+	if revocation == nil || revocation.Packet == nil {
+		return nil, errors.New("nil revocation signature")
+	}
+	var buf bytes.Buffer
+	if err := revocation.Packet.Serialize(&buf); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 func (s *Service) SetKeyExpiration(fingerprint string, passphrase []byte, expiresAt *time.Time) (model.KeyInfo, error) {

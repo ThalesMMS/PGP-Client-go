@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
+
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	"github.com/ThalesMMS/PGP-Client-go/internal/storage"
 )
@@ -263,6 +265,45 @@ func TestSetKeyExpirationCanClearExpiration(t *testing.T) {
 	}
 	if updated.ExpiresAt != nil {
 		t.Fatalf("expiration = %s, want never", updated.ExpiresAt)
+	}
+}
+
+func TestRevocationCertificateRoundTrip(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+	service.LockNow()
+
+	certificate, err := service.GenerateRevocationCertificate(alice.Fingerprint, []byte("alice-long-passphrase"), packet.KeyCompromised, "test certificate")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(certificate, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatalf("expected armored revocation certificate, got %q", certificate[:min(40, len(certificate))])
+	}
+
+	info, err := service.KeyInfo(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Revoked {
+		t.Fatal("generating a revocation certificate should not revoke the local key")
+	}
+
+	updated, err := service.ApplyRevocationCertificate(alice.Fingerprint, certificate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !updated.Revoked {
+		t.Fatal("key is not revoked after applying certificate")
+	}
+
+	service.LockNow()
+	if _, err := service.Encrypt(model.EncryptRequest{
+		Plaintext:             []byte("should reject revoked recipient"),
+		RecipientFingerprints: []string{alice.Fingerprint},
+		Armor:                 true,
+	}); err == nil {
+		t.Fatal("encrypting to revoked key succeeded")
 	}
 }
 

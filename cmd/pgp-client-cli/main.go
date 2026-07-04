@@ -12,6 +12,8 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
+
 	"github.com/ThalesMMS/PGP-Client-go/internal/fileutil"
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	pgpcore "github.com/ThalesMMS/PGP-Client-go/internal/pgp"
@@ -53,6 +55,10 @@ func main() {
 		err = exportKey(service, args, true)
 	case "set-expiration":
 		err = setExpiration(service, args)
+	case "revocation-generate":
+		err = generateRevocationCertificate(service, args)
+	case "revocation-apply":
+		err = applyRevocationCertificate(service, args)
 	case "encrypt":
 		err = encryptFile(service, args)
 	case "decrypt":
@@ -98,6 +104,8 @@ Usage:
   pgp-client-cli export-public  --key FINGERPRINT --out FILE
   pgp-client-cli export-private --key FINGERPRINT --out FILE
   pgp-client-cli set-expiration --key FINGERPRINT --date YYYY-MM-DD|never
+  pgp-client-cli revocation-generate --key FINGERPRINT --out FILE [--reason no|superseded|compromised|retired] [--text TEXT]
+  pgp-client-cli revocation-apply --key FINGERPRINT CERTIFICATE.asc
   pgp-client-cli encrypt --recipient FINGERPRINT [--recipient ...] [--sign FINGERPRINT] INPUT OUTPUT
   pgp-client-cli decrypt INPUT OUTPUT
   pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT
@@ -277,6 +285,70 @@ func setExpiration(service *pgpcore.Service, args []string) error {
 		return nil
 	}
 	fmt.Printf("Expiration updated: %s %s\n", info.KeyID, info.ExpiresAt.Local().Format("2006-01-02"))
+	return nil
+}
+
+func generateRevocationCertificate(service *pgpcore.Service, args []string) error {
+	fs := flag.NewFlagSet("revocation-generate", flag.ContinueOnError)
+	fingerprint := fs.String("key", "", "secret key fingerprint")
+	out := fs.String("out", "", "output file")
+	reasonText := fs.String("reason", "no", "no, superseded, compromised or retired")
+	description := fs.String("text", "", "optional revocation reason text")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *fingerprint == "" || *out == "" {
+		return errors.New("usage: revocation-generate --key FINGERPRINT --out FILE [--reason no|superseded|compromised|retired] [--text TEXT]")
+	}
+	reason, err := parseRevocationReason(*reasonText)
+	if err != nil {
+		return err
+	}
+	var (
+		certificate []byte
+		passphrase  []byte
+	)
+	for {
+		certificate, err = service.GenerateRevocationCertificate(*fingerprint, passphrase, reason, *description)
+		var required *model.PassphraseRequiredError
+		if errors.As(err, &required) {
+			secret, promptErr := secretFromEnvOrPrompt("PGP_CLIENT_PASSPHRASE", "Passphrase for "+required.Identity+": ")
+			if promptErr != nil {
+				return promptErr
+			}
+			passphrase = secret
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		break
+	}
+	if err := writeAtomic(*out, certificate, 0o600); err != nil {
+		return err
+	}
+	fmt.Printf("Revocation certificate written: %s\n", *out)
+	return nil
+}
+
+func applyRevocationCertificate(service *pgpcore.Service, args []string) error {
+	fs := flag.NewFlagSet("revocation-apply", flag.ContinueOnError)
+	fingerprint := fs.String("key", "", "local key fingerprint")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *fingerprint == "" || fs.NArg() != 1 {
+		return errors.New("usage: revocation-apply --key FINGERPRINT CERTIFICATE.asc")
+	}
+	certificate, err := os.ReadFile(fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	info, err := service.ApplyRevocationCertificate(*fingerprint, certificate)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Revocation applied: %s %s\n", info.KeyID, info.PrimaryIdentity())
 	return nil
 }
 
@@ -519,6 +591,21 @@ func parseMode(value string) (model.SignatureMode, error) {
 		return model.SignatureCleartext, nil
 	default:
 		return "", errors.New("mode must be detached, inline or cleartext")
+	}
+}
+
+func parseRevocationReason(value string) (packet.ReasonForRevocation, error) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "no", "none", "no-reason":
+		return packet.NoReason, nil
+	case "superseded":
+		return packet.KeySuperseded, nil
+	case "compromised":
+		return packet.KeyCompromised, nil
+	case "retired", "no-longer-used":
+		return packet.KeyRetired, nil
+	default:
+		return packet.NoReason, errors.New("reason must be no, superseded, compromised or retired")
 	}
 }
 

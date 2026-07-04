@@ -23,7 +23,7 @@ Status values:
 | Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, algorithm, supported key size, expiration days, passphrase and optional system-vault storage. |
 | Expiration editing | Existing supported secret keys can have expiration changed | Parity | Go edits supported secret-key expiration from key details and the CLI, including clearing expiration to "never". |
 | Expiration enforcement | Expired keys are excluded/rejected for encryption and signing | Parity | Go recipient and signer selectors filter expired keys; service extraction recomputes expiration from loaded key material. |
-| Revocation workflow | Generate, import and apply revocation certificates; manage revocation from key details | Partial | Go can revoke a local secret key in place and export or publish the revoked key. It does not expose standalone revocation certificate generation, import or apply flows. |
+| Revocation workflow | Generate, import and apply revocation certificates; manage revocation from key details | Parity | Go can revoke a local secret key in place, generate armored revocation certificates from key details or CLI, and apply a saved certificate to the matching local key. |
 | Import keys | Public and private key import | Parity | Go accepts binary or ASCII-armored OpenPGP key bundles. |
 | Export keys | Public and private key export for sharing or backup | Partial | Go exports ASCII-armored public or private keys. It does not offer a binary key export option. |
 | Delete keys | Delete local keyring entries | Parity | Go deletes local key material, cache entries and stored passphrases. |
@@ -64,7 +64,7 @@ Status values:
 | Reveal output in Finder | Native reveal selected output files | Gap | Go shows output paths in status text and dialogs but does not call Finder to reveal completed output. |
 | Localization | Localized app and extension strings for multiple locales | Gap | Go currently presents English UI strings. The `Language` setting is persisted but no localized resource catalog is wired. |
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for default armor, RSA size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, backup interval and trust warnings. MacPGP also has algorithm defaults, richer localization and notification settings. |
-| CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
+| CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Partial | Go has `SECURITY.md`, notices and validation docs, but not Mac App Store privacy manifests, screenshot provenance or extension release guardrails. |
 | Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write and Fyne rendering tests. It has no native-extension or macOS App Store release-gate coverage. |
@@ -76,15 +76,13 @@ Status values:
    Group review. They are outside pure Fyne scope.
 2. ECC key generation: MacPGP generates ECDSA and EdDSA keys; Go now generates
    EdDSA, but ECDSA P-256/P-384/P-521 generation remains missing.
-3. Existing-key lifecycle tools: Go lacks standalone revocation certificate
-   generation/import/apply workflows.
-4. Keyserver hardening parity: Go has search/import/refresh/upload over HTTPS
+3. Keyserver hardening parity: Go has search/import/refresh/upload over HTTPS
    and selected-result fingerprint binding, but lacks MacPGP's richer typed
    transport-policy UX.
-5. Native lifecycle behavior: Go lacks restart restoration for in-progress
+4. Native lifecycle behavior: Go lacks restart restoration for in-progress
    workflows, native notification scheduling and automatic lock-on-sleep or
    session-switch behavior.
-6. Localization and release packaging: Go does not yet have localized resources,
+5. Localization and release packaging: Go does not yet have localized resources,
    notarization/App Store assets, privacy manifests or extension release
    guardrails.
 

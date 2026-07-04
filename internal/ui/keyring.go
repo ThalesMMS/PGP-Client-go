@@ -294,12 +294,20 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 	if !info.IsPrivate || info.Revoked {
 		expirationButton.Disable()
 	}
+	revocationButton := widget.NewButtonWithIcon("Manage revocation...", theme.DocumentIcon(), func() { d.showManageRevocation(info) })
+	if !info.IsPrivate {
+		revocationButton.Disable()
+	}
 	revokeButton := widget.NewButtonWithIcon("Revoke key...", theme.WarningIcon(), func() { d.showRevokeKey(info) })
 	revokeButton.Importance = widget.DangerImportance
 	if !info.IsPrivate || info.Revoked {
 		revokeButton.Disable()
 	}
-	actions := section("Advanced actions", container.NewHBox(serverButton, refreshServerButton, expirationButton, revokeButton))
+	actions := section("Advanced actions", container.NewVBox(
+		container.NewHBox(serverButton, refreshServerButton),
+		container.NewHBox(expirationButton, revocationButton),
+		container.NewHBox(revokeButton),
+	))
 
 	content := container.NewVBox(
 		container.NewPadded(title),
@@ -567,15 +575,7 @@ func (d *Desktop) showRevokeKey(info model.KeyInfo) {
 		if !ok {
 			return
 		}
-		code := packet.NoReason
-		switch reason.Selected {
-		case "Superseded":
-			code = packet.KeySuperseded
-		case "Compromised":
-			code = packet.KeyCompromised
-		case "Retired":
-			code = packet.KeyRetired
-		}
+		code := revocationReasonFromLabel(reason.Selected)
 		secret := []byte(passphrase.Text)
 		description := details.Text
 		passphrase.SetText("")
@@ -588,6 +588,111 @@ func (d *Desktop) showRevokeKey(info model.KeyInfo) {
 		})
 	}, d.window)
 	prompt.Resize(fyne.NewSize(560, 360))
+	prompt.Show()
+}
+
+func revocationReasonFromLabel(label string) packet.ReasonForRevocation {
+	switch label {
+	case "Superseded":
+		return packet.KeySuperseded
+	case "Compromised":
+		return packet.KeyCompromised
+	case "Retired":
+		return packet.KeyRetired
+	default:
+		return packet.NoReason
+	}
+}
+
+func (d *Desktop) showManageRevocation(info model.KeyInfo) {
+	reason := widget.NewSelect([]string{"No reason", "Superseded", "Compromised", "Retired"}, nil)
+	reason.SetSelected("No reason")
+	details := widget.NewMultiLineEntry()
+	details.SetPlaceHolder("Optional reason")
+	passphrase := widget.NewPasswordEntry()
+	passphrase.SetPlaceHolder("Passphrase")
+
+	generateButton := widget.NewButtonWithIcon("Generate certificate", theme.DocumentCreateIcon(), nil)
+	applyButton := widget.NewButtonWithIcon("Apply certificate", theme.FolderOpenIcon(), nil)
+	if info.Revoked {
+		generateButton.Disable()
+		applyButton.Disable()
+	}
+
+	generateButton.OnTapped = func() {
+		if info.Revoked {
+			dialog.ShowError(errors.New("key is already revoked"), d.window)
+			return
+		}
+		secret := []byte(passphrase.Text)
+		description := details.Text
+		code := revocationReasonFromLabel(reason.Selected)
+		passphrase.SetText("")
+		save := dialog.NewFileSave(func(writer fyne.URIWriteCloser, err error) {
+			if err != nil {
+				dialog.ShowError(err, d.window)
+				return
+			}
+			if writer == nil {
+				return
+			}
+			certificate, err := d.service.GenerateRevocationCertificate(info.Fingerprint, secret, code, description)
+			if err == nil {
+				err = writeURI(writer, certificate, 0o600)
+			} else {
+				_ = writer.Close()
+			}
+			if err != nil {
+				dialog.ShowError(err, d.window)
+				return
+			}
+			d.setStatus("Revocation certificate saved")
+		}, d.window)
+		save.SetFileName(info.ShortKeyID + "-revocation.asc")
+		save.Show()
+	}
+
+	applyButton.OnTapped = func() {
+		dialog.NewFileOpen(func(reader fyne.URIReadCloser, err error) {
+			if err != nil {
+				dialog.ShowError(err, d.window)
+				return
+			}
+			if reader == nil {
+				return
+			}
+			certificate, err := io.ReadAll(io.LimitReader(reader, 64<<20))
+			_ = reader.Close()
+			if err != nil {
+				dialog.ShowError(err, d.window)
+				return
+			}
+			dialog.ShowConfirm("Apply revocation certificate", "This will permanently revoke the selected key.", func(ok bool) {
+				if !ok {
+					return
+				}
+				d.runAsync("Applying revocation certificate...", func() error {
+					_, err := d.service.ApplyRevocationCertificate(info.Fingerprint, certificate)
+					return err
+				}, func() {
+					_ = d.reloadKeys()
+					d.showPage(pageKeyring)
+					d.setStatus("Revocation certificate applied")
+				})
+			}, d.window)
+		}, d.window).Show()
+	}
+
+	content := container.NewVBox(
+		widget.NewForm(
+			widget.NewFormItem("Reason", reason),
+			widget.NewFormItem("Description", details),
+			widget.NewFormItem("Passphrase", passphrase),
+		),
+		container.NewHBox(generateButton, applyButton),
+	)
+	prompt := dialog.NewCustom("Manage revocation", "Close", content, d.window)
+	prompt.Resize(fyne.NewSize(620, 420))
 	prompt.Show()
 }
 
