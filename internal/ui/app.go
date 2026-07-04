@@ -96,7 +96,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		window:     window,
 		service:    service,
 		content:    container.NewMax(),
-		status:     widget.NewLabel("Ready"),
+		status:     widget.NewLabel(localize(settings.Language, textStatusReady)),
 		workflow:   newWorkflowSessionState(settings),
 		reminders:  options.backupReminders,
 		navButtons: make(map[pageID]*widget.Button),
@@ -186,7 +186,7 @@ func (d *Desktop) updateBackupReminderSchedule() {
 		return
 	}
 	if err := d.reminders.Update(backupReminderScheduleFor(d.service.Settings(), time.Now())); err != nil {
-		d.setStatus("Failed: " + errorText(err))
+		d.setStatus(fmt.Sprintf(d.tr(textStatusFailed), errorText(err)))
 	}
 }
 
@@ -231,7 +231,7 @@ func (d *Desktop) buildWindow() {
 	dot := canvas.NewRectangle(accentColor)
 	dot.CornerRadius = 4
 	dot.SetMinSize(fyne.NewSize(8, 8))
-	d.reveal = widget.NewButtonWithIcon("Reveal", theme.FolderOpenIcon(), func() {
+	d.reveal = widget.NewButtonWithIcon(d.tr(textStatusReveal), theme.FolderOpenIcon(), func() {
 		if err := revealPath(d.revealPath); err != nil {
 			dialog.ShowError(err, d.window)
 		}
@@ -281,7 +281,7 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 	settingsButton := widget.NewButtonWithIcon(d.tr(textPreferences), theme.SettingsIcon(), d.showSettings)
 	settingsButton.Alignment = widget.ButtonAlignLeading
 	lockButton := widget.NewButtonWithIcon(d.tr(textLockNow), theme.LogoutIcon(), func() {
-		d.lockSensitiveSession("Sensitive session locked")
+		d.lockSensitiveSession(d.tr(textStatusLockedManual))
 	})
 	lockButton.Alignment = widget.ButtonAlignLeading
 
@@ -319,7 +319,7 @@ func (d *Desktop) mainMenu() *fyne.MainMenu {
 		fyne.NewMenu(d.tr(textMenuKeys),
 			fyne.NewMenuItem(d.tr(textMenuSearch), d.showKeyserverSearch),
 			fyne.NewMenuItem(d.tr(textMenuLock), func() {
-				d.lockSensitiveSession("Sensitive session locked")
+				d.lockSensitiveSession(d.tr(textStatusLockedManual))
 			}),
 		),
 		fyne.NewMenu(d.tr(textMenuHelp),
@@ -387,10 +387,10 @@ func (d *Desktop) setStatus(text string) {
 func (d *Desktop) installLifecycleLocks(systemLifecycle systemLifecycleNotifier) {
 	d.app.Lifecycle().SetOnEnteredForeground(d.refreshKeyValidity)
 	d.app.Lifecycle().SetOnExitedForeground(func() {
-		d.lockSensitiveSession("Sensitive session locked after app moved to background")
+		d.lockSensitiveSession(d.tr(textStatusLockedBackground))
 	})
 	d.app.Lifecycle().SetOnStopped(func() {
-		d.lockSensitiveSession("Sensitive session locked")
+		d.lockSensitiveSession(d.tr(textStatusLockedManual))
 		d.stopSystemLifecycleLocks()
 		d.stopKeyValidityRefresh()
 	})
@@ -462,7 +462,7 @@ func (d *Desktop) runAsync(label string, work func() error, done func()) {
 			modal.Hide()
 			if err != nil {
 				dialog.ShowError(err, d.window)
-				d.setStatus("Failed: " + errorText(err))
+				d.setStatus(fmt.Sprintf(d.tr(textStatusFailed), errorText(err)))
 				return
 			}
 			if done != nil {
@@ -478,7 +478,7 @@ func (d *Desktop) runCancelable(label string, work func(context.Context) error, 
 
 	progress := widget.NewProgressBarInfinite()
 	progress.Start()
-	cancelButton := widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), cancel)
+	cancelButton := widget.NewButtonWithIcon(d.tr(textActionCancel), theme.CancelIcon(), cancel)
 	modal := dialog.NewCustomWithoutButtons(label, container.NewVBox(container.NewPadded(progress), container.NewCenter(cancelButton)), d.window)
 	modal.Show()
 	go func() {
@@ -488,12 +488,12 @@ func (d *Desktop) runCancelable(label string, work func(context.Context) error, 
 			progress.Stop()
 			modal.Hide()
 			if errors.Is(err, context.Canceled) {
-				d.setStatus("Canceled")
+				d.setStatus(d.tr(textStatusCanceled))
 				return
 			}
 			if err != nil {
 				dialog.ShowError(err, d.window)
-				d.setStatus("Failed: " + errorText(err))
+				d.setStatus(fmt.Sprintf(d.tr(textStatusFailed), errorText(err)))
 				return
 			}
 			if done != nil {
@@ -530,7 +530,7 @@ func (d *Desktop) runPassphraseAware(label string, attempt func(fingerprint stri
 				}
 				if err != nil {
 					dialog.ShowError(err, d.window)
-					d.setStatus("Failed: " + errorText(err))
+					d.setStatus(fmt.Sprintf(d.tr(textStatusFailed), errorText(err)))
 					return
 				}
 				if done != nil {
@@ -550,7 +550,7 @@ func (d *Desktop) runPassphraseAwareCancelable(label string, attempt func(ctx co
 
 		progress := widget.NewProgressBarInfinite()
 		progress.Start()
-		cancelButton := widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), cancel)
+		cancelButton := widget.NewButtonWithIcon(d.tr(textActionCancel), theme.CancelIcon(), cancel)
 		modal := dialog.NewCustomWithoutButtons(label, container.NewVBox(container.NewPadded(progress), container.NewCenter(cancelButton)), d.window)
 		modal.Show()
 		go func() {
@@ -560,7 +560,7 @@ func (d *Desktop) runPassphraseAwareCancelable(label string, attempt func(ctx co
 				progress.Stop()
 				modal.Hide()
 				if errors.Is(err, context.Canceled) {
-					d.setStatus("Canceled")
+					d.setStatus(d.tr(textStatusCanceled))
 					return
 				}
 				var required *model.PassphraseRequiredError
@@ -578,7 +578,7 @@ func (d *Desktop) runPassphraseAwareCancelable(label string, attempt func(ctx co
 				}
 				if err != nil {
 					dialog.ShowError(err, d.window)
-					d.setStatus("Failed: " + errorText(err))
+					d.setStatus(fmt.Sprintf(d.tr(textStatusFailed), errorText(err)))
 					return
 				}
 				if done != nil {
@@ -614,14 +614,14 @@ func (d *Desktop) cancelActiveOperation() {
 
 func (d *Desktop) promptPassphrase(required *model.PassphraseRequiredError, retry func([]byte, bool)) {
 	entry := widget.NewPasswordEntry()
-	entry.SetPlaceHolder("Passphrase")
-	remember := widget.NewCheck("Store in system vault", nil)
+	entry.SetPlaceHolder(d.tr(textPassphrasePlaceholder))
+	remember := widget.NewCheck(d.tr(textPassphraseRemember), nil)
 	content := container.NewVBox(
-		widget.NewLabel("Unlock "+required.Identity),
+		widget.NewLabel(fmt.Sprintf(d.tr(textPassphraseUnlockLabel), required.Identity)),
 		entry,
 		remember,
 	)
-	prompt := dialog.NewCustomConfirm("Passphrase required", "Unlock", "Cancel", content, func(ok bool) {
+	prompt := dialog.NewCustomConfirm(d.tr(textPassphraseRequired), d.tr(textPassphraseUnlock), d.tr(textActionCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -653,7 +653,7 @@ func (d *Desktop) openPath(path string) {
 		if err == nil {
 			err = errors.New("received path is a folder")
 		}
-		d.setStatus("Invalid file: " + errorText(err))
+		d.setStatus(fmt.Sprintf(d.tr(textStatusInvalidFile), errorText(err)))
 		return
 	}
 
@@ -662,7 +662,7 @@ func (d *Desktop) openPath(path string) {
 	prefixText := string(prefix)
 	isArmoredKey := strings.Contains(prefixText, "BEGIN PGP PUBLIC KEY BLOCK") || strings.Contains(prefixText, "BEGIN PGP PRIVATE KEY BLOCK")
 	if strings.HasSuffix(lower, ".key") || strings.HasSuffix(lower, ".pub") || isArmoredKey {
-		d.runAsync("Importing key...", func() error {
+		d.runAsync(d.tr(textStatusImportingKey), func() error {
 			data, err := os.ReadFile(path)
 			if err != nil {
 				return err
@@ -672,7 +672,7 @@ func (d *Desktop) openPath(path string) {
 		}, func() {
 			_ = d.reloadKeys()
 			d.showPage(pageKeyring)
-			d.setStatus("Key imported from " + filepath.Base(path))
+			d.setStatus(fmt.Sprintf(d.tr(textStatusKeyImportedFrom), filepath.Base(path)))
 		})
 		return
 	}
@@ -681,18 +681,18 @@ func (d *Desktop) openPath(path string) {
 		strings.Contains(prefixText, "BEGIN PGP SIGNED MESSAGE") {
 		d.pendingFile = path
 		d.showPage(pageVerify)
-		d.setStatus("Signature received: " + filepath.Base(path))
+		d.setStatus(fmt.Sprintf(d.tr(textStatusSignatureReceived), filepath.Base(path)))
 		return
 	}
 	if strings.HasSuffix(lower, ".gpg") || strings.HasSuffix(lower, ".pgp") || strings.HasSuffix(lower, ".asc") || strings.Contains(prefixText, "BEGIN PGP MESSAGE") {
 		d.pendingFile = path
 		d.showPage(pageDecrypt)
-		d.setStatus("File received: " + filepath.Base(path))
+		d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(path)))
 		return
 	}
 	d.pendingFile = path
 	d.showPage(pageEncrypt)
-	d.setStatus("File received: " + filepath.Base(path))
+	d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(path)))
 }
 
 func readPrefix(path string, limit int64) ([]byte, error) {
@@ -705,17 +705,7 @@ func readPrefix(path string, limit int64) ([]byte, error) {
 }
 
 func (d *Desktop) showAbout() {
-	text := widget.NewRichTextFromMarkdown(`# PGP Client
-
-Cross-platform OpenPGP client in Go/Fyne.
-
-- RSA 2048/3072/4096 keys
-- Encryption, decryption, signing and verification
-- System credential vault and session cache
-- Backup Argon2id + AES-256-GCM
-- HKP/HKPS servers
-
-Independent implementation inspired by MacPGP's visual organization.`)
+	text := widget.NewRichTextFromMarkdown(d.tr(textAboutBody))
 	text.Wrapping = fyne.TextWrapWord
-	dialog.NewCustom("About", "Close", container.NewPadded(text), d.window).Show()
+	dialog.NewCustom(d.tr(textAboutTitle), d.tr(textAboutClose), container.NewPadded(text), d.window).Show()
 }

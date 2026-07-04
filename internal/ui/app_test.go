@@ -75,10 +75,24 @@ func TestDesktopSidebarUsesConfiguredLanguage(t *testing.T) {
 	defer desktop.app.Quit()
 
 	labels := buttonLabels(desktop.window.Content())
-	for _, want := range []string{"Chaves", "Criptografar", "Descriptografar", "Assinar", "Verificar", "Preferências", "Bloquear agora"} {
+	for _, want := range []string{"Chaves", "Criptografar", "Descriptografar", "Assinar", "Verificar", "Preferências", "Bloquear agora", "Revelar"} {
 		if !labels[want] {
 			t.Fatalf("localized button %q not found in %v", want, labels)
 		}
+	}
+
+	texts := textLabels(desktop.window.Content())
+	if !texts["Pronto"] {
+		t.Fatalf("localized status label not found in %v", texts)
+	}
+
+	lockButton := findButtonByLabel(desktop.window.Content(), "Bloquear agora")
+	if lockButton == nil {
+		t.Fatal("localized lock button not found")
+	}
+	lockButton.OnTapped()
+	if desktop.status.Text != "Sessão sensível bloqueada" {
+		t.Fatalf("lock status = %q", desktop.status.Text)
 	}
 }
 
@@ -1645,6 +1659,43 @@ func collectButtonLabels(object fyne.CanvasObject, labels map[string]bool) {
 			collectButtonLabels(child, labels)
 		}
 	}
+}
+
+func findButtonByLabel(object fyne.CanvasObject, label string) *widget.Button {
+	if button, ok := object.(*widget.Button); ok && button.Text == label {
+		return button
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			if button := findButtonByLabel(item.Widget, label); button != nil {
+				return button
+			}
+		}
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			if button := findButtonByLabel(item.Content, label); button != nil {
+				return button
+			}
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		return findButtonByLabel(scroll.Content, label)
+	}
+	if split, ok := object.(*container.Split); ok {
+		if button := findButtonByLabel(split.Leading, label); button != nil {
+			return button
+		}
+		return findButtonByLabel(split.Trailing, label)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			if button := findButtonByLabel(child, label); button != nil {
+				return button
+			}
+		}
+	}
+	return nil
 }
 
 func findEntryByPlaceholder(object fyne.CanvasObject, placeholder string) *widget.Entry {

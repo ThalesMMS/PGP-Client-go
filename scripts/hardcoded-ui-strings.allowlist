@@ -1,23 +1,4 @@
 # path	literal	category	note
-internal/ui/app.go	"Ready"	backlog	NewLabel
-internal/ui/app.go	"Reveal"	backlog	NewButtonWithIcon
-internal/ui/app.go	"Sensitive session locked"	backlog	NewButtonWithIcon
-internal/ui/app.go	"Failed: "	backlog	setStatus
-internal/ui/app.go	"Cancel"	backlog	NewButtonWithIcon
-internal/ui/app.go	"Canceled"	backlog	setStatus
-internal/ui/app.go	"Passphrase"	backlog	SetPlaceHolder
-internal/ui/app.go	"Store in system vault"	backlog	NewCheck
-internal/ui/app.go	"Unlock "	backlog	NewLabel
-internal/ui/app.go	"Passphrase required"	backlog	NewCustomConfirm
-internal/ui/app.go	"Unlock"	backlog	NewCustomConfirm
-internal/ui/app.go	"Invalid file: "	backlog	setStatus
-internal/ui/app.go	"Importing key..."	backlog	runAsync
-internal/ui/app.go	"Key imported from "	backlog	runAsync
-internal/ui/app.go	"Signature received: "	backlog	setStatus
-internal/ui/app.go	"File received: "	backlog	setStatus
-internal/ui/app.go	"# PGP Client\n\nCross-platform OpenPGP client in Go/Fyne.\n\n- RSA 2048/3072/4096 keys\n- Encryption, decryption, signing and verification\n- System credential vault and session cache\n- Backup Argon2id + AES-256-GCM\n- HKP/HKPS servers\n\nIndependent implementation inspired by MacPGP's visual organization."	technical	NewRichTextFromMarkdown
-internal/ui/app.go	"About"	backlog	NewCustom
-internal/ui/app.go	"Close"	backlog	NewCustom
 internal/ui/helpers.go	"."	technical	NewButtonWithIcon
 internal/ui/helpers.go	"Choose..."	backlog	NewButtonWithIcon
 internal/ui/helpers.go	"output.bin"	technical	NewButtonWithIcon

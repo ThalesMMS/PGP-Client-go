@@ -25,7 +25,27 @@ const (
 	textMenuSearch              = "menu.search_server"
 	textMenuLock                = "menu.lock_session"
 	textMenuAbout               = "menu.about"
+	textStatusReady             = "status.ready"
+	textStatusReveal            = "status.reveal"
+	textStatusFailed            = "status.failed"
+	textStatusCanceled          = "status.canceled"
+	textStatusLockedManual      = "status.locked_manual"
+	textStatusLockedBackground  = "status.locked_background"
 	textStatusLockedSystem      = "status.locked_system"
+	textStatusInvalidFile       = "status.invalid_file"
+	textStatusImportingKey      = "status.importing_key"
+	textStatusKeyImportedFrom   = "status.key_imported_from"
+	textStatusSignatureReceived = "status.signature_received"
+	textStatusFileReceived      = "status.file_received"
+	textActionCancel            = "action.cancel"
+	textPassphrasePlaceholder   = "passphrase.placeholder"
+	textPassphraseRemember      = "passphrase.remember"
+	textPassphraseUnlockLabel   = "passphrase.unlock_label"
+	textPassphraseRequired      = "passphrase.required"
+	textPassphraseUnlock        = "passphrase.unlock"
+	textAboutTitle              = "about.title"
+	textAboutClose              = "about.close"
+	textAboutBody               = "about.body"
 	textSettingsTitle           = "settings.title"
 	textSettingsSave            = "settings.save"
 	textSettingsCancel          = "settings.cancel"
@@ -249,7 +269,37 @@ var englishText = map[string]string{
 	textMenuSearch:              "Search server...",
 	textMenuLock:                "Lock session",
 	textMenuAbout:               "About PGP Client",
+	textStatusReady:             "Ready",
+	textStatusReveal:            "Reveal",
+	textStatusFailed:            "Failed: %s",
+	textStatusCanceled:          "Canceled",
+	textStatusLockedManual:      "Sensitive session locked",
+	textStatusLockedBackground:  "Sensitive session locked after app moved to background",
 	textStatusLockedSystem:      "Sensitive session locked after system sleep or session switch",
+	textStatusInvalidFile:       "Invalid file: %s",
+	textStatusImportingKey:      "Importing key...",
+	textStatusKeyImportedFrom:   "Key imported from %s",
+	textStatusSignatureReceived: "Signature received: %s",
+	textStatusFileReceived:      "File received: %s",
+	textActionCancel:            "Cancel",
+	textPassphrasePlaceholder:   "Passphrase",
+	textPassphraseRemember:      "Store in system vault",
+	textPassphraseUnlockLabel:   "Unlock %s",
+	textPassphraseRequired:      "Passphrase required",
+	textPassphraseUnlock:        "Unlock",
+	textAboutTitle:              "About",
+	textAboutClose:              "Close",
+	textAboutBody: `# PGP Client
+
+Cross-platform OpenPGP client in Go/Fyne.
+
+- RSA 2048/3072/4096 keys
+- Encryption, decryption, signing and verification
+- System credential vault and session cache
+- Backup Argon2id + AES-256-GCM
+- HKP/HKPS servers
+
+Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsTitle:           "Preferences",
 	textSettingsSave:            "Save",
 	textSettingsCancel:          "Cancel",
@@ -473,7 +523,37 @@ var portugueseText = map[string]string{
 	textMenuSearch:              "Buscar no servidor...",
 	textMenuLock:                "Bloquear sessão",
 	textMenuAbout:               "Sobre o PGP Client",
+	textStatusReady:             "Pronto",
+	textStatusReveal:            "Revelar",
+	textStatusFailed:            "Falha: %s",
+	textStatusCanceled:          "Cancelado",
+	textStatusLockedManual:      "Sessão sensível bloqueada",
+	textStatusLockedBackground:  "Sessão sensível bloqueada após o aplicativo ir para segundo plano",
 	textStatusLockedSystem:      "Sessão sensível bloqueada após repouso do sistema ou troca de sessão",
+	textStatusInvalidFile:       "Arquivo inválido: %s",
+	textStatusImportingKey:      "Importando chave...",
+	textStatusKeyImportedFrom:   "Chave importada de %s",
+	textStatusSignatureReceived: "Assinatura recebida: %s",
+	textStatusFileReceived:      "Arquivo recebido: %s",
+	textActionCancel:            "Cancelar",
+	textPassphrasePlaceholder:   "Senha",
+	textPassphraseRemember:      "Armazenar no cofre do sistema",
+	textPassphraseUnlockLabel:   "Desbloquear %s",
+	textPassphraseRequired:      "Senha necessária",
+	textPassphraseUnlock:        "Desbloquear",
+	textAboutTitle:              "Sobre",
+	textAboutClose:              "Fechar",
+	textAboutBody: `# PGP Client
+
+Cliente OpenPGP multiplataforma em Go/Fyne.
+
+- Chaves RSA 2048/3072/4096
+- Criptografia, descriptografia, assinatura e verificação
+- Cofre de credenciais do sistema e cache de sessão
+- Backup Argon2id + AES-256-GCM
+- Servidores HKP/HKPS
+
+Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsTitle:           "Preferências",
 	textSettingsSave:            "Salvar",
 	textSettingsCancel:          "Cancelar",
