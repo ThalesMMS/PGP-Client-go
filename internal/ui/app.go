@@ -52,6 +52,7 @@ type Desktop struct {
 	keys         []model.KeyInfo
 	pendingFile  string
 	revealPath   string
+	workflow     workflowSessionState
 	activeMu     sync.Mutex
 	activeCancel context.CancelFunc
 

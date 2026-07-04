@@ -19,11 +19,7 @@ func (d *Desktop) buildEncryptPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
 	message := container.NewTabItemWithIcon("Message", theme.MailComposeIcon(), d.buildEncryptText())
 	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildEncryptFile())
-	tabs := container.NewAppTabs(message, file)
-	tabs.SetTabLocation(container.TabLocationTop)
-	if hasPendingFile {
-		tabs.Select(file)
-	}
+	tabs := d.buildWorkflowTabs(pageEncrypt, hasPendingFile, message, file)
 	return container.NewBorder(pageHeader("Encrypt", "Protect a message or file for one or more recipients"), nil, nil, nil, tabs)
 }
 
@@ -31,11 +27,7 @@ func (d *Desktop) buildDecryptPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
 	message := container.NewTabItemWithIcon("Message", theme.MailReplyIcon(), d.buildDecryptText())
 	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildDecryptFile())
-	tabs := container.NewAppTabs(message, file)
-	tabs.SetTabLocation(container.TabLocationTop)
-	if hasPendingFile {
-		tabs.Select(file)
-	}
+	tabs := d.buildWorkflowTabs(pageDecrypt, hasPendingFile, message, file)
 	return container.NewBorder(pageHeader("Decrypt", "Recover plaintext from an encrypted message or file"), nil, nil, nil, tabs)
 }
 
@@ -43,11 +35,7 @@ func (d *Desktop) buildSignPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
 	message := container.NewTabItemWithIcon("Message", theme.DocumentCreateIcon(), d.buildSignText())
 	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildSignFile())
-	tabs := container.NewAppTabs(message, file)
-	tabs.SetTabLocation(container.TabLocationTop)
-	if hasPendingFile {
-		tabs.Select(file)
-	}
+	tabs := d.buildWorkflowTabs(pageSign, hasPendingFile, message, file)
 	return container.NewBorder(pageHeader("Sign", "Attach a cryptographic signature to prove authorship"), nil, nil, nil, tabs)
 }
 
@@ -55,11 +43,7 @@ func (d *Desktop) buildVerifyPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
 	message := container.NewTabItemWithIcon("Message", theme.ConfirmIcon(), d.buildVerifyText())
 	file := container.NewTabItemWithIcon("File", theme.FileIcon(), d.buildVerifyFile())
-	tabs := container.NewAppTabs(message, file)
-	tabs.SetTabLocation(container.TabLocationTop)
-	if hasPendingFile {
-		tabs.Select(file)
-	}
+	tabs := d.buildWorkflowTabs(pageVerify, hasPendingFile, message, file)
 	return container.NewBorder(pageHeader("Verify", "Confirm a signature's authenticity and integrity"), nil, nil, nil, tabs)
 }
 
@@ -235,7 +219,9 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 	compress := widget.NewCheck("Compress before encrypting", nil)
 	compress.SetChecked(true)
 	input := textEditor("Plaintext message")
+	bindEntryText(input, &d.workflow.Encrypt.TextInput)
 	output := textEditor("The encrypted message will appear here")
+	bindEntryText(output, &d.workflow.Encrypt.TextOutput)
 	output.Disable()
 
 	var encrypted []byte
@@ -296,9 +282,12 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
-		inputPath.SetText(d.pendingFile)
+		d.workflow.Encrypt.FileInputPath = d.pendingFile
+		d.workflow.Encrypt.FileOutputPath = ""
 		d.pendingFile = ""
 	}
+	bindEntryText(inputPath, &d.workflow.Encrypt.FileInputPath)
+	bindEntryText(outputPath, &d.workflow.Encrypt.FileOutputPath)
 	armor := widget.NewCheck("ASCII armor", nil)
 	armor.SetChecked(d.service.Settings().DefaultArmor)
 	compress := widget.NewCheck("Compress", nil)
@@ -322,12 +311,13 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 		outputPath.SetText(inputPath.Text + extensionForEncrypted(armor.Checked))
 	}
 	inputPath.OnChanged = func(string) {
+		d.workflow.Encrypt.FileInputPath = inputPath.Text
 		if strings.TrimSpace(outputPath.Text) == "" {
 			updateOutput()
 		}
 	}
 	armor.OnChanged = func(bool) { updateOutput() }
-	if inputPath.Text != "" {
+	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
 	inputRow := filePickerRow(d.window, inputPath, false, "")
@@ -375,9 +365,11 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 
 func (d *Desktop) buildDecryptText() fyne.CanvasObject {
 	input := textEditor("Paste an ASCII-armored PGP message")
+	bindEntryText(input, &d.workflow.Decrypt.TextInput)
 	password := widget.NewPasswordEntry()
 	password.SetPlaceHolder("Symmetric password, if applicable")
 	output := textEditor("The decrypted text will appear here")
+	bindEntryText(output, &d.workflow.Decrypt.TextOutput)
 	output.Disable()
 	verification := container.NewMax(muted("No verification performed"))
 	var decrypted model.DecryptResult
@@ -434,11 +426,14 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
-		inputPath.SetText(d.pendingFile)
-		outputPath.SetText(suggestedDecryptedPath(d.pendingFile))
+		d.workflow.Decrypt.FileInputPath = d.pendingFile
+		d.workflow.Decrypt.FileOutputPath = suggestedDecryptedPath(d.pendingFile)
 		d.pendingFile = ""
 	}
+	bindEntryText(inputPath, &d.workflow.Decrypt.FileInputPath)
+	bindEntryText(outputPath, &d.workflow.Decrypt.FileOutputPath)
 	inputPath.OnChanged = func(value string) {
+		d.workflow.Decrypt.FileInputPath = value
 		if strings.TrimSpace(outputPath.Text) == "" {
 			outputPath.SetText(suggestedDecryptedPath(value))
 		}
@@ -499,7 +494,9 @@ func (d *Desktop) buildSignText() fyne.CanvasObject {
 	armor.SetChecked(true)
 	armor.Disable()
 	input := textEditor("Text or message to sign")
+	bindEntryText(input, &d.workflow.Sign.TextInput)
 	output := textEditor("The signature will appear here")
+	bindEntryText(output, &d.workflow.Sign.TextOutput)
 	output.Disable()
 	var signature []byte
 	button := widget.NewButtonWithIcon("Sign", theme.DocumentCreateIcon(), func() {
@@ -550,9 +547,12 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
-		inputPath.SetText(d.pendingFile)
+		d.workflow.Sign.FileInputPath = d.pendingFile
+		d.workflow.Sign.FileOutputPath = ""
 		d.pendingFile = ""
 	}
+	bindEntryText(inputPath, &d.workflow.Sign.FileInputPath)
+	bindEntryText(outputPath, &d.workflow.Sign.FileOutputPath)
 	updateOutput := func() {
 		if inputPath.Text == "" {
 			return
@@ -569,13 +569,14 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 		outputPath.SetText(inputPath.Text + suffix)
 	}
 	inputPath.OnChanged = func(string) {
+		d.workflow.Sign.FileInputPath = inputPath.Text
 		if outputPath.Text == "" {
 			updateOutput()
 		}
 	}
 	mode.OnChanged = func(string) { updateOutput() }
 	armor.OnChanged = func(bool) { updateOutput() }
-	if inputPath.Text != "" {
+	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
 	button := widget.NewButtonWithIcon("Sign file", theme.DocumentCreateIcon(), func() {
@@ -614,8 +615,11 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 func (d *Desktop) buildVerifyText() fyne.CanvasObject {
 	mode, modeLookup := signatureModeSelect()
 	data := textEditor("Original data (required for detached signatures)")
+	bindEntryText(data, &d.workflow.Verify.DataText)
 	signature := textEditor("Paste the detached signature or signed message")
+	bindEntryText(signature, &d.workflow.Verify.SignatureText)
 	output := textEditor("Content recovered from an inline/cleartext signature")
+	bindEntryText(output, &d.workflow.Verify.TextOutput)
 	output.Disable()
 	status := container.NewMax(muted("No verification performed"))
 	mode.OnChanged = func(value string) {
@@ -684,12 +688,15 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 	if d.pendingFile != "" {
 		lower := strings.ToLower(d.pendingFile)
 		if strings.HasSuffix(lower, ".sig") || strings.HasSuffix(lower, ".asc") || strings.HasSuffix(lower, ".pgp") {
-			signaturePath.SetText(d.pendingFile)
+			d.workflow.Verify.FileSignaturePath = d.pendingFile
 		} else {
-			dataPath.SetText(d.pendingFile)
+			d.workflow.Verify.FileDataPath = d.pendingFile
 		}
 		d.pendingFile = ""
 	}
+	bindEntryText(dataPath, &d.workflow.Verify.FileDataPath)
+	bindEntryText(signaturePath, &d.workflow.Verify.FileSignaturePath)
+	bindEntryText(outputPath, &d.workflow.Verify.FileOutputPath)
 	status := container.NewMax(muted("No verification performed"))
 	mode.OnChanged = func(value string) {
 		if modeLookup[value] == model.SignatureDetached {

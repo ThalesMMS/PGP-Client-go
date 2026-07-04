@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	fynetest "fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/widget"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	pgpcore "github.com/ThalesMMS/PGP-Client-go/internal/pgp"
@@ -223,6 +224,40 @@ func TestOpenPathRoutesToFileWorkflow(t *testing.T) {
 	}
 }
 
+func TestWorkflowDraftSurvivesPageNavigation(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showPage(pageEncrypt)
+	input := findEntryByPlaceholder(desktop.content, "Plaintext message")
+	if input == nil {
+		t.Fatal("encrypt message input not found")
+	}
+	input.SetText("draft plaintext that should survive navigation")
+
+	desktop.showPage(pageKeyring)
+	desktop.showPage(pageEncrypt)
+
+	restored := findEntryByPlaceholder(desktop.content, "Plaintext message")
+	if restored == nil {
+		t.Fatal("restored encrypt message input not found")
+	}
+	if restored.Text != "draft plaintext that should survive navigation" {
+		t.Fatalf("restored text = %q", restored.Text)
+	}
+}
+
 func findAppTabs(object fyne.CanvasObject) *container.AppTabs {
 	if tabs, ok := object.(*container.AppTabs); ok {
 		return tabs
@@ -231,6 +266,36 @@ func findAppTabs(object fyne.CanvasObject) *container.AppTabs {
 		for _, child := range group.Objects {
 			if tabs := findAppTabs(child); tabs != nil {
 				return tabs
+			}
+		}
+	}
+	return nil
+}
+
+func findEntryByPlaceholder(object fyne.CanvasObject, placeholder string) *widget.Entry {
+	if entry, ok := object.(*widget.Entry); ok && entry.PlaceHolder == placeholder {
+		return entry
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			if entry := findEntryByPlaceholder(item.Content, placeholder); entry != nil {
+				return entry
+			}
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		return findEntryByPlaceholder(scroll.Content, placeholder)
+	}
+	if split, ok := object.(*container.Split); ok {
+		if entry := findEntryByPlaceholder(split.Leading, placeholder); entry != nil {
+			return entry
+		}
+		return findEntryByPlaceholder(split.Trailing, placeholder)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			if entry := findEntryByPlaceholder(child, placeholder); entry != nil {
+				return entry
 			}
 		}
 	}

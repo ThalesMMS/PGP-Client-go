@@ -45,7 +45,7 @@ Status values:
 | Cancel/lock commit gate | MacPGP invalidates pending file commits on cancel, lock, sleep and session switch | Partial | Go honors `context.Context` in copy loops, uses atomic output, exposes Cancel controls for path-based file crypto, and cancels active work when the session locks. It still lacks MacPGP's direct sleep/session-switch commit invalidation hooks. |
 | Passphrase storage | macOS Keychain-backed saved passphrases | Partial | Go uses `go-keyring`, mapping to macOS Keychain, Linux Secret Service/KWallet and Windows Credential Manager. It now clears the in-memory cache on app background/stop, but does not have MacPGP's NSWorkspace sleep/session-switch hooks. |
 | Session passphrase cache and lock | Temporary cache plus lock action and system-triggered locking | Partial | Go has a configurable TTL cache, manual "Lock now" and automatic cache clearing when Fyne reports app background/stop lifecycle events. It still lacks MacPGP's direct system sleep/session-switch notifications. |
-| Session state persistence | Preserve release-visible workflow state | Gap | Go persists preferences and key metadata, but does not restore in-progress Encrypt/Decrypt/Sign/Verify form state after restart. |
+| Session state persistence | Preserve release-visible workflow state | Partial | Go keeps Encrypt/Decrypt/Sign/Verify draft text, output text, file paths and the selected message/file tab while navigating inside the app session. Like MacPGP's `SessionStateManager`, this state is ephemeral and does not restore after app relaunch; Go still does not retain every selected key, recipient and mode option across page rebuilds. |
 | Backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
 | Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
@@ -98,6 +98,7 @@ Go/Fyne app:
 - `internal/ui/app.go`
 - `internal/ui/keyring.go`
 - `internal/ui/operations.go`
+- `internal/ui/workflow_state.go`
 - `internal/ui/settings.go`
 
 MacPGP:
