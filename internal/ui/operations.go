@@ -15,6 +15,8 @@ import (
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 )
 
+const statusIdentitySeparator = " - "
+
 func (d *Desktop) buildEncryptPage() fyne.CanvasObject {
 	hasPendingFile := d.pendingFile != ""
 	message := container.NewTabItemWithIcon(d.tr(textTabMessage), theme.MailComposeIcon(), d.buildEncryptText())
@@ -624,14 +626,14 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 
 func (d *Desktop) buildVerifyText() fyne.CanvasObject {
 	mode, modeLookup := d.signatureModeSelect()
-	data := textEditor("Original data (required for detached signatures)")
+	data := textEditor(d.tr(textVerifyDataHelp))
 	bindEntryText(data, &d.workflow.Verify.DataText)
-	signature := textEditor("Paste the detached signature or signed message")
+	signature := textEditor(d.tr(textVerifySignatureHelp))
 	bindEntryText(signature, &d.workflow.Verify.SignatureText)
-	output := textEditor("Content recovered from an inline/cleartext signature")
+	output := textEditor(d.tr(textVerifyRecoveredOutput))
 	bindEntryText(output, &d.workflow.Verify.TextOutput)
 	output.Disable()
-	status := container.NewMax(muted("No verification performed"))
+	status := container.NewMax(muted(d.tr(textOperationNoVerification)))
 	bindSignatureMode(mode, modeLookup, &d.workflow.Verify.TextMode, func(value string) {
 		if modeLookup[value] == model.SignatureDetached {
 			data.Enable()
@@ -640,52 +642,52 @@ func (d *Desktop) buildVerifyText() fyne.CanvasObject {
 		}
 	})
 	var verified model.VerifyResult
-	button := widget.NewButtonWithIcon("Verify", theme.ConfirmIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textVerifyButton), theme.ConfirmIcon(), func() {
 		req := model.VerifyRequest{
 			Data:      []byte(data.Text),
 			Signature: []byte(signature.Text),
 			Mode:      modeLookup[mode.Selected],
 			UTF8:      true,
 		}
-		d.runAsync("Verifying signature...", func() error {
+		d.runAsync(d.tr(textVerifyRunning), func() error {
 			var err error
 			verified, err = d.service.Verify(req)
 			return err
 		}, func() {
-			status.Objects = []fyne.CanvasObject{verifyStatus(verified)}
+			status.Objects = []fyne.CanvasObject{d.verifyStatus(verified)}
 			status.Refresh()
 			output.Enable()
 			output.SetText(string(verified.Data))
 			output.Disable()
 			if verified.Valid {
-				d.setStatus("Valid signature")
+				d.setStatus(d.tr(textSignatureValid))
 			} else {
-				d.setStatus("Invalid or unverifiable signature")
+				d.setStatus(d.tr(textVerifyInvalid))
 			}
 		})
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
-		card(widget.NewForm(widget.NewFormItem("Format", mode))),
-		section("Data", data),
-		section("Signature or signed message", signature),
+		card(widget.NewForm(widget.NewFormItem(d.tr(textOperationFormat), mode))),
+		section(d.tr(textVerifyOriginalMessage), data),
+		section(d.tr(textVerifySignatureSection), signature),
 		button,
-		section("Result", status, d.outputActions(output, "verified.txt", 0o644), output),
+		section(d.tr(textOperationResult), status, d.outputActions(output, "verified.txt", 0o644), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }
 
-func verifyStatus(result model.VerifyResult) fyne.CanvasObject {
+func (d *Desktop) verifyStatus(result model.VerifyResult) fyne.CanvasObject {
 	if result.Valid {
 		identity := strings.TrimSpace(result.SignerName + " <" + result.SignerEmail + ">")
 		if identity == "<>" || identity == "" {
 			identity = result.SignerKeyID
 		}
-		return statusBadge("Valid signature - "+identity, true)
+		return statusBadge(strings.Join([]string{d.tr(textSignatureValid), identity}, statusIdentitySeparator), true)
 	}
 	message := result.SignatureErr
 	if message == "" {
-		message = "invalid signature or missing public key"
+		message = d.tr(textVerifyInvalidMissingKey)
 	}
 	return statusBadge(message, false)
 }
@@ -726,7 +728,7 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 			verified, err = d.service.VerifyFile(ctx, dataFile, signatureFile, outputFile, req)
 			return err
 		}, func() {
-			status.Objects = []fyne.CanvasObject{verifyStatus(verified)}
+			status.Objects = []fyne.CanvasObject{d.verifyStatus(verified)}
 			status.Refresh()
 			if verified.Valid {
 				if strings.TrimSpace(outputFile) != "" {

@@ -189,6 +189,15 @@ const (
 	textSignButton              = "sign.button"
 	textSignRunning             = "sign.running"
 	textSignDone                = "sign.done"
+	textVerifyOriginalMessage   = "verify.original_message"
+	textVerifyDataHelp          = "verify.data_placeholder"
+	textVerifySignatureSection  = "verify.signature_or_signed_message"
+	textVerifySignatureHelp     = "verify.signature_placeholder"
+	textVerifyRecoveredOutput   = "verify.recovered_output_placeholder"
+	textVerifyButton            = "verify.button"
+	textVerifyRunning           = "verify.running"
+	textVerifyInvalid           = "verify.invalid"
+	textVerifyInvalidMissingKey = "verify.invalid_or_missing_key"
 )
 
 var englishText = map[string]string{
@@ -378,6 +387,15 @@ var englishText = map[string]string{
 	textSignButton:              "Sign",
 	textSignRunning:             "Signing...",
 	textSignDone:                "Signature created",
+	textVerifyOriginalMessage:   "Original message",
+	textVerifyDataHelp:          "Original data (required for detached signatures)",
+	textVerifySignatureSection:  "Signature or signed message",
+	textVerifySignatureHelp:     "Paste the detached signature or signed message",
+	textVerifyRecoveredOutput:   "Content recovered from an inline/cleartext signature",
+	textVerifyButton:            "Verify",
+	textVerifyRunning:           "Verifying signature...",
+	textVerifyInvalid:           "Invalid or unverifiable signature",
+	textVerifyInvalidMissingKey: "invalid signature or missing public key",
 }
 
 var portugueseText = map[string]string{
@@ -567,6 +585,15 @@ var portugueseText = map[string]string{
 	textSignButton:              "Assinar",
 	textSignRunning:             "Assinando...",
 	textSignDone:                "Assinatura criada",
+	textVerifyOriginalMessage:   "Mensagem original",
+	textVerifyDataHelp:          "Dados originais (obrigatórios para assinaturas destacadas)",
+	textVerifySignatureSection:  "Assinatura ou mensagem assinada",
+	textVerifySignatureHelp:     "Cole a assinatura destacada ou a mensagem assinada",
+	textVerifyRecoveredOutput:   "Conteúdo recuperado de uma assinatura inline/texto claro",
+	textVerifyButton:            "Verificar",
+	textVerifyRunning:           "Verificando assinatura...",
+	textVerifyInvalid:           "Assinatura inválida ou não verificável",
+	textVerifyInvalidMissingKey: "assinatura inválida ou chave pública ausente",
 }
 
 func localize(language, key string) string {

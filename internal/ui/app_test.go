@@ -359,6 +359,65 @@ func TestSignTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestVerifyTextViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageVerify)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"Formato",
+		"MENSAGEM ORIGINAL",
+		"ASSINATURA OU MENSAGEM ASSINADA",
+		"Nenhuma verificação realizada",
+		"RESULTADO",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized verify text label %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	for _, want := range []string{"Verificar", "Copiar", "Salvar..."} {
+		if !buttons[want] {
+			t.Fatalf("localized verify text button %q not found in %v", want, buttons)
+		}
+	}
+
+	options := selectOptions(desktop.content)
+	for _, want := range []string{"Assinatura destacada", "Mensagem assinada", "Texto claro assinado"} {
+		if !options[want] {
+			t.Fatalf("localized signature mode option %q not found in %v", want, options)
+		}
+	}
+
+	for _, want := range []string{
+		"Dados originais (obrigatórios para assinaturas destacadas)",
+		"Cole a assinatura destacada ou a mensagem assinada",
+		"Conteúdo recuperado de uma assinatura inline/texto claro",
+	} {
+		if findEntryByPlaceholder(desktop.content, want) == nil {
+			t.Fatalf("localized verify text placeholder %q not found", want)
+		}
+	}
+}
+
 func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
