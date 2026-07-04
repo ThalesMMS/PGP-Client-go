@@ -368,20 +368,20 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 }
 
 func (d *Desktop) buildDecryptText() fyne.CanvasObject {
-	input := textEditor("Paste an ASCII-armored PGP message")
+	input := textEditor(d.tr(textDecryptInputHelp))
 	bindEntryText(input, &d.workflow.Decrypt.TextInput)
 	password := widget.NewPasswordEntry()
-	password.SetPlaceHolder("Symmetric password, if applicable")
-	output := textEditor("The decrypted text will appear here")
+	password.SetPlaceHolder(d.tr(textDecryptPasswordHelp))
+	output := textEditor(d.tr(textDecryptOutput))
 	bindEntryText(output, &d.workflow.Decrypt.TextOutput)
 	output.Disable()
-	verification := container.NewMax(muted("No verification performed"))
+	verification := container.NewMax(muted(d.tr(textOperationNoVerification)))
 	var decrypted model.DecryptResult
-	button := widget.NewButtonWithIcon("Decrypt", theme.LogoutIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textDecryptButton), theme.LogoutIcon(), func() {
 		ciphertext := []byte(input.Text)
 		symmetricPassword := []byte(password.Text)
 		passphrases := make(map[string][]byte)
-		d.runPassphraseAware("Decrypting...", func(fingerprint string, passphrase []byte) error {
+		d.runPassphraseAware(d.tr(textDecryptRunning), func(fingerprint string, passphrase []byte) error {
 			if fingerprint != "" {
 				passphrases[fingerprint] = passphrase
 			}
@@ -397,33 +397,33 @@ func (d *Desktop) buildDecryptText() fyne.CanvasObject {
 			output.Enable()
 			output.SetText(string(decrypted.Plaintext))
 			output.Disable()
-			verification.Objects = []fyne.CanvasObject{decryptSignatureStatus(decrypted)}
+			verification.Objects = []fyne.CanvasObject{d.decryptSignatureStatus(decrypted)}
 			verification.Refresh()
-			d.setStatus("Message decrypted")
+			d.setStatus(d.tr(textDecryptDone))
 		})
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
-		section("PGP message", input),
-		card(widget.NewForm(widget.NewFormItem("Symmetric password (optional)", password))),
+		section(d.tr(textDecryptPGPMessage), input),
+		card(widget.NewForm(widget.NewFormItem(d.tr(textDecryptPassword), password))),
 		button,
-		section("Result", verification, d.outputActions(output, "decrypted.txt", 0o600), output),
+		section(d.tr(textOperationResult), verification, d.outputActions(output, "decrypted.txt", 0o600), output),
 	)
 	return container.NewVScroll(container.NewPadded(content))
 }
 
-func decryptSignatureStatus(result model.DecryptResult) fyne.CanvasObject {
+func (d *Desktop) decryptSignatureStatus(result model.DecryptResult) fyne.CanvasObject {
 	if !result.SignaturePresent {
-		return statusBadge("Message has no embedded signature", false)
+		return statusBadge(d.tr(textDecryptNoSignature), false)
 	}
 	if result.SignatureValid {
-		text := "Valid signature"
+		text := d.tr(textSignatureValid)
 		if result.SignerKeyID != "" {
 			text += " · " + result.SignerKeyID
 		}
 		return statusBadge(text, true)
 	}
-	return statusBadge("Signature not validated: "+result.SignatureError, false)
+	return statusBadge(d.tr(textSignatureNotValidated)+result.SignatureError, false)
 }
 
 func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
@@ -462,7 +462,7 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 			})
 			return err
 		}, func() {
-			status.Objects = []fyne.CanvasObject{decryptSignatureStatus(decrypted)}
+			status.Objects = []fyne.CanvasObject{d.decryptSignatureStatus(decrypted)}
 			status.Refresh()
 			d.setOutputStatus("File decrypted: "+outputFile, outputFile)
 		})

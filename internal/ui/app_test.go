@@ -237,6 +237,57 @@ func TestEncryptTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestDecryptTextViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageDecrypt)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"MENSAGEM CRIPTOGRAFADA",
+		"Senha simétrica (opcional)",
+		"Nenhuma verificação realizada",
+		"RESULTADO",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized decrypt text label %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	for _, want := range []string{"Descriptografar", "Copiar", "Salvar..."} {
+		if !buttons[want] {
+			t.Fatalf("localized decrypt text button %q not found in %v", want, buttons)
+		}
+	}
+
+	for _, want := range []string{
+		"Cole uma mensagem PGP com ASCII armor",
+		"Senha simétrica, se aplicável",
+		"O texto descriptografado aparecerá aqui",
+	} {
+		if findEntryByPlaceholder(desktop.content, want) == nil {
+			t.Fatalf("localized decrypt text placeholder %q not found", want)
+		}
+	}
+}
+
 func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

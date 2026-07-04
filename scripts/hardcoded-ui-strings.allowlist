@@ -111,17 +111,9 @@ internal/ui/operations.go	"Encrypting file..."	backlog	NewButtonWithIcon
 internal/ui/operations.go	"File encrypted: "	backlog	NewButtonWithIcon
 internal/ui/operations.go	"File"	backlog	NewFormItem
 internal/ui/operations.go	"Destination"	backlog	NewFormItem
-internal/ui/operations.go	"Symmetric password, if applicable"	backlog	SetPlaceHolder
 internal/ui/operations.go	"No verification performed"	backlog	muted
-internal/ui/operations.go	"Decrypt"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Decrypting..."	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Message decrypted"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"PGP message"	backlog	section
-internal/ui/operations.go	"Symmetric password (optional)"	backlog	NewFormItem
 internal/ui/operations.go	"Result"	backlog	section
 internal/ui/operations.go	"decrypted.txt"	technical	section
-internal/ui/operations.go	"Message has no embedded signature"	backlog	statusBadge
-internal/ui/operations.go	"Signature not validated: "	backlog	statusBadge
 internal/ui/operations.go	"Only for password-encrypted messages"	backlog	SetPlaceHolder
 internal/ui/operations.go	"The signature will be verified when present."	backlog	muted
 internal/ui/operations.go	"Decrypt file"	backlog	NewButtonWithIcon
