@@ -44,10 +44,12 @@ type Desktop struct {
 
 	content *fyne.Container
 	status  *widget.Label
+	reveal  *widget.Button
 	page    pageID
 
 	keys        []model.KeyInfo
 	pendingFile string
+	revealPath  string
 
 	navButtons map[pageID]*widget.Button
 }
@@ -149,7 +151,13 @@ func (d *Desktop) buildWindow() {
 	dot := canvas.NewRectangle(accentColor)
 	dot.CornerRadius = 4
 	dot.SetMinSize(fyne.NewSize(8, 8))
-	statusRow := container.NewHBox(container.NewCenter(dot), d.status)
+	d.reveal = widget.NewButtonWithIcon("Reveal", theme.FolderOpenIcon(), func() {
+		if err := revealPath(d.revealPath); err != nil {
+			dialog.ShowError(err, d.window)
+		}
+	})
+	d.reveal.Disable()
+	statusRow := container.NewBorder(nil, nil, nil, d.reveal, container.NewHBox(container.NewCenter(dot), d.status))
 	statusBar := container.NewStack(
 		canvas.NewRectangle(theme.Color(theme.ColorNameHeaderBackground)),
 		container.NewBorder(canvas.NewRectangle(theme.Color(theme.ColorNameSeparator)), nil, nil, nil,
@@ -280,6 +288,24 @@ func (d *Desktop) reloadKeys() error {
 
 func (d *Desktop) setStatus(text string) {
 	d.status.SetText(text)
+	d.setRevealPath("")
+}
+
+func (d *Desktop) setOutputStatus(text, path string) {
+	d.status.SetText(text)
+	d.setRevealPath(path)
+}
+
+func (d *Desktop) setRevealPath(path string) {
+	d.revealPath = strings.TrimSpace(path)
+	if d.reveal == nil {
+		return
+	}
+	if d.revealPath == "" {
+		d.reveal.Disable()
+		return
+	}
+	d.reveal.Enable()
 }
 
 func (d *Desktop) runAsync(label string, work func() error, done func()) {

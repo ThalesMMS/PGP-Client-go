@@ -351,7 +351,7 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 					req.SignerPassphrase = passphrase
 				}
 				return d.service.EncryptFile(context.Background(), inputFile, outputFile, req)
-			}, func() { d.setStatus("File encrypted: " + outputFile) })
+			}, func() { d.setOutputStatus("File encrypted: "+outputFile, outputFile) })
 		}
 		if symmetric.Checked {
 			start()
@@ -465,7 +465,7 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 		}, func() {
 			status.Objects = []fyne.CanvasObject{decryptSignatureStatus(decrypted)}
 			status.Refresh()
-			d.setStatus("File decrypted: " + outputFile)
+			d.setOutputStatus("File decrypted: "+outputFile, outputFile)
 		})
 	})
 	button.Importance = widget.HighImportance
@@ -596,7 +596,7 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 				req.Passphrase = passphrase
 			}
 			return d.service.SignFile(context.Background(), inputFile, outputFile, req)
-		}, func() { d.setStatus("File signed: " + outputFile) })
+		}, func() { d.setOutputStatus("File signed: "+outputFile, outputFile) })
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
@@ -712,7 +712,11 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 			status.Objects = []fyne.CanvasObject{verifyStatus(verified)}
 			status.Refresh()
 			if verified.Valid {
-				d.setStatus("Valid signature")
+				if strings.TrimSpace(outputFile) != "" {
+					d.setOutputStatus("Valid signature: "+outputFile, outputFile)
+				} else {
+					d.setStatus("Valid signature")
+				}
 			} else {
 				d.setStatus("Signature not validated")
 			}
