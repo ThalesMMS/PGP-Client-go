@@ -295,10 +295,10 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	}
 	bindEntryText(inputPath, &d.workflow.Encrypt.FileInputPath)
 	bindEntryText(outputPath, &d.workflow.Encrypt.FileOutputPath)
-	armor := widget.NewCheck("ASCII armor", nil)
-	compress := widget.NewCheck("Compress", nil)
+	armor := widget.NewCheck(d.tr(textEncryptFileArmor), nil)
+	compress := widget.NewCheck(d.tr(textEncryptFileCompress), nil)
 	bindCheckValue(compress, &d.workflow.Encrypt.FileCompress, nil)
-	symmetric := widget.NewCheck("Use password instead of recipients", nil)
+	symmetric := widget.NewCheck(d.tr(textEncryptFilePasswordMode), nil)
 	password := widget.NewPasswordEntry()
 	password.Disable()
 	bindCheckValue(symmetric, &d.workflow.Encrypt.FileUsePassword, func(checked bool) {
@@ -328,7 +328,7 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	}
 	inputRow := filePickerRow(d.window, inputPath, false, "")
 	outputRow := filePickerRow(d.window, outputPath, true, "encrypted.gpg")
-	button := widget.NewButtonWithIcon("Encrypt file", theme.LoginIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textEncryptFileButton), theme.LoginIcon(), func() {
 		inputFile := inputPath.Text
 		outputFile := outputPath.Text
 		req := model.EncryptRequest{
@@ -342,12 +342,12 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			req.Password = []byte(password.Text)
 		}
 		start := func() {
-			d.runPassphraseAwareCancelable("Encrypting file...", func(ctx context.Context, fingerprint string, passphrase []byte) error {
+			d.runPassphraseAwareCancelable(d.tr(textEncryptFileRunning), func(ctx context.Context, fingerprint string, passphrase []byte) error {
 				if fingerprint == req.SignerFingerprint {
 					req.SignerPassphrase = passphrase
 				}
 				return d.service.EncryptFile(ctx, inputFile, outputFile, req)
-			}, func() { d.setOutputStatus("File encrypted: "+outputFile, outputFile) })
+			}, func() { d.setOutputStatus(d.tr(textEncryptFileDone)+outputFile, outputFile) })
 		}
 		if symmetric.Checked {
 			start()
@@ -358,8 +358,8 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem("File", inputRow),
-			widget.NewFormItem("Destination", outputRow),
+			widget.NewFormItem(d.tr(textOperationFile), inputRow),
+			widget.NewFormItem(d.tr(textOperationDestination), outputRow),
 		)),
 		d.recipientPanel(recipients),
 		card(symmetric, password),

@@ -152,6 +152,8 @@ const (
 	textOperationCopy           = "operation.copy"
 	textOperationSave           = "operation.save"
 	textOperationNoSignature    = "operation.no_signature"
+	textOperationFile           = "operation.file"
+	textOperationDestination    = "operation.destination"
 	textOperationInput          = "operation.input"
 	textOperationOutput         = "operation.output"
 	textOperationResult         = "operation.result"
@@ -167,6 +169,12 @@ const (
 	textEncryptRunning          = "encrypt.running"
 	textEncryptDone             = "encrypt.done"
 	textEncryptSignWith         = "encrypt.sign_with"
+	textEncryptFileArmor        = "encrypt.file_armor"
+	textEncryptFileCompress     = "encrypt.file_compress"
+	textEncryptFilePasswordMode = "encrypt.file_password_mode"
+	textEncryptFileButton       = "encrypt.file_button"
+	textEncryptFileRunning      = "encrypt.file_running"
+	textEncryptFileDone         = "encrypt.file_done"
 	textDecryptPGPMessage       = "decrypt.pgp_message"
 	textDecryptInputHelp        = "decrypt.input_placeholder"
 	textDecryptPassword         = "decrypt.password_optional"
@@ -350,6 +358,8 @@ var englishText = map[string]string{
 	textOperationCopy:           "Copy",
 	textOperationSave:           "Save...",
 	textOperationNoSignature:    "No signature",
+	textOperationFile:           "File",
+	textOperationDestination:    "Destination",
 	textOperationInput:          "Input",
 	textOperationOutput:         "Output",
 	textOperationResult:         "Result",
@@ -365,6 +375,12 @@ var englishText = map[string]string{
 	textEncryptRunning:          "Encrypting...",
 	textEncryptDone:             "Message encrypted",
 	textEncryptSignWith:         "Sign with",
+	textEncryptFileArmor:        "ASCII armor",
+	textEncryptFileCompress:     "Compress",
+	textEncryptFilePasswordMode: "Use password instead of recipients",
+	textEncryptFileButton:       "Encrypt file",
+	textEncryptFileRunning:      "Encrypting file...",
+	textEncryptFileDone:         "File encrypted: ",
 	textDecryptPGPMessage:       "Encrypted message",
 	textDecryptInputHelp:        "Paste an ASCII-armored PGP message",
 	textDecryptPassword:         "Symmetric password (optional)",
@@ -548,6 +564,8 @@ var portugueseText = map[string]string{
 	textOperationCopy:           "Copiar",
 	textOperationSave:           "Salvar...",
 	textOperationNoSignature:    "Não assinar",
+	textOperationFile:           "Arquivo",
+	textOperationDestination:    "Destino",
 	textOperationInput:          "Entrada",
 	textOperationOutput:         "Saída",
 	textOperationResult:         "Resultado",
@@ -563,6 +581,12 @@ var portugueseText = map[string]string{
 	textEncryptRunning:          "Criptografando...",
 	textEncryptDone:             "Mensagem criptografada",
 	textEncryptSignWith:         "Assinar com",
+	textEncryptFileArmor:        "ASCII armor",
+	textEncryptFileCompress:     "Comprimir",
+	textEncryptFilePasswordMode: "Usar senha em vez de destinatários",
+	textEncryptFileButton:       "Criptografar arquivo",
+	textEncryptFileRunning:      "Criptografando arquivo...",
+	textEncryptFileDone:         "Arquivo criptografado: ",
 	textDecryptPGPMessage:       "Mensagem criptografada",
 	textDecryptInputHelp:        "Cole uma mensagem PGP com ASCII armor",
 	textDecryptPassword:         "Senha simétrica (opcional)",

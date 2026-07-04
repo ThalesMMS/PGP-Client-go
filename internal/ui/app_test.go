@@ -237,6 +237,60 @@ func TestEncryptTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestEncryptFileViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageEncrypt)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{"Arquivo", "Destino", "Assinar com"} {
+		if !texts[want] {
+			t.Fatalf("localized encrypt file label %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(desktop.content)
+	for _, want := range []string{
+		"ASCII armor",
+		"Comprimir",
+		"Usar senha em vez de destinatários",
+	} {
+		if !checks[want] {
+			t.Fatalf("localized encrypt file check %q not found in %v", want, checks)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	if !buttons["Criptografar arquivo"] {
+		t.Fatalf("localized encrypt file button not found in %v", buttons)
+	}
+}
+
 func TestDecryptTextViewUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
