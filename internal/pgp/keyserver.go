@@ -202,7 +202,11 @@ func (c *KeyserverClient) do(ctx context.Context, method, endpoint string, body 
 }
 
 func (s *Service) SearchKeyserver(ctx context.Context, query string) ([]model.KeyserverResult, error) {
-	client, err := s.keyserverClient()
+	return s.SearchKeyserverAt(ctx, "", query)
+}
+
+func (s *Service) SearchKeyserverAt(ctx context.Context, keyserverURL, query string) ([]model.KeyserverResult, error) {
+	client, err := s.keyserverClientFor(keyserverURL)
 	if err != nil {
 		return nil, err
 	}
@@ -213,12 +217,24 @@ func (s *Service) ImportFromKeyserver(ctx context.Context, fingerprintOrKeyID st
 	return s.importFromKeyserver(ctx, fingerprintOrKeyID, "")
 }
 
+func (s *Service) ImportFromKeyserverAt(ctx context.Context, keyserverURL, fingerprintOrKeyID string) ([]model.KeyInfo, error) {
+	return s.importFromKeyserverAt(ctx, keyserverURL, fingerprintOrKeyID, "")
+}
+
 func (s *Service) ImportFromKeyserverMatching(ctx context.Context, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
 	return s.importFromKeyserver(ctx, fingerprintOrKeyID, expectedFingerprint)
 }
 
+func (s *Service) ImportFromKeyserverAtMatching(ctx context.Context, keyserverURL, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
+	return s.importFromKeyserverAt(ctx, keyserverURL, fingerprintOrKeyID, expectedFingerprint)
+}
+
 func (s *Service) importFromKeyserver(ctx context.Context, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
-	client, err := s.keyserverClient()
+	return s.importFromKeyserverAt(ctx, "", fingerprintOrKeyID, expectedFingerprint)
+}
+
+func (s *Service) importFromKeyserverAt(ctx context.Context, keyserverURL, fingerprintOrKeyID, expectedFingerprint string) ([]model.KeyInfo, error) {
+	client, err := s.keyserverClientFor(keyserverURL)
 	if err != nil {
 		return nil, err
 	}
@@ -312,8 +328,16 @@ func (s *Service) UploadToKeyserver(ctx context.Context, fingerprint string) err
 }
 
 func (s *Service) keyserverClient() (*KeyserverClient, error) {
+	return s.keyserverClientFor("")
+}
+
+func (s *Service) keyserverClientFor(keyserverURL string) (*KeyserverClient, error) {
 	settings := s.Settings()
-	return NewKeyserverClientWithOptions(settings.DefaultKeyserver, KeyserverClientOptions{
+	keyserverURL = model.NormalizeKeyserverURL(keyserverURL)
+	if keyserverURL == "" {
+		keyserverURL = settings.DefaultKeyserver
+	}
+	return NewKeyserverClientWithOptions(keyserverURL, KeyserverClientOptions{
 		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup,
 		Timeout:             time.Duration(settings.KeyserverTimeoutSeconds) * time.Second,
 	})

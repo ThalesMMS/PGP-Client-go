@@ -707,6 +707,51 @@ func TestSaveSettingsAllowsInsecureKeyserverOnlyWithOptIn(t *testing.T) {
 	}
 }
 
+func TestSearchKeyserverAtUsesSelectedServer(t *testing.T) {
+	defaultHits := 0
+	defaultServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defaultHits++
+		http.Error(w, "wrong server", http.StatusInternalServerError)
+	}))
+	defer defaultServer.Close()
+	selectedHits := 0
+	selectedServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		selectedHits++
+		if r.URL.Path != "/pks/lookup" || r.URL.Query().Get("search") != "alice@example.test" {
+			t.Fatalf("unexpected selected-server request: %s?%s", r.URL.Path, r.URL.RawQuery)
+		}
+		_, _ = w.Write([]byte(strings.Join([]string{
+			"info:1:1",
+			"pub:0123456789ABCDEF:1:3072:1700000000:1800000000:",
+			"fpr:0123456789ABCDEF0123456789ABCDEF01234567",
+			"uid:Alice%20Example%20%3Calice%40example.test%3E:1700000000:1800000000:",
+		}, "\n")))
+	}))
+	defer selectedServer.Close()
+
+	service := newTestService(t)
+	settings := service.Settings()
+	settings.DefaultKeyserver = defaultServer.URL
+	settings.EnabledKeyservers = []string{defaultServer.URL, selectedServer.URL}
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	results, err := service.SearchKeyserverAt(context.Background(), selectedServer.URL, "alice@example.test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if defaultHits != 0 {
+		t.Fatalf("default server was queried %d time(s)", defaultHits)
+	}
+	if selectedHits != 1 {
+		t.Fatalf("selected server hits = %d, want 1", selectedHits)
+	}
+	if len(results) != 1 || results[0].Fingerprint != "0123456789ABCDEF0123456789ABCDEF01234567" {
+		t.Fatalf("unexpected selected-server results: %+v", results)
+	}
+}
+
 func TestKeyserverUploadRejectsInsecureTransportEvenWithOptIn(t *testing.T) {
 	client, err := NewKeyserverClientWithPolicy("http://keys.example.test", true)
 	if err != nil {

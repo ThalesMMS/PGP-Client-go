@@ -1344,6 +1344,13 @@ func TestKeyserverDialogUsesConfiguredLanguage(t *testing.T) {
 		t.Fatal("localized keyserver query placeholder not found")
 	}
 
+	options := selectOptions(popup.Content)
+	for _, want := range []string{"https://keys.openpgp.org", "https://keyserver.ubuntu.com"} {
+		if !options[want] {
+			t.Fatalf("keyserver dialog option %q not found in %v", want, options)
+		}
+	}
+
 	buttons := buttonLabels(popup.Content)
 	for _, want := range []string{"Buscar", "Importar selecionada", "Fechar"} {
 		if !buttons[want] {

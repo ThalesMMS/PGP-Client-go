@@ -180,6 +180,7 @@ const (
 	textBackupCreating          = "backup.creating"
 	textBackupCreated           = "backup.created"
 	textKeyserverTitle          = "keyserver.title"
+	textKeyserverServer         = "keyserver.server"
 	textKeyserverQuery          = "keyserver.query_placeholder"
 	textKeyserverIdentity       = "keyserver.identity"
 	textKeyserverNoIdentity     = "keyserver.no_identity"
@@ -493,6 +494,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textBackupCreating:          "Creating backup...",
 	textBackupCreated:           "Backup created",
 	textKeyserverTitle:          "Keyserver",
+	textKeyserverServer:         "Server",
 	textKeyserverQuery:          "Email, fingerprint or Key ID",
 	textKeyserverIdentity:       "Identity",
 	textKeyserverNoIdentity:     "No published identity",
@@ -806,6 +808,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textBackupCreating:          "Criando backup...",
 	textBackupCreated:           "Backup criado",
 	textKeyserverTitle:          "Servidor de chaves",
+	textKeyserverServer:         "Servidor",
 	textKeyserverQuery:          "E-mail, impressão digital ou ID da chave",
 	textKeyserverIdentity:       "Identidade",
 	textKeyserverNoIdentity:     "Nenhuma identidade publicada",

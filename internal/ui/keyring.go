@@ -862,6 +862,13 @@ func (d *Desktop) showRestore() {
 }
 
 func (d *Desktop) showKeyserverSearch() {
+	settings := d.service.Settings()
+	serverSelect := widget.NewSelect(keyserverSelectOptions(settings.EnabledKeyservers, settings.DefaultKeyserver), nil)
+	selectedServer := model.NormalizeKeyserverURL(settings.DefaultKeyserver)
+	if selectedServer == "" {
+		selectedServer = model.PreferredDefaultKeyserver(settings.EnabledKeyservers)
+	}
+	serverSelect.SetSelected(selectedServer)
 	query := widget.NewEntry()
 	query.SetPlaceHolder(d.tr(textKeyserverQuery))
 	results := []model.KeyserverResult{}
@@ -892,9 +899,10 @@ func (d *Desktop) showKeyserverSearch() {
 	list.OnSelected = func(id widget.ListItemID) { selected = id }
 	searchButton := widget.NewButtonWithIcon(d.tr(textKeyserverSearch), theme.SearchIcon(), func() {
 		searchTerm := query.Text
+		keyserverURL := serverSelect.Selected
 		d.runAsync(d.tr(textKeyserverQuerying), func() error {
 			var err error
-			results, err = d.service.SearchKeyserver(context.Background(), searchTerm)
+			results, err = d.service.SearchKeyserverAt(context.Background(), keyserverURL, searchTerm)
 			return err
 		}, func() {
 			list.Refresh()
@@ -912,12 +920,13 @@ func (d *Desktop) showKeyserverSearch() {
 			identifier = results[selected].KeyID
 		}
 		expectedFingerprint := results[selected].Fingerprint
+		keyserverURL := serverSelect.Selected
 		d.runAsync(d.tr(textKeyserverDownloading), func() error {
 			var err error
 			if expectedFingerprint != "" {
-				_, err = d.service.ImportFromKeyserverMatching(context.Background(), identifier, expectedFingerprint)
+				_, err = d.service.ImportFromKeyserverAtMatching(context.Background(), keyserverURL, identifier, expectedFingerprint)
 			} else {
-				_, err = d.service.ImportFromKeyserver(context.Background(), identifier)
+				_, err = d.service.ImportFromKeyserverAt(context.Background(), keyserverURL, identifier)
 			}
 			return err
 		}, func() {
@@ -925,8 +934,12 @@ func (d *Desktop) showKeyserverSearch() {
 			d.setStatus(d.tr(textKeyserverImported))
 		})
 	})
-	content := container.NewBorder(
+	toolbar := container.NewVBox(
+		widget.NewForm(widget.NewFormItem(d.tr(textKeyserverServer), serverSelect)),
 		container.NewBorder(nil, nil, nil, searchButton, query),
+	)
+	content := container.NewBorder(
+		toolbar,
 		importButton, nil, nil,
 		list,
 	)
