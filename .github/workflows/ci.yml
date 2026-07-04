@@ -32,6 +32,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check hard-coded UI strings
+        run: scripts/check-hardcoded-ui-strings.sh
+
       - name: Vet
         run: go vet -tags ci ./...
 

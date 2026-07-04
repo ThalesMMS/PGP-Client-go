@@ -62,12 +62,12 @@ Status values:
 | Share extension | macOS share-sheet encryption UI | Gap | Go has no Share Extension. The closest substitutes are drag-and-drop, file open routing, CLI and Automator. |
 | Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Gap | Go has no App Group container because it has no extension targets. |
 | Reveal output in Finder | Native reveal selected output files | Parity | Go enables a Reveal action after successful file encrypt, decrypt, sign and verified-output workflows; on macOS it calls Finder selection through `open -R`, with Explorer and `xdg-open` fallbacks on other platforms. |
-| Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus, Keyring top-level surface, operation page headers/tabs and language preference, with English and Portuguese catalogs, English fallback and a catalog key-parity test. It does not yet have full-view translation coverage, hard-coded string audits or MacPGP's six-locale resource catalog. |
+| Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus, Keyring top-level surface, operation page headers/tabs and language preference, with English and Portuguese catalogs, English fallback, a catalog key-parity test and a CI-backed hard-coded string audit with a reviewed backlog allowlist. It does not yet have full-view translation coverage or MacPGP's six-locale resource catalog. |
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP also has richer localization and notification settings. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
-| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, localization-catalog and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. It has no native-extension or macOS App Store release-gate coverage. |
+| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. It has no native-extension or macOS App Store release-gate coverage. |
 
 ## Highest-Value Parity Gaps
 
@@ -77,8 +77,8 @@ Status values:
 2. Native lifecycle behavior: Go lacks restart restoration for in-progress
    workflows, native notification scheduling and automatic lock-on-sleep or
    session-switch behavior.
-3. Localization and release packaging: Go does not yet have localized resources,
-   notarization/App Store assets, privacy manifests or extension release
+3. Localization and release packaging: Go does not yet have full localized
+   resources, notarization/App Store assets, privacy manifests or extension release
    guardrails.
 
 ## Evidence Reviewed
@@ -102,6 +102,8 @@ Go/Fyne app:
 - `internal/ui/operations.go`
 - `internal/ui/workflow_state.go`
 - `internal/ui/settings.go`
+- `scripts/hardcoded-ui-strings.allowlist`
+- `tools/check-hardcoded-ui-strings/main.go`
 
 MacPGP:
 
