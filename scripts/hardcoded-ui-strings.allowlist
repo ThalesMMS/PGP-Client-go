@@ -37,12 +37,8 @@ internal/ui/keyring.go	"Revocation certificate applied"	backlog	ShowConfirm
 internal/ui/keyring.go	"This will permanently revoke the selected key."	backlog	ShowConfirm
 internal/ui/keyring.go	"Manage revocation"	backlog	NewCustom
 internal/ui/keyring.go	"YYYY-MM-DD"	technical	SetPlaceHolder
-internal/ui/keyring.go	"Never expire"	backlog	NewCheck
 internal/ui/keyring.go	"2006-01-02"	technical	SetText
-internal/ui/keyring.go	"Expiration date"	backlog	NewFormItem
-internal/ui/keyring.go	"Edit expiration"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Expiration updated"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Save"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Updating expiration..."	backlog	NewCustomConfirm
 internal/ui/keyring.go	"date must be YYYY-MM-DD"	technical	NewCustomConfirm
 internal/ui/keyring.go	"Backup password"	backlog	NewFormItem

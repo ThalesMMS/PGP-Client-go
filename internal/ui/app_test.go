@@ -921,6 +921,63 @@ func TestExportKeyDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestEditExpirationDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showEditExpiration(key)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("edit-expiration dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{"Editar expiração", "Data de expiração"} {
+		if !texts[want] {
+			t.Fatalf("localized edit-expiration text %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(popup.Content)
+	if !checks["Nunca expirar"] {
+		t.Fatalf("localized never-expire check not found in %v", checks)
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Salvar", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized edit-expiration button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

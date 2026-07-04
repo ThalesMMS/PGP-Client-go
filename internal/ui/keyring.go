@@ -719,7 +719,7 @@ func (d *Desktop) showManageRevocation(info model.KeyInfo) {
 func (d *Desktop) showEditExpiration(info model.KeyInfo) {
 	date := widget.NewEntry()
 	date.SetPlaceHolder("YYYY-MM-DD")
-	never := widget.NewCheck("Never expire", func(checked bool) {
+	never := widget.NewCheck(d.tr(textExpirationNever), func(checked bool) {
 		if checked {
 			date.Disable()
 		} else {
@@ -732,8 +732,8 @@ func (d *Desktop) showEditExpiration(info model.KeyInfo) {
 		never.SetChecked(true)
 		date.Disable()
 	}
-	content := container.NewVBox(widget.NewForm(widget.NewFormItem("Expiration date", date)), never)
-	prompt := dialog.NewCustomConfirm("Edit expiration", "Save", "Cancel", content, func(ok bool) {
+	content := container.NewVBox(widget.NewForm(widget.NewFormItem(d.tr(textExpirationDate), date)), never)
+	prompt := dialog.NewCustomConfirm(d.tr(textExpirationTitle), d.tr(textSettingsSave), d.tr(textActionCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}

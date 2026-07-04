@@ -149,6 +149,9 @@ const (
 	textKeyExportPrivateWarning = "keyexport.private_warning"
 	textKeyExportFormatArmor    = "keyexport.format_armor"
 	textKeyExportFormatBinary   = "keyexport.format_binary"
+	textExpirationTitle         = "expiration.title"
+	textExpirationDate          = "expiration.date"
+	textExpirationNever         = "expiration.never"
 	textFingerprintTitle        = "fingerprint.title"
 	textFingerprintPlaceholder  = "fingerprint.placeholder"
 	textFingerprintHelp         = "fingerprint.help"
@@ -418,6 +421,9 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeyExportPrivateWarning: "The file will contain private cryptographic material. Store it in a secure location.",
 	textKeyExportFormatArmor:    "ASCII armor (.asc)",
 	textKeyExportFormatBinary:   "Binary OpenPGP (.gpg)",
+	textExpirationTitle:         "Edit expiration",
+	textExpirationDate:          "Expiration date",
+	textExpirationNever:         "Never expire",
 	textFingerprintTitle:        "Compare fingerprint",
 	textFingerprintPlaceholder:  "Paste the fingerprint received through a trusted channel",
 	textFingerprintHelp:         "Comparison ignores spaces and case.",
@@ -687,6 +693,9 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeyExportPrivateWarning: "O arquivo conterá material criptográfico privado. Armazene-o em um local seguro.",
 	textKeyExportFormatArmor:    "ASCII armor (.asc)",
 	textKeyExportFormatBinary:   "OpenPGP binário (.gpg)",
+	textExpirationTitle:         "Editar expiração",
+	textExpirationDate:          "Data de expiração",
+	textExpirationNever:         "Nunca expirar",
 	textFingerprintTitle:        "Comparar impressão digital",
 	textFingerprintPlaceholder:  "Cole a impressão digital recebida por um canal confiável",
 	textFingerprintHelp:         "A comparação ignora espaços e maiúsculas/minúsculas.",
