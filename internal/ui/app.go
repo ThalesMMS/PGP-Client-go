@@ -3,6 +3,7 @@ package ui
 import (
 	"embed"
 	"errors"
+	"image/color"
 	"io"
 	"os"
 	"path/filepath"
@@ -112,27 +113,48 @@ func Run(service *pgpcore.Service, initialPaths ...string) error {
 
 func (d *Desktop) buildWindow() {
 	sidebar := d.buildSidebar()
-	separator := canvas.NewLine(theme.Color(theme.ColorNameSeparator))
-	separator.StrokeWidth = 1
+	separator := canvas.NewRectangle(theme.Color(theme.ColorNameSeparator))
+	separator.SetMinSize(fyne.NewSize(1, 1))
 	left := container.NewBorder(nil, nil, nil, separator, sidebar)
-	left.Resize(fyne.NewSize(220, 800))
+	left.Resize(fyne.NewSize(224, 800))
 
-	statusBar := container.NewBorder(canvas.NewLine(theme.Color(theme.ColorNameSeparator)), nil, nil, nil,
-		container.NewPadded(d.status))
-	root := container.NewBorder(nil, statusBar, left, nil, d.content)
+	dot := canvas.NewRectangle(accentColor)
+	dot.CornerRadius = 4
+	dot.SetMinSize(fyne.NewSize(8, 8))
+	statusRow := container.NewHBox(container.NewCenter(dot), d.status)
+	statusBar := container.NewStack(
+		canvas.NewRectangle(theme.Color(theme.ColorNameHeaderBackground)),
+		container.NewBorder(canvas.NewRectangle(theme.Color(theme.ColorNameSeparator)), nil, nil, nil,
+			container.NewPadded(statusRow)),
+	)
+	root := container.NewBorder(nil, statusBar, left, nil, container.NewPadded(d.content))
 	d.window.SetContent(root)
 	d.window.SetMainMenu(d.mainMenu())
 	d.window.SetOnDropped(d.handleDrop)
 	d.showPage(pageKeyring)
 }
 
+func sidebarSectionLabel(text string) fyne.CanvasObject {
+	label := canvas.NewText(text, theme.Color(theme.ColorNamePlaceHolder))
+	label.TextStyle = fyne.TextStyle{Bold: true}
+	label.TextSize = 11
+	return container.NewPadded(label)
+}
+
 func (d *Desktop) buildSidebar() fyne.CanvasObject {
 	logoBytes, _ := embeddedAssets.ReadFile("icon.png")
 	logo := canvas.NewImageFromResource(fyne.NewStaticResource("logo.png", logoBytes))
-	logo.SetMinSize(fyne.NewSize(42, 42))
+	logo.SetMinSize(fyne.NewSize(36, 36))
 	logo.FillMode = canvas.ImageFillContain
-	title := widget.NewLabelWithStyle("PGP Client", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	header := container.NewHBox(logo, title)
+	logoBackground := canvas.NewRectangle(color.NRGBA{R: 255, G: 149, B: 48, A: 30})
+	logoBackground.CornerRadius = 10
+	logoBadge := container.NewStack(logoBackground, spacer(48, 48), container.NewCenter(logo))
+	title := canvas.NewText("PGP Client", theme.Color(theme.ColorNameForeground))
+	title.TextStyle = fyne.TextStyle{Bold: true}
+	title.TextSize = 17
+	subtitle := canvas.NewText("OpenPGP toolkit", theme.Color(theme.ColorNamePlaceHolder))
+	subtitle.TextSize = 11
+	header := container.NewHBox(logoBadge, container.NewVBox(spacer(1, 2), title, subtitle))
 
 	makeNav := func(id pageID, label string, icon fyne.Resource) *widget.Button {
 		button := widget.NewButtonWithIcon(label, icon, func() { d.showPage(id) })
@@ -140,8 +162,6 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 		d.navButtons[id] = button
 		return button
 	}
-	keysLabel := muted("KEYS")
-	operationsLabel := muted("OPERATIONS")
 	settingsButton := widget.NewButtonWithIcon("Preferences", theme.SettingsIcon(), d.showSettings)
 	settingsButton.Alignment = widget.ButtonAlignLeading
 	lockButton := widget.NewButtonWithIcon("Lock now", theme.LogoutIcon(), func() {
@@ -152,14 +172,14 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 
 	background := canvas.NewRectangle(theme.Color(theme.ColorNameHeaderBackground))
 	body := container.NewBorder(
-		container.NewVBox(header, spacer(1, 12)),
-		container.NewVBox(settingsButton, lockButton),
+		container.NewVBox(container.NewPadded(header), spacer(1, 8), canvas.NewLine(theme.Color(theme.ColorNameSeparator)), spacer(1, 8)),
+		container.NewVBox(canvas.NewLine(theme.Color(theme.ColorNameSeparator)), spacer(1, 4), settingsButton, lockButton, spacer(1, 4)),
 		nil, nil,
 		container.NewVBox(
-			keysLabel,
+			sidebarSectionLabel("KEYS"),
 			makeNav(pageKeyring, "Keyring", theme.StorageIcon()),
-			spacer(1, 12),
-			operationsLabel,
+			spacer(1, 14),
+			sidebarSectionLabel("OPERATIONS"),
 			makeNav(pageEncrypt, "Encrypt", theme.LoginIcon()),
 			makeNav(pageDecrypt, "Decrypt", theme.LogoutIcon()),
 			makeNav(pageSign, "Sign", theme.DocumentCreateIcon()),
@@ -167,7 +187,7 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 		),
 	)
 	padded := container.NewPadded(body)
-	return container.NewStack(background, spacer(220, 600), padded)
+	return container.NewStack(background, spacer(224, 600), padded)
 }
 
 func (d *Desktop) mainMenu() *fyne.MainMenu {

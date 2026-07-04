@@ -24,7 +24,7 @@ func (d *Desktop) buildEncryptPage() fyne.CanvasObject {
 	if hasPendingFile {
 		tabs.Select(file)
 	}
-	return container.NewBorder(container.NewPadded(heading("Encrypt")), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader("Encrypt", "Protect a message or file for one or more recipients"), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildDecryptPage() fyne.CanvasObject {
@@ -36,7 +36,7 @@ func (d *Desktop) buildDecryptPage() fyne.CanvasObject {
 	if hasPendingFile {
 		tabs.Select(file)
 	}
-	return container.NewBorder(container.NewPadded(heading("Decrypt")), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader("Decrypt", "Recover plaintext from an encrypted message or file"), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildSignPage() fyne.CanvasObject {
@@ -48,7 +48,7 @@ func (d *Desktop) buildSignPage() fyne.CanvasObject {
 	if hasPendingFile {
 		tabs.Select(file)
 	}
-	return container.NewBorder(container.NewPadded(heading("Sign")), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader("Sign", "Attach a cryptographic signature to prove authorship"), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) buildVerifyPage() fyne.CanvasObject {
@@ -60,7 +60,7 @@ func (d *Desktop) buildVerifyPage() fyne.CanvasObject {
 	if hasPendingFile {
 		tabs.Select(file)
 	}
-	return container.NewBorder(container.NewPadded(heading("Verify")), nil, nil, nil, tabs)
+	return container.NewBorder(pageHeader("Verify", "Confirm a signature's authenticity and integrity"), nil, nil, nil, tabs)
 }
 
 func (d *Desktop) recipientSelector() (*widget.CheckGroup, map[string]string) {

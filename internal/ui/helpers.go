@@ -35,16 +35,102 @@ func muted(text string) *widget.Label {
 	return label
 }
 
+// subtleText is a fixed mid-gray label that stays legible whether it sits on
+// the plain background or a tinted selection/hover highlight, unlike muted()
+// whose placeholder color can wash out against a colored backdrop.
+func subtleText(text string) *canvas.Text {
+	label := canvas.NewText(text, color.NRGBA{R: 176, G: 176, B: 184, A: 255})
+	label.TextSize = 13
+	return label
+}
+
 func section(title string, objects ...fyne.CanvasObject) fyne.CanvasObject {
-	items := []fyne.CanvasObject{heading(title), canvas.NewLine(theme.Color(theme.ColorNameSeparator))}
+	label := canvas.NewText(strings.ToUpper(title), theme.Color(theme.ColorNamePlaceHolder))
+	label.TextStyle = fyne.TextStyle{Bold: true}
+	label.TextSize = 12
+	items := []fyne.CanvasObject{label, spacer(1, 2)}
 	items = append(items, objects...)
 	return container.NewVBox(items...)
 }
 
 func card(objects ...fyne.CanvasObject) fyne.CanvasObject {
-	background := canvas.NewRectangle(color.NRGBA{R: 25, G: 25, B: 27, A: 255})
-	background.CornerRadius = 10
+	background := canvas.NewRectangle(color.NRGBA{R: 31, G: 31, B: 36, A: 255})
+	background.CornerRadius = 12
+	background.StrokeColor = color.NRGBA{R: 255, G: 255, B: 255, A: 20}
+	background.StrokeWidth = 1
 	return container.NewStack(background, container.NewPadded(container.NewVBox(objects...)))
+}
+
+// pageHeader renders the large title + muted subtitle used at the top of each page.
+func pageHeader(title, subtitle string) fyne.CanvasObject {
+	titleText := canvas.NewText(title, theme.Color(theme.ColorNameForeground))
+	titleText.TextSize = 26
+	titleText.TextStyle = fyne.TextStyle{Bold: true}
+	subtitleText := canvas.NewText(subtitle, theme.Color(theme.ColorNamePlaceHolder))
+	subtitleText.TextSize = 13
+	return container.NewPadded(container.NewVBox(titleText, subtitleText, spacer(1, 2)))
+}
+
+var monogramPalette = []color.NRGBA{
+	{R: 255, G: 149, B: 48, A: 255},
+	{R: 88, G: 166, B: 255, A: 255},
+	{R: 82, G: 199, B: 132, A: 255},
+	{R: 163, G: 113, B: 247, A: 255},
+	{R: 236, G: 105, B: 105, A: 255},
+	{R: 57, G: 197, B: 187, A: 255},
+	{R: 232, G: 140, B: 200, A: 255},
+}
+
+func accentFor(seed string) color.NRGBA {
+	sum := 0
+	for _, r := range seed {
+		sum += int(r)
+	}
+	if sum < 0 {
+		sum = -sum
+	}
+	return monogramPalette[sum%len(monogramPalette)]
+}
+
+func initialsOf(name string) string {
+	fields := strings.Fields(strings.TrimSpace(name))
+	initials := ""
+	for i, field := range fields {
+		if i >= 2 {
+			break
+		}
+		runes := []rune(field)
+		initials += strings.ToUpper(string(runes[0]))
+	}
+	if initials == "" {
+		initials = "?"
+	}
+	return initials
+}
+
+// monogram builds a colored circular avatar with the key owner's initials.
+// It returns the canvas object plus the circle and text so list rows can
+// restyle them in place.
+func monogram(size float32) (fyne.CanvasObject, *canvas.Rectangle, *canvas.Text) {
+	circle := canvas.NewRectangle(color.NRGBA{R: 255, G: 149, B: 48, A: 45})
+	circle.CornerRadius = size / 2
+	text := canvas.NewText("", color.NRGBA{R: 255, G: 149, B: 48, A: 255})
+	text.TextSize = size * 0.38
+	text.TextStyle = fyne.TextStyle{Bold: true}
+	text.Alignment = fyne.TextAlignCenter
+	avatar := container.NewStack(spacer(size, size), circle, container.NewCenter(text))
+	return avatar, circle, text
+}
+
+func styleMonogram(circle *canvas.Rectangle, text *canvas.Text, name, seed string) {
+	accent := accentFor(seed)
+	circle.FillColor = color.NRGBA{R: accent.R, G: accent.G, B: accent.B, A: 42}
+	circle.StrokeColor = color.NRGBA{R: accent.R, G: accent.G, B: accent.B, A: 120}
+	circle.StrokeWidth = 1
+	circle.Refresh()
+	text.Color = accent
+	text.Text = initialsOf(name)
+	text.Refresh()
 }
 
 func labeledValue(label, value string) fyne.CanvasObject {
@@ -204,14 +290,21 @@ func spacer(width, height float32) fyne.CanvasObject {
 
 func statusBadge(text string, ok bool) fyne.CanvasObject {
 	icon := theme.WarningIcon()
-	importance := widget.MediumImportance
+	tint := color.NRGBA{R: 255, G: 180, B: 80, A: 255}
 	if ok {
 		icon = theme.ConfirmIcon()
-		importance = widget.SuccessImportance
+		tint = color.NRGBA{R: 82, G: 199, B: 132, A: 255}
 	}
-	label := widget.NewLabelWithStyle(text, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	label.Importance = importance
-	return container.NewHBox(widget.NewIcon(icon), label)
+	label := canvas.NewText(text, tint)
+	label.TextStyle = fyne.TextStyle{Bold: true}
+	label.TextSize = 13
+	iconImage := canvas.NewImageFromResource(icon)
+	iconImage.FillMode = canvas.ImageFillContain
+	iconImage.SetMinSize(fyne.NewSize(16, 16))
+	row := container.NewHBox(iconImage, label)
+	background := canvas.NewRectangle(color.NRGBA{R: tint.R, G: tint.G, B: tint.B, A: 28})
+	background.CornerRadius = 14
+	return container.NewStack(background, container.NewPadded(row))
 }
 
 func errorText(err error) string {

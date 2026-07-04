@@ -84,13 +84,14 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	list = widget.NewList(
 		func() int { return len(filtered) },
 		func() fyne.CanvasObject {
-			icon := widget.NewIcon(theme.LoginIcon())
+			avatar, _, _ := monogram(40)
 			name := widget.NewLabelWithStyle("Name", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-			identity := muted("email")
-			keyID := muted("A1B2C3D4")
+			identity := subtleText("email")
+			keyID := subtleText("A1B2C3D4")
 			text := container.NewVBox(name, identity, keyID)
-			textWithSize := container.NewStack(spacer(250, 70), text)
-			row := container.NewBorder(nil, canvas.NewLine(theme.Color(theme.ColorNameSeparator)), icon, nil, textWithSize)
+			textWithSize := container.NewStack(spacer(240, 70), text)
+			row := container.NewBorder(nil, canvas.NewLine(theme.Color(theme.ColorNameSeparator)), avatar, nil,
+				container.NewPadded(textWithSize))
 			return row
 		},
 		func(id widget.ListItemID, object fyne.CanvasObject) {
@@ -99,27 +100,32 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 			}
 			key := filtered[id]
 			row := object.(*fyne.Container)
-			icon := row.Objects[2].(*widget.Icon)
-			if key.IsPrivate {
-				icon.SetResource(theme.LoginIcon())
-			} else {
-				icon.SetResource(theme.AccountIcon())
+			avatar := row.Objects[2].(*fyne.Container)
+			circle := avatar.Objects[1].(*canvas.Rectangle)
+			initials := avatar.Objects[2].(*fyne.Container).Objects[0].(*canvas.Text)
+			seed := key.Fingerprint
+			if seed == "" {
+				seed = key.KeyID
 			}
-			textStack := row.Objects[0].(*fyne.Container)
+			styleMonogram(circle, initials, key.DisplayName(), seed)
+			paddedText := row.Objects[0].(*fyne.Container)
+			textStack := paddedText.Objects[0].(*fyne.Container)
 			text := textStack.Objects[1].(*fyne.Container)
 			text.Objects[0].(*widget.Label).SetText(key.DisplayName())
 			identity := key.Email
 			if identity == "" {
 				identity = keyKind(key)
 			}
-			text.Objects[1].(*widget.Label).SetText(identity)
+			text.Objects[1].(*canvas.Text).Text = identity
+			text.Objects[1].(*canvas.Text).Refresh()
 			status := d.visibleKeyID(key)
 			if key.Revoked {
 				status += " - REVOKED"
 			} else if key.Expired {
 				status += " - EXPIRED"
 			}
-			text.Objects[2].(*widget.Label).SetText(status)
+			text.Objects[2].(*canvas.Text).Text = status
+			text.Objects[2].(*canvas.Text).Refresh()
 		},
 	)
 	list.OnSelected = func(id widget.ListItemID) {
@@ -150,7 +156,7 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 	)
 	controls := container.NewGridWithColumns(2, filter, sortBy)
 	middle := container.NewBorder(
-		container.NewVBox(container.NewPadded(heading("Keyring")), toolbar, controls, search, canvas.NewLine(theme.Color(theme.ColorNameSeparator))),
+		container.NewVBox(pageHeader("Keyring", fmt.Sprintf("%d key(s) in your local keyring", len(d.keys))), toolbar, controls, search, canvas.NewLine(theme.Color(theme.ColorNameSeparator))),
 		nil, nil, nil,
 		list,
 	)
@@ -180,17 +186,19 @@ func (d *Desktop) buildKeyringPage() fyne.CanvasObject {
 }
 
 func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
-	keyIcon := widget.NewIcon(theme.LoginIcon())
-	if !info.IsPrivate {
-		keyIcon.SetResource(theme.AccountIcon())
+	avatar, circle, initials := monogram(56)
+	seed := info.Fingerprint
+	if seed == "" {
+		seed = info.KeyID
 	}
-	keyIcon.Resize(fyne.NewSize(64, 64))
-	name := widget.NewLabelWithStyle(info.DisplayName(), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	name.Importance = widget.HighImportance
+	styleMonogram(circle, initials, info.DisplayName(), seed)
+	name := canvas.NewText(info.DisplayName(), theme.Color(theme.ColorNameForeground))
+	name.TextStyle = fyne.TextStyle{Bold: true}
+	name.TextSize = 20
 	identity := muted(info.Email)
 	kind := widget.NewLabel(keyKind(info))
 	kind.Importance = widget.WarningImportance
-	title := container.NewHBox(keyIcon, container.NewVBox(name, identity, kind))
+	title := container.NewHBox(avatar, container.NewVBox(spacer(1, 2), name, identity, kind))
 
 	exportPublic := widget.NewButtonWithIcon("Public", theme.UploadIcon(), func() { d.exportKeyDialog(info, false) })
 	exportPrivate := widget.NewButtonWithIcon("Private", theme.WarningIcon(), func() { d.exportKeyDialog(info, true) })
