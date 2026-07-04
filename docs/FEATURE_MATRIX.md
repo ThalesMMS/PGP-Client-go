@@ -19,6 +19,7 @@ Status values:
 |---|---|---|---|
 | Platform target | Native SwiftUI macOS app for Apple Silicon and modern macOS | Alternative | Go/Fyne targets macOS, Linux and Windows from one codebase. This trades native macOS extension depth for portability. |
 | Main app navigation | Keyring, Encrypt, Decrypt, Sign, Verify, Settings and backup flows | Parity | The Go sidebar and menus expose the same core work areas. |
+| Keyboard shortcuts | Native command shortcuts for generate, import, keyserver search, backup, restore, clipboard encryption/decryption and lock | Partial | Go exposes the corresponding menu or page actions for core flows, but the Fyne menu does not currently assign MacPGP's release-visible keyboard shortcuts. |
 | Key generation algorithms | RSA, ECDSA P-256/P-384/P-521 and EdDSA Ed25519/X25519 | Parity | Go generates RSA 2048, 3072 or 4096-bit keys, ECDSA P-256/P-384/P-521 keys and EdDSA 256-bit keys. |
 | Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, algorithm, supported key size, expiration days, passphrase and optional system-vault storage. |
 | Expiration editing | Existing supported secret keys can have expiration changed | Parity | Go edits supported secret-key expiration from key details and the CLI, including clearing expiration to "never". |
@@ -28,13 +29,15 @@ Status values:
 | Export keys | Public and private key export for sharing or backup | Parity | Go exports public or private keys as ASCII-armored text by default or binary OpenPGP packets from the GUI format chooser and CLI `--armor=false`. |
 | Delete keys | Delete local keyring entries | Parity | Go deletes local key material, cache entries and stored passphrases. |
 | Keyring browsing | Searchable key list with key metadata and details | Parity | Go supports search, public/secret/invalid filters, sorting, key details, identities, algorithm, dates and status. |
-| Fingerprint review | Fingerprint display and verification support | Parity | Go supports formatted fingerprint display, copy, manual comparison and a local verified flag. |
+| Fingerprint review | Fingerprint display, copy, manual comparison and verified flag | Parity | Go supports formatted fingerprint display, clipboard copy, manual comparison against a trusted-channel value and a local verified flag. |
+| Fingerprint verification aids | QR display and text-to-speech read-aloud helpers for fingerprint verification | Gap | MacPGP exposes QR-code and spoken/phonetic fingerprint helpers. Go has no QR or read-aloud flow yet. |
 | Local trust | Per-key trust level and trust warnings | Parity | Go stores unknown/never/marginal/full/ultimate trust, records verification metadata and warns before encrypting to unverified or weakly trusted recipients. |
 | Web of Trust graph | Explicitly postponed outside MacPGP v1 scope | Parity | Not implemented in either app's current release boundary. |
 | Text encryption | Encrypt messages for one or more recipients, optional signer, armored output | Parity | Go supports multiple recipients, optional embedded signature, ASCII armor, compression and copy/save output. |
 | File encryption | Encrypt files for one or more recipients, optional signer, armored or binary output | Parity | Go streams file encryption and commits output atomically after success. |
 | Symmetric password encryption | Not a MacPGP v1 headline surface | Extra | Go supports password-only encryption and decryption for text, files and CLI automation. |
 | Text decryption | Decrypt OpenPGP messages | Parity | Go decrypts armored messages, supports private-key or password mode and reports embedded signature status. |
+| Clipboard menu text actions | App menu clipboard encrypt/decrypt commands | Partial | Go supports manual paste into text views and copy/save from operation results, but it has no one-command clipboard encryption/decryption menu. |
 | File decryption | Decrypt OpenPGP files with bounded memory behavior | Parity | Go streams plaintext to a temporary file and promotes it only after successful completion. It also inspects recipient packets to avoid prompting for unrelated keys when possible. |
 | Embedded signature handling | Verify embedded signatures where public keys are available | Parity | Go reports signer key ID, validity, timestamp and errors for encrypted messages/files with embedded signatures. |
 | Signing | Sign messages and files | Parity | Go supports detached, inline and cleartext signatures for text and files. Path-based file signing streams detached, inline and cleartext modes. |
@@ -46,16 +49,18 @@ Status values:
 | Passphrase storage | macOS Keychain-backed saved passphrases | Partial | Go uses `go-keyring`, mapping to macOS Keychain, Linux Secret Service/KWallet and Windows Credential Manager. It clears the in-memory cache on manual lock, app background/stop and macOS sleep/display-sleep/session-switch events while leaving persisted vault entries intact. |
 | Session passphrase cache and lock | Temporary cache plus lock action and system-triggered locking | Parity | Go has a configurable TTL cache, manual "Lock now", automatic cache clearing when Fyne reports app background/stop lifecycle events, and direct macOS NSWorkspace hooks for sleep, display sleep and session switch. |
 | Session state persistence | Preserve release-visible workflow state | Parity | Go keeps Encrypt/Decrypt/Sign/Verify draft text, output text, file paths, recipient and signer selections, mode/armor/compression options and the selected message/file tab while navigating inside the app session. Like MacPGP's `SessionStateManager`, this state is ephemeral and does not restore after app relaunch. |
-| Backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
-| Backup restore | Restore keys and optionally settings | Parity | Go restores backup keys, merges local metadata and can restore settings from GUI or CLI. |
+| Encrypted backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
+| Backup variants | Optional unencrypted backup archive plus per-key paper backup | Partial | Go supports encrypted archive creation and private-key export. It does not offer MacPGP's unencrypted backup mode or paper-backup print/QR flow. |
+| Backup restore | Restore encrypted or unencrypted backup archives | Partial | Go restores its encrypted `.pgpbackup` keys, merges local metadata and can restore settings from GUI or CLI. It does not import MacPGP backup formats or unencrypted MacPGP backup archives. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
 | Backup reminders | Configurable reminder and notification-oriented release flow | Parity | Go has an explicit reminder opt-in, configurable interval, last-backup tracking, status and desktop reminders when a backup is missing or overdue, and macOS UserNotifications scheduling for the next reminder when the app is closed. |
-| Keyserver search | Search configured HKP/HKPS servers | Parity | Go supports HKP machine-readable search through an HTTPS keyserver URL by default, with an explicit HTTP lookup opt-in. |
+| Keyserver search | Search selected enabled HKP/HKPS servers | Partial | Go supports HKP machine-readable search through a configured keyserver URL, with an explicit HTTP lookup opt-in. MacPGP additionally has an enabled-server list, default-server picker and timeout control. |
 | Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
 | Keyserver upload | Publish a public key | Parity | Go uploads armored public keys to the configured keyserver. |
 | Keyserver refresh | Refresh an existing local key from a keyserver | Parity | Go refreshes an existing local key by fingerprint from the configured keyserver, rejects mismatched key material and records `LastKeyserverSync`. |
 | Keyserver transport policy | Secure defaults, typed errors, explicit insecure search opt-in and insecure upload prohibition | Parity | Go defaults to HTTPS, returns typed insecure-transport errors for non-opted-in HTTP keyservers, permits explicit HTTP search/import/refresh, and rejects public-key upload over HTTP before sending a request. |
 | File open handoff | Open files from Finder/extensions into the correct app flow | Alternative | Go handles process arguments and drag-and-drop routing by extension/content. Finder handoff is via "Open With", CLI or Automator Quick Actions. |
+| macOS Services menu | System-wide selected-text Encrypt, Decrypt and Sign services | Gap | MacPGP registers `NSServices` and an `NSApp.servicesProvider`. Go has no packaged macOS Services provider; the closest substitutes are manual paste/copy, CLI and Automator. |
 | Finder Sync extension | Finder badges and context menu actions for supported encrypted/plain files | Gap | Fyne does not ship native Finder Sync targets. Go documents `Open With`, CLI and Automator alternatives. |
 | Quick Look extension | Metadata-only encrypted-file preview | Gap | Go has no Quick Look extension or encrypted-file metadata preview outside the app. |
 | Thumbnail extension | Custom thumbnails for encrypted files | Gap | Go has no Thumbnail Extension target. |
@@ -63,7 +68,7 @@ Status values:
 | Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Gap | Go has no App Group container because it has no extension targets. |
 | Reveal output in Finder | Native reveal selected output files | Parity | Go enables a Reveal action after successful file encrypt, decrypt, sign and verified-output workflows; on macOS it calls Finder selection through `open -R`, with Explorer and `xdg-open` fallbacks on other platforms. |
 | Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus, shared status/file-handoff/passphrase prompts, shared file pickers, Keyring top-level surface, key details, key export options, delete confirmation, edit expiration, fingerprint comparison, revoke-key confirmation, manage-revocation controls, backup creation, keyserver dialog, key generation, operation page headers/tabs, the Encrypt, Decrypt, Sign and Verify file views, the Encrypt, Decrypt, Sign and Verify message views, Preferences dialog and language preference, with English and Portuguese catalogs, English fallback, a catalog key-parity test and a CI-backed hard-coded string audit with a reviewed backlog allowlist. It does not yet have full-view translation coverage or MacPGP's six-locale resource catalog. |
-| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has localized preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, keyserver, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP still has richer notification settings and six-locale resources. |
+| Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has localized preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, delete confirmation, key ID display, one keyserver URL, explicit HTTP keyserver lookup opt-in, backup reminder opt-in/interval and trust warnings. MacPGP still has richer keyserver list/default/timeout controls, notification settings and six-locale resources. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
@@ -71,12 +76,15 @@ Status values:
 
 ## Highest-Value Parity Gaps
 
-1. Native macOS extensions: Finder Sync, Quick Look, Thumbnail and Share
-   Extension require Xcode App Extension targets, entitlements, signing and App
-   Group review. They are outside pure Fyne scope.
-2. Localization and release packaging: Go does not yet have full localized
-   resources, notarization/App Store assets, privacy manifests or extension release
-   guardrails.
+1. Native macOS integration: Finder Sync, Quick Look, Thumbnail and Share
+   Extension require App Extension targets, entitlements, signing and App Group
+   review; macOS Services require native AppKit registration and packaging.
+   These are outside the current pure Fyne scope.
+2. Backup and fingerprint safety helpers: MacPGP has paper-backup printing/QR
+   and fingerprint QR/read-aloud helpers that the Go app does not expose yet.
+3. Localization, shortcuts and release packaging: Go does not yet have full
+   localized resources, MacPGP's keyboard shortcut set, notarization/App Store
+   assets, privacy manifests or extension release guardrails.
 
 ## Evidence Reviewed
 
@@ -87,6 +95,7 @@ Go/Fyne app:
 - `docs/PRIVACY_COMPLIANCE.md`
 - `docs/ARCHITECTURE.md`
 - `cmd/pgp-client-cli/main.go`
+- `FyneApp.toml`
 - `internal/model/types.go`
 - `internal/pgp/service.go`
 - `internal/pgp/operations.go`
@@ -113,10 +122,20 @@ MacPGP:
 - `../MacPGP-dev/README.md`
 - `../MacPGP-dev/docs/V1_SCOPE.md`
 - `../MacPGP-dev/docs/RELEASE_TEST_MATRIX.md`
+- `../MacPGP-dev/docs/LOCALIZATION.md`
 - `../MacPGP-dev/docs/LARGE_FILE_CRYPTO.md`
 - `../MacPGP-dev/docs/SHARED_STORAGE.md`
 - `../MacPGP-dev/docs/BACKUP_FORMAT.md`
+- `../MacPGP-dev/MacPGP/MacPGP/Info.plist`
+- `../MacPGP-dev/MacPGP/MacPGP/MacPGPApp.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Core/Services/FingerprintAudioService.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Core/Services/ServicesProvider.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features`
+- `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/BackupWizardView.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/PaperKeyView.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Features/KeyDetails/KeyFingerprintView.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Features/KeyDetails/FingerprintVerificationView.swift`
+- `../MacPGP-dev/MacPGP/MacPGP/Features/Settings/KeyServerSettingsView.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Core/Services`
 - `../MacPGP-dev/MacPGP/FinderSyncExtension`
 - `../MacPGP-dev/MacPGP/QuickLookExtension`
