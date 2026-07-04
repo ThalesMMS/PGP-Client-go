@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"embed"
 	"errors"
 	"image/color"
@@ -8,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -47,9 +49,11 @@ type Desktop struct {
 	reveal  *widget.Button
 	page    pageID
 
-	keys        []model.KeyInfo
-	pendingFile string
-	revealPath  string
+	keys         []model.KeyInfo
+	pendingFile  string
+	revealPath   string
+	activeMu     sync.Mutex
+	activeCancel context.CancelFunc
 
 	navButtons map[pageID]*widget.Button
 }
@@ -300,6 +304,7 @@ func (d *Desktop) installLifecycleLocks() {
 }
 
 func (d *Desktop) lockSensitiveSession(status string) {
+	d.cancelActiveOperation()
 	d.service.LockNow()
 	d.setStatus(status)
 }
@@ -331,6 +336,37 @@ func (d *Desktop) runAsync(label string, work func() error, done func()) {
 		fyne.Do(func() {
 			progress.Stop()
 			modal.Hide()
+			if err != nil {
+				dialog.ShowError(err, d.window)
+				d.setStatus("Failed: " + errorText(err))
+				return
+			}
+			if done != nil {
+				done()
+			}
+		})
+	}()
+}
+
+func (d *Desktop) runCancelable(label string, work func(context.Context) error, done func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	d.setActiveCancel(cancel)
+
+	progress := widget.NewProgressBarInfinite()
+	progress.Start()
+	cancelButton := widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), cancel)
+	modal := dialog.NewCustomWithoutButtons(label, container.NewVBox(container.NewPadded(progress), container.NewCenter(cancelButton)), d.window)
+	modal.Show()
+	go func() {
+		err := work(ctx)
+		fyne.Do(func() {
+			d.clearActiveCancel()
+			progress.Stop()
+			modal.Hide()
+			if errors.Is(err, context.Canceled) {
+				d.setStatus("Canceled")
+				return
+			}
 			if err != nil {
 				dialog.ShowError(err, d.window)
 				d.setStatus("Failed: " + errorText(err))
@@ -380,6 +416,76 @@ func (d *Desktop) runPassphraseAware(label string, attempt func(fingerprint stri
 		}()
 	}
 	run("", nil)
+}
+
+func (d *Desktop) runPassphraseAwareCancelable(label string, attempt func(ctx context.Context, fingerprint string, passphrase []byte) error, done func()) {
+	var run func(string, []byte)
+	run = func(fingerprint string, passphrase []byte) {
+		ctx, cancel := context.WithCancel(context.Background())
+		d.setActiveCancel(cancel)
+
+		progress := widget.NewProgressBarInfinite()
+		progress.Start()
+		cancelButton := widget.NewButtonWithIcon("Cancel", theme.CancelIcon(), cancel)
+		modal := dialog.NewCustomWithoutButtons(label, container.NewVBox(container.NewPadded(progress), container.NewCenter(cancelButton)), d.window)
+		modal.Show()
+		go func() {
+			err := attempt(ctx, fingerprint, passphrase)
+			fyne.Do(func() {
+				d.clearActiveCancel()
+				progress.Stop()
+				modal.Hide()
+				if errors.Is(err, context.Canceled) {
+					d.setStatus("Canceled")
+					return
+				}
+				var required *model.PassphraseRequiredError
+				if errors.As(err, &required) {
+					d.promptPassphrase(required, func(secret []byte, remember bool) {
+						if remember {
+							if rememberErr := d.service.RememberPassphrase(required.Fingerprint, secret); rememberErr != nil {
+								dialog.ShowError(rememberErr, d.window)
+								return
+							}
+						}
+						run(required.Fingerprint, secret)
+					})
+					return
+				}
+				if err != nil {
+					dialog.ShowError(err, d.window)
+					d.setStatus("Failed: " + errorText(err))
+					return
+				}
+				if done != nil {
+					done()
+				}
+			})
+		}()
+	}
+	run("", nil)
+}
+
+func (d *Desktop) setActiveCancel(cancel context.CancelFunc) {
+	d.activeMu.Lock()
+	d.activeCancel = cancel
+	d.activeMu.Unlock()
+}
+
+func (d *Desktop) clearActiveCancel() {
+	d.activeMu.Lock()
+	d.activeCancel = nil
+	d.activeMu.Unlock()
+}
+
+func (d *Desktop) cancelActiveOperation() {
+	d.activeMu.Lock()
+	cancel := d.activeCancel
+	d.activeCancel = nil
+	d.activeMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 func (d *Desktop) promptPassphrase(required *model.PassphraseRequiredError, retry func([]byte, bool)) {

@@ -346,11 +346,11 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			req.Password = []byte(password.Text)
 		}
 		start := func() {
-			d.runPassphraseAware("Encrypting file...", func(fingerprint string, passphrase []byte) error {
+			d.runPassphraseAwareCancelable("Encrypting file...", func(ctx context.Context, fingerprint string, passphrase []byte) error {
 				if fingerprint == req.SignerFingerprint {
 					req.SignerPassphrase = passphrase
 				}
-				return d.service.EncryptFile(context.Background(), inputFile, outputFile, req)
+				return d.service.EncryptFile(ctx, inputFile, outputFile, req)
 			}, func() { d.setOutputStatus("File encrypted: "+outputFile, outputFile) })
 		}
 		if symmetric.Checked {
@@ -452,12 +452,12 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 		outputFile := outputPath.Text
 		symmetricPassword := []byte(password.Text)
 		passphrases := make(map[string][]byte)
-		d.runPassphraseAware("Decrypting file...", func(fingerprint string, passphrase []byte) error {
+		d.runPassphraseAwareCancelable("Decrypting file...", func(ctx context.Context, fingerprint string, passphrase []byte) error {
 			if fingerprint != "" {
 				passphrases[fingerprint] = passphrase
 			}
 			var err error
-			decrypted, err = d.service.DecryptFile(context.Background(), inputFile, outputFile, model.DecryptRequest{
+			decrypted, err = d.service.DecryptFile(ctx, inputFile, outputFile, model.DecryptRequest{
 				Passphrases: passphrases,
 				Password:    symmetricPassword,
 			})
@@ -591,11 +591,11 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 			Mode:              modeLookup[mode.Selected],
 			Armor:             armor.Checked,
 		}
-		d.runPassphraseAware("Signing file...", func(requiredFingerprint string, passphrase []byte) error {
+		d.runPassphraseAwareCancelable("Signing file...", func(ctx context.Context, requiredFingerprint string, passphrase []byte) error {
 			if requiredFingerprint == fingerprint {
 				req.Passphrase = passphrase
 			}
-			return d.service.SignFile(context.Background(), inputFile, outputFile, req)
+			return d.service.SignFile(ctx, inputFile, outputFile, req)
 		}, func() { d.setOutputStatus("File signed: "+outputFile, outputFile) })
 	})
 	button.Importance = widget.HighImportance
@@ -704,9 +704,9 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 		signatureFile := signaturePath.Text
 		outputFile := outputPath.Text
 		req := model.VerifyRequest{Mode: modeLookup[mode.Selected]}
-		d.runAsync("Verifying file...", func() error {
+		d.runCancelable("Verifying file...", func(ctx context.Context) error {
 			var err error
-			verified, err = d.service.VerifyFile(context.Background(), dataFile, signatureFile, outputFile, req)
+			verified, err = d.service.VerifyFile(ctx, dataFile, signatureFile, outputFile, req)
 			return err
 		}, func() {
 			status.Objects = []fyne.CanvasObject{verifyStatus(verified)}

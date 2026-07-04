@@ -150,6 +150,29 @@ func TestDesktopLifecycleLockClearsCachedPassphrases(t *testing.T) {
 	}
 }
 
+func TestLockSensitiveSessionCancelsActiveOperation(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	canceled := false
+	desktop.setActiveCancel(func() { canceled = true })
+	desktop.lockSensitiveSession("locked during operation")
+	if !canceled {
+		t.Fatal("lock did not cancel active operation")
+	}
+}
+
 func TestOpenPathRoutesToFileWorkflow(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
