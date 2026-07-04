@@ -7,8 +7,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
 	gcrypto "github.com/ProtonMail/gopenpgp/v3/crypto"
 
@@ -239,16 +241,34 @@ func inspectEncryptionPackets(source io.Reader) (encryptionEnvelope, error) {
 
 func (s *Service) SignFile(ctx context.Context, inputPath, outputPath string, req model.SignRequest) error {
 	if req.Mode == model.SignatureCleartext {
-		data, err := os.ReadFile(inputPath)
+		signer, err := s.unlockPrivate(req.SignerFingerprint, req.Passphrase, false)
 		if err != nil {
 			return err
 		}
-		req.Data = data
-		signed, err := s.Sign(req)
+		entity := signer.GetEntity()
+		if entity == nil {
+			return model.ErrNoPrivateKey
+		}
+		signingKey, ok := entity.SigningKey(time.Now(), nil)
+		if !ok || signingKey.PrivateKey == nil {
+			return model.ErrNoPrivateKey
+		}
+		input, err := os.Open(inputPath)
 		if err != nil {
 			return err
 		}
-		return atomicBytes(outputPath, signed, 0o644)
+		defer input.Close()
+		return atomicOutput(outputPath, 0o644, func(output *os.File) error {
+			writer, err := clearsign.Encode(output, signingKey.PrivateKey, nil)
+			if err != nil {
+				return err
+			}
+			if _, err := copyWithContext(ctx, writer, input); err != nil {
+				_ = writer.Close()
+				return err
+			}
+			return writer.Close()
+		})
 	}
 	signer, err := s.unlockPrivate(req.SignerFingerprint, req.Passphrase, false)
 	if err != nil {

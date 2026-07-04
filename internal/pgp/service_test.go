@@ -782,6 +782,74 @@ func TestVerifyInlineFileCommitsOnlyAfterValidSignature(t *testing.T) {
 	}
 }
 
+func TestCleartextSignFileHonorsCanceledContext(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	directory := t.TempDir()
+	inputPath := filepath.Join(directory, "message.txt")
+	outputPath := filepath.Join(directory, "message.asc")
+	if err := os.WriteFile(inputPath, bytes.Repeat([]byte("cleartext streaming\n"), 1024), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := service.SignFile(ctx, inputPath, outputPath, model.SignRequest{
+		SignerFingerprint: alice.Fingerprint,
+		Passphrase:        []byte("alice-long-passphrase"),
+		Mode:              model.SignatureCleartext,
+		UTF8:              true,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context cancellation, got %v", err)
+	}
+	if _, statErr := os.Stat(outputPath); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("output file exists after canceled signing: %v", statErr)
+	}
+}
+
+func TestCleartextSignFileRoundTrip(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+	data := []byte("cleartext file signing\nsecond line\n")
+
+	directory := t.TempDir()
+	inputPath := filepath.Join(directory, "message.txt")
+	signedPath := filepath.Join(directory, "message.asc")
+	verifiedPath := filepath.Join(directory, "verified.txt")
+	if err := os.WriteFile(inputPath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := service.SignFile(context.Background(), inputPath, signedPath, model.SignRequest{
+		SignerFingerprint: alice.Fingerprint,
+		Passphrase:        []byte("alice-long-passphrase"),
+		Mode:              model.SignatureCleartext,
+		UTF8:              true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := service.VerifyFile(context.Background(), "", signedPath, verifiedPath, model.VerifyRequest{
+		Mode: model.SignatureCleartext,
+		UTF8: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Valid || result.SignerKeyID != alice.KeyID {
+		t.Fatalf("unexpected verification result: %+v", result)
+	}
+	verified, err := os.ReadFile(verifiedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(verified, data) {
+		t.Fatalf("verified output mismatch: %q", verified)
+	}
+}
+
 func TestDecryptFilePromptsOnlyForMatchingRecipient(t *testing.T) {
 	service := newTestService(t)
 	_ = generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
