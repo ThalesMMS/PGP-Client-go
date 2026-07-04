@@ -555,7 +555,7 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	signer, signerLookup := d.privateKeySelector()
 	mode, modeLookup := d.signatureModeSelect()
 	bindSelectFingerprint(signer, signerLookup, &d.workflow.Sign.FileSignerKey)
-	armor := widget.NewCheck("ASCII armor", nil)
+	armor := widget.NewCheck(d.tr(textSignFileArmor), nil)
 	inputPath := widget.NewEntry()
 	outputPath := widget.NewEntry()
 	if d.pendingFile != "" {
@@ -591,7 +591,7 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 	if inputPath.Text != "" && strings.TrimSpace(outputPath.Text) == "" {
 		updateOutput()
 	}
-	button := widget.NewButtonWithIcon("Sign file", theme.DocumentCreateIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textSignFileButton), theme.DocumentCreateIcon(), func() {
 		fingerprint := signerLookup[signer.Selected]
 		if fingerprint == "" {
 			dialog.ShowError(model.ErrNoPrivateKey, d.window)
@@ -604,20 +604,20 @@ func (d *Desktop) buildSignFile() fyne.CanvasObject {
 			Mode:              modeLookup[mode.Selected],
 			Armor:             armor.Checked,
 		}
-		d.runPassphraseAwareCancelable("Signing file...", func(ctx context.Context, requiredFingerprint string, passphrase []byte) error {
+		d.runPassphraseAwareCancelable(d.tr(textSignFileRunning), func(ctx context.Context, requiredFingerprint string, passphrase []byte) error {
 			if requiredFingerprint == fingerprint {
 				req.Passphrase = passphrase
 			}
 			return d.service.SignFile(ctx, inputFile, outputFile, req)
-		}, func() { d.setOutputStatus("File signed: "+outputFile, outputFile) })
+		}, func() { d.setOutputStatus(d.tr(textSignFileDone)+outputFile, outputFile) })
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem("File", filePickerRow(d.window, inputPath, false, "")),
-			widget.NewFormItem("Destination", filePickerRow(d.window, outputPath, true, "signature.asc")),
-			widget.NewFormItem("Secret key", signer),
-			widget.NewFormItem("Format", mode),
+			widget.NewFormItem(d.tr(textOperationFile), filePickerRow(d.window, inputPath, false, "")),
+			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "signature.asc")),
+			widget.NewFormItem(d.tr(textSignSecretKey), signer),
+			widget.NewFormItem(d.tr(textOperationFormat), mode),
 		), armor),
 		button,
 	)

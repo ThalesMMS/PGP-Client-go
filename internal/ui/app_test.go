@@ -456,6 +456,66 @@ func TestSignTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestSignFileViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageSign)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"Arquivo",
+		"Destino",
+		"Chave de assinatura",
+		"Formato",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized sign file label %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(desktop.content)
+	if !checks["ASCII armor"] {
+		t.Fatalf("localized sign file armor check not found in %v", checks)
+	}
+
+	buttons := buttonLabels(desktop.content)
+	if !buttons["Assinar arquivo"] {
+		t.Fatalf("localized sign file button not found in %v", buttons)
+	}
+
+	options := selectOptions(desktop.content)
+	for _, want := range []string{"Assinatura destacada", "Mensagem assinada", "Texto claro assinado"} {
+		if !options[want] {
+			t.Fatalf("localized signature mode option %q not found in %v", want, options)
+		}
+	}
+}
+
 func TestVerifyTextViewUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

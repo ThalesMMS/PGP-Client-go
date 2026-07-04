@@ -204,6 +204,10 @@ const (
 	textSignButton              = "sign.button"
 	textSignRunning             = "sign.running"
 	textSignDone                = "sign.done"
+	textSignFileArmor           = "sign.file_armor"
+	textSignFileButton          = "sign.file_button"
+	textSignFileRunning         = "sign.file_running"
+	textSignFileDone            = "sign.file_done"
 	textVerifyOriginalMessage   = "verify.original_message"
 	textVerifyDataHelp          = "verify.data_placeholder"
 	textVerifySignatureSection  = "verify.signature_or_signed_message"
@@ -417,6 +421,10 @@ var englishText = map[string]string{
 	textSignButton:              "Sign",
 	textSignRunning:             "Signing...",
 	textSignDone:                "Signature created",
+	textSignFileArmor:           "ASCII armor",
+	textSignFileButton:          "Sign file",
+	textSignFileRunning:         "Signing file...",
+	textSignFileDone:            "File signed: ",
 	textVerifyOriginalMessage:   "Original message",
 	textVerifyDataHelp:          "Original data (required for detached signatures)",
 	textVerifySignatureSection:  "Signature or signed message",
@@ -630,6 +638,10 @@ var portugueseText = map[string]string{
 	textSignButton:              "Assinar",
 	textSignRunning:             "Assinando...",
 	textSignDone:                "Assinatura criada",
+	textSignFileArmor:           "ASCII armor",
+	textSignFileButton:          "Assinar arquivo",
+	textSignFileRunning:         "Assinando arquivo...",
+	textSignFileDone:            "Arquivo assinado: ",
 	textVerifyOriginalMessage:   "Mensagem original",
 	textVerifyDataHelp:          "Dados originais (obrigatórios para assinaturas destacadas)",
 	textVerifySignatureSection:  "Assinatura ou mensagem assinada",
