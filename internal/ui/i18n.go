@@ -168,6 +168,13 @@ const (
 	textRevocationManageTitle   = "revocation.manage_title"
 	textRevocationGenerateCert  = "revocation.generate_certificate"
 	textRevocationApplyCert     = "revocation.apply_certificate"
+	textBackupTitle             = "backup.title"
+	textBackupPassword          = "backup.password"
+	textBackupConfirm           = "backup.confirm"
+	textBackupContinue          = "backup.continue"
+	textBackupMismatch          = "backup.error.mismatch"
+	textBackupCreating          = "backup.creating"
+	textBackupCreated           = "backup.created"
 	textExpirationTitle         = "expiration.title"
 	textExpirationDate          = "expiration.date"
 	textExpirationNever         = "expiration.never"
@@ -459,6 +466,13 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textRevocationManageTitle:   "Manage revocation",
 	textRevocationGenerateCert:  "Generate certificate",
 	textRevocationApplyCert:     "Apply certificate",
+	textBackupTitle:             "Encrypted backup",
+	textBackupPassword:          "Backup password",
+	textBackupConfirm:           "Confirm",
+	textBackupContinue:          "Continue",
+	textBackupMismatch:          "passwords do not match",
+	textBackupCreating:          "Creating backup...",
+	textBackupCreated:           "Backup created",
 	textExpirationTitle:         "Edit expiration",
 	textExpirationDate:          "Expiration date",
 	textExpirationNever:         "Never expire",
@@ -750,6 +764,13 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textRevocationManageTitle:   "Gerenciar revogação",
 	textRevocationGenerateCert:  "Gerar certificado",
 	textRevocationApplyCert:     "Aplicar certificado",
+	textBackupTitle:             "Backup criptografado",
+	textBackupPassword:          "Senha do backup",
+	textBackupConfirm:           "Confirmar",
+	textBackupContinue:          "Continuar",
+	textBackupMismatch:          "as senhas não correspondem",
+	textBackupCreating:          "Criando backup...",
+	textBackupCreated:           "Backup criado",
 	textExpirationTitle:         "Editar expiração",
 	textExpirationDate:          "Data de expiração",
 	textExpirationNever:         "Nunca expirar",

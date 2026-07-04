@@ -5,7 +5,6 @@ internal/ui/keyring.go	"Name"	backlog	NewLabelWithStyle
 internal/ui/keyring.go	"%s %d"	technical	labeledValue
 internal/ui/keyring.go	"name@example.com"	technical	SetPlaceHolder
 internal/ui/keyring.go	"Key ID"	backlog	muted
-internal/ui/keyring.go	"Confirm"	backlog	NewFormItem
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
@@ -21,15 +20,9 @@ internal/ui/keyring.go	"2006-01-02"	technical	SetText
 internal/ui/keyring.go	"Expiration updated"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Updating expiration..."	backlog	NewCustomConfirm
 internal/ui/keyring.go	"date must be YYYY-MM-DD"	technical	NewCustomConfirm
-internal/ui/keyring.go	"Backup password"	backlog	NewFormItem
 internal/ui/keyring.go	".pgpbackup"	technical	NewCustomConfirm
 internal/ui/keyring.go	"20060102"	technical	NewCustomConfirm
-internal/ui/keyring.go	"Backup created"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Continue"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Creating backup..."	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Encrypted backup"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"backup saved, but the reminder could not be updated: %w"	technical	NewCustomConfirm
-internal/ui/keyring.go	"passwords do not match"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"pgp-client-"	technical	NewCustomConfirm
 internal/ui/keyring.go	"Also restore preferences"	backlog	NewCheck
 internal/ui/keyring.go	"Backup restored"	backlog	NewCustomConfirm

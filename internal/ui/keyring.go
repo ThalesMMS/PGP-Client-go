@@ -776,22 +776,22 @@ func (d *Desktop) showBackup() {
 	password := widget.NewPasswordEntry()
 	confirm := widget.NewPasswordEntry()
 	content := widget.NewForm(
-		widget.NewFormItem("Backup password", password),
-		widget.NewFormItem("Confirm", confirm),
+		widget.NewFormItem(d.tr(textBackupPassword), password),
+		widget.NewFormItem(d.tr(textBackupConfirm), confirm),
 	)
-	prompt := dialog.NewCustomConfirm("Encrypted backup", "Continue", "Cancel", content, func(ok bool) {
+	prompt := dialog.NewCustomConfirm(d.tr(textBackupTitle), d.tr(textBackupContinue), d.tr(textActionCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}
 		if password.Text != confirm.Text {
-			dialog.ShowError(errors.New("passwords do not match"), d.window)
+			dialog.ShowError(errors.New(d.tr(textBackupMismatch)), d.window)
 			return
 		}
 		secret := []byte(password.Text)
 		password.SetText("")
 		confirm.SetText("")
 		var archive []byte
-		d.runAsync("Creating backup...", func() error {
+		d.runAsync(d.tr(textBackupCreating), func() error {
 			var err error
 			archive, err = d.service.CreateBackup(secret)
 			return err
@@ -812,7 +812,7 @@ func (d *Desktop) showBackup() {
 					dialog.ShowError(fmt.Errorf("backup saved, but the reminder could not be updated: %w", err), d.window)
 					return
 				}
-				d.setStatus("Backup created")
+				d.setStatus(d.tr(textBackupCreated))
 			}, d.window)
 			save.SetFileName("pgp-client-" + time.Now().Format("20060102") + ".pgpbackup")
 			save.Show()
