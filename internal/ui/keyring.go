@@ -339,27 +339,14 @@ func (d *Desktop) showGenerateKey() {
 	email.SetPlaceHolder("name@example.com")
 	comment := widget.NewEntry()
 	comment.SetPlaceHolder("Optional")
-	algorithm := widget.NewSelect([]string{"RSA", "ECDSA", "EdDSA"}, nil)
-	algorithm.SetSelected("RSA")
-	bits := widget.NewSelect([]string{"2048", "3072", "4096"}, nil)
-	bits.SetSelected(strconv.Itoa(settings.DefaultKeyBits))
+	algorithm := widget.NewSelect(keyAlgorithmOptions(), nil)
+	bits := widget.NewSelect(nil, nil)
 	algorithm.OnChanged = func(value string) {
-		switch value {
-		case "ECDSA":
-			bits.Options = []string{"256", "384", "521"}
-			bits.SetSelected("256")
-			bits.Enable()
-		case "EdDSA":
-			bits.Options = []string{"256"}
-			bits.SetSelected("256")
-			bits.Disable()
-		default:
-			bits.Options = []string{"2048", "3072", "4096"}
-			bits.SetSelected(strconv.Itoa(settings.DefaultKeyBits))
-			bits.Enable()
-		}
-		bits.Refresh()
+		setKeySizeOptions(bits, value, 0)
 	}
+	defaultAlgorithm := model.NormalizeDefaultKeyAlgorithm(settings.DefaultKeyAlgorithm)
+	algorithm.SetSelected(defaultAlgorithm)
+	setKeySizeOptions(bits, defaultAlgorithm, settings.DefaultKeyBits)
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(settings.DefaultExpiryDays))
 	passphrase := widget.NewPasswordEntry()

@@ -17,8 +17,13 @@ func (d *Desktop) showSettings() {
 	current := d.service.Settings()
 	armor := widget.NewCheck("Use ASCII armor by default", nil)
 	armor.SetChecked(current.DefaultArmor)
-	bits := widget.NewSelect([]string{"2048", "3072", "4096"}, nil)
-	bits.SetSelected(strconv.Itoa(current.DefaultKeyBits))
+	algorithm := widget.NewSelect(keyAlgorithmOptions(), nil)
+	bits := widget.NewSelect(nil, nil)
+	algorithm.OnChanged = func(value string) {
+		setKeySizeOptions(bits, value, 0)
+	}
+	algorithm.SetSelected(model.NormalizeDefaultKeyAlgorithm(current.DefaultKeyAlgorithm))
+	setKeySizeOptions(bits, algorithm.Selected, current.DefaultKeyBits)
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(current.DefaultExpiryDays))
 	remember := widget.NewCheck("Suggest storing passphrases in the system vault", nil)
@@ -44,7 +49,8 @@ func (d *Desktop) showSettings() {
 	general := container.NewVBox(
 		section("Encryption",
 			widget.NewForm(
-				widget.NewFormItem("Default RSA", bits),
+				widget.NewFormItem("Default algorithm", algorithm),
+				widget.NewFormItem("Default key size", bits),
 				widget.NewFormItem("Default expiration (days)", expiry),
 			),
 			armor,
@@ -99,6 +105,7 @@ func (d *Desktop) showSettings() {
 		settings := model.Settings{
 			Language:                     current.Language,
 			DefaultArmor:                 armor.Checked,
+			DefaultKeyAlgorithm:          model.NormalizeDefaultKeyAlgorithm(algorithm.Selected),
 			DefaultKeyBits:               keyBits,
 			DefaultExpiryDays:            expiryDays,
 			RememberPassphrases:          remember.Checked,
@@ -119,4 +126,27 @@ func (d *Desktop) showSettings() {
 	}, d.window)
 	prompt.Resize(fyne.NewSize(680, 600))
 	prompt.Show()
+}
+
+func keyAlgorithmOptions() []string {
+	return []string{model.KeyAlgorithmRSA, model.KeyAlgorithmECDSA, model.KeyAlgorithmEdDSA}
+}
+
+func setKeySizeOptions(bits *widget.Select, algorithm string, preferred int) {
+	options := model.SupportedKeyBitsForAlgorithm(algorithm)
+	labels := make([]string, 0, len(options))
+	for _, option := range options {
+		labels = append(labels, strconv.Itoa(option))
+	}
+	bits.Options = labels
+	if !model.SupportsKeyBitsForAlgorithm(algorithm, preferred) {
+		preferred = model.DefaultKeyBitsForAlgorithm(algorithm)
+	}
+	bits.SetSelected(strconv.Itoa(preferred))
+	if len(labels) == 1 {
+		bits.Disable()
+	} else {
+		bits.Enable()
+	}
+	bits.Refresh()
 }

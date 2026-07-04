@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // TrustLevel represents the local trust assigned by the user. It is intentionally
 // stored outside the OpenPGP certificate because local trust is application state.
@@ -68,6 +71,7 @@ func (k KeyInfo) PrimaryIdentity() string {
 type Settings struct {
 	Language                     string     `json:"language"`
 	DefaultArmor                 bool       `json:"defaultArmor"`
+	DefaultKeyAlgorithm          string     `json:"defaultKeyAlgorithm"`
 	DefaultKeyBits               int        `json:"defaultKeyBits"`
 	DefaultExpiryDays            int        `json:"defaultExpiryDays"`
 	RememberPassphrases          bool       `json:"rememberPassphrases"`
@@ -85,6 +89,7 @@ func DefaultSettings() Settings {
 	return Settings{
 		Language:                 "pt-BR",
 		DefaultArmor:             true,
+		DefaultKeyAlgorithm:      KeyAlgorithmRSA,
 		DefaultKeyBits:           3072,
 		DefaultExpiryDays:        730,
 		RememberPassphrases:      false,
@@ -95,6 +100,61 @@ func DefaultSettings() Settings {
 		BackupReminderDays:       30,
 		WarnOnUntrustedRecipient: true,
 	}
+}
+
+const (
+	KeyAlgorithmRSA   = "RSA"
+	KeyAlgorithmECDSA = "ECDSA"
+	KeyAlgorithmEdDSA = "EdDSA"
+)
+
+func CanonicalKeyAlgorithm(algorithm string) (string, bool) {
+	switch strings.ToUpper(strings.TrimSpace(algorithm)) {
+	case "RSA":
+		return KeyAlgorithmRSA, true
+	case "ECDSA":
+		return KeyAlgorithmECDSA, true
+	case "EDDSA", "ED25519":
+		return KeyAlgorithmEdDSA, true
+	default:
+		return "", false
+	}
+}
+
+func NormalizeDefaultKeyAlgorithm(algorithm string) string {
+	if canonical, ok := CanonicalKeyAlgorithm(algorithm); ok {
+		return canonical
+	}
+	return KeyAlgorithmRSA
+}
+
+func DefaultKeyBitsForAlgorithm(algorithm string) int {
+	switch NormalizeDefaultKeyAlgorithm(algorithm) {
+	case KeyAlgorithmECDSA, KeyAlgorithmEdDSA:
+		return 256
+	default:
+		return 3072
+	}
+}
+
+func SupportedKeyBitsForAlgorithm(algorithm string) []int {
+	switch NormalizeDefaultKeyAlgorithm(algorithm) {
+	case KeyAlgorithmECDSA:
+		return []int{256, 384, 521}
+	case KeyAlgorithmEdDSA:
+		return []int{256}
+	default:
+		return []int{2048, 3072, 4096}
+	}
+}
+
+func SupportsKeyBitsForAlgorithm(algorithm string, bits int) bool {
+	for _, supported := range SupportedKeyBitsForAlgorithm(algorithm) {
+		if bits == supported {
+			return true
+		}
+	}
+	return false
 }
 
 // KeyGenerationRequest defines a new OpenPGP key.

@@ -285,6 +285,40 @@ func TestGenerateECDSAKeysSupportNISTCurves(t *testing.T) {
 	}
 }
 
+func TestGenerateKeyUsesDefaultAlgorithmAndSize(t *testing.T) {
+	for _, tt := range []struct {
+		name      string
+		algorithm string
+		bits      int
+	}{
+		{name: "ECDSA P-384", algorithm: "ECDSA", bits: 384},
+		{name: "EdDSA", algorithm: "EdDSA", bits: 256},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			service := newTestService(t)
+			settings := service.Settings()
+			settings.DefaultKeyAlgorithm = tt.algorithm
+			settings.DefaultKeyBits = tt.bits
+			if err := service.SaveSettings(settings); err != nil {
+				t.Fatal(err)
+			}
+
+			info, err := service.GenerateKey(model.KeyGenerationRequest{
+				Name:       "Default " + tt.algorithm,
+				Email:      strings.ToLower(tt.algorithm) + "@example.test",
+				ExpiryDays: 30,
+				Passphrase: []byte("default-long-passphrase"),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if info.Algorithm != tt.algorithm || info.Bits != tt.bits {
+				t.Fatalf("algorithm = %s-%d, want %s-%d", info.Algorithm, info.Bits, tt.algorithm, tt.bits)
+			}
+		})
+	}
+}
+
 func TestSetKeyExpirationUpdatesLockedSecretKey(t *testing.T) {
 	service := newTestService(t)
 	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")

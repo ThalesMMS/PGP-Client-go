@@ -68,7 +68,11 @@ func (s *Service) Settings() model.Settings {
 }
 
 func (s *Service) SaveSettings(settings model.Settings) error {
-	if settings.DefaultKeyBits != 2048 && settings.DefaultKeyBits != 3072 && settings.DefaultKeyBits != 4096 {
+	settings.DefaultKeyAlgorithm = model.NormalizeDefaultKeyAlgorithm(settings.DefaultKeyAlgorithm)
+	if settings.DefaultKeyBits == 0 {
+		settings.DefaultKeyBits = model.DefaultKeyBitsForAlgorithm(settings.DefaultKeyAlgorithm)
+	}
+	if !model.SupportsKeyBitsForAlgorithm(settings.DefaultKeyAlgorithm, settings.DefaultKeyBits) {
 		return model.ErrUnsupportedKeySize
 	}
 	if settings.DefaultExpiryDays < 0 {
@@ -178,14 +182,18 @@ func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, er
 }
 
 func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime uint32) (*packet.Config, error) {
-	algorithm := strings.ToUpper(strings.TrimSpace(req.Algorithm))
+	algorithm := strings.TrimSpace(req.Algorithm)
 	if algorithm == "" {
-		algorithm = "RSA"
+		algorithm = s.Settings().DefaultKeyAlgorithm
+	}
+	algorithm, ok := model.CanonicalKeyAlgorithm(algorithm)
+	if !ok {
+		return nil, errors.New("unsupported key algorithm")
 	}
 	switch algorithm {
-	case "RSA":
+	case model.KeyAlgorithmRSA:
 		if req.Bits == 0 {
-			req.Bits = s.Settings().DefaultKeyBits
+			req.Bits = s.defaultKeyBitsForAlgorithm(algorithm)
 		}
 		if req.Bits != 2048 && req.Bits != 3072 && req.Bits != 4096 {
 			return nil, model.ErrUnsupportedKeySize
@@ -195,9 +203,9 @@ func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime u
 			RSABits:         req.Bits,
 			KeyLifetimeSecs: lifetime,
 		}, nil
-	case "EDDSA", "ED25519":
+	case model.KeyAlgorithmEdDSA:
 		if req.Bits == 0 {
-			req.Bits = 256
+			req.Bits = s.defaultKeyBitsForAlgorithm(algorithm)
 		}
 		if req.Bits != 256 {
 			return nil, errors.New("unsupported EdDSA key size")
@@ -205,9 +213,9 @@ func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime u
 		config := profile.Default().KeyGenerationConfig(constants.StandardSecurity)
 		config.KeyLifetimeSecs = lifetime
 		return config, nil
-	case "ECDSA":
+	case model.KeyAlgorithmECDSA:
 		if req.Bits == 0 {
-			req.Bits = 256
+			req.Bits = s.defaultKeyBitsForAlgorithm(algorithm)
 		}
 		curve, err := ecdsaCurveForBits(req.Bits)
 		if err != nil {
@@ -221,6 +229,14 @@ func (s *Service) keyGenerationConfig(req model.KeyGenerationRequest, lifetime u
 	default:
 		return nil, errors.New("unsupported key algorithm")
 	}
+}
+
+func (s *Service) defaultKeyBitsForAlgorithm(algorithm string) int {
+	settings := s.Settings()
+	if model.SupportsKeyBitsForAlgorithm(algorithm, settings.DefaultKeyBits) {
+		return settings.DefaultKeyBits
+	}
+	return model.DefaultKeyBitsForAlgorithm(algorithm)
 }
 
 func ecdsaCurveForBits(bits int) (packet.Curve, error) {

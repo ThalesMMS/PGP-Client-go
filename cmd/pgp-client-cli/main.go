@@ -154,7 +154,7 @@ func generateKey(service *pgpcore.Service, args []string) error {
 	name := fs.String("name", "", "name")
 	email := fs.String("email", "", "email")
 	comment := fs.String("comment", "", "comment")
-	algorithm := fs.String("algorithm", "rsa", "key algorithm: rsa, ecdsa or eddsa")
+	algorithm := fs.String("algorithm", "", "key algorithm: rsa, ecdsa or eddsa; defaults to preferences")
 	bits := fs.Int("bits", 0, "RSA 2048, 3072 or 4096; ECDSA 256, 384 or 521; EdDSA 256")
 	expires := fs.Int("expires", 730, "expiration in days; 0 = never")
 	unprotected := fs.Bool("unprotected", false, "do not protect the private key")
