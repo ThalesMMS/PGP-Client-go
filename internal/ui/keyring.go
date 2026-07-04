@@ -550,29 +550,29 @@ func (d *Desktop) deleteKeyDialog(info model.KeyInfo) {
 
 func (d *Desktop) showFingerprintComparison(info model.KeyInfo) {
 	entry := widget.NewEntry()
-	entry.SetPlaceHolder("Paste the fingerprint received through a trusted channel")
-	result := muted("Comparison ignores spaces and case.")
+	entry.SetPlaceHolder(d.tr(textFingerprintPlaceholder))
+	result := muted(d.tr(textFingerprintHelp))
 	compare := func() {
 		expected := strings.ReplaceAll(strings.ToUpper(info.Fingerprint), " ", "")
 		actual := strings.ReplaceAll(strings.ToUpper(entry.Text), " ", "")
 		if actual == "" {
-			result.SetText("Enter a fingerprint.")
+			result.SetText(d.tr(textFingerprintEnter))
 			return
 		}
 		if actual == expected {
-			result.SetText("Exact match.")
+			result.SetText(d.tr(textFingerprintExact))
 			_ = d.service.MarkVerified(info.Fingerprint, "manual comparison", true)
 		} else {
-			result.SetText("Does not match. Do not trust this key.")
+			result.SetText(d.tr(textFingerprintMismatch))
 		}
 	}
 	entry.OnChanged = func(string) { compare() }
 	content := container.NewVBox(
-		widget.NewLabel("Local fingerprint:"),
+		widget.NewLabel(d.tr(textFingerprintLocal)),
 		card(widget.NewLabel(formatFingerprint(info.Fingerprint))),
-		widget.NewLabel("External fingerprint:"), entry, result,
+		widget.NewLabel(d.tr(textFingerprintExternal)), entry, result,
 	)
-	prompt := dialog.NewCustom("Compare fingerprint", "Close", content, d.window)
+	prompt := dialog.NewCustom(d.tr(textFingerprintTitle), d.tr(textAboutClose), content, d.window)
 	prompt.Resize(fyne.NewSize(620, 360))
 	prompt.Show()
 }

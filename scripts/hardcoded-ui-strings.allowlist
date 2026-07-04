@@ -16,15 +16,7 @@ internal/ui/keyring.go	"Key deleted"	backlog	setStatus
 internal/ui/keyring.go	" from the local keyring? This action cannot be undone."	backlog	ShowConfirm
 internal/ui/keyring.go	"Delete "	backlog	ShowConfirm
 internal/ui/keyring.go	"Delete key"	backlog	ShowConfirm
-internal/ui/keyring.go	"Paste the fingerprint received through a trusted channel"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Comparison ignores spaces and case."	backlog	muted
-internal/ui/keyring.go	"Enter a fingerprint."	backlog	SetText
-internal/ui/keyring.go	"Exact match."	backlog	SetText
-internal/ui/keyring.go	"Does not match. Do not trust this key."	backlog	SetText
-internal/ui/keyring.go	"Local fingerprint:"	backlog	NewLabel
-internal/ui/keyring.go	"External fingerprint:"	backlog	NewLabel
 internal/ui/keyring.go	"Close"	backlog	NewCustom
-internal/ui/keyring.go	"Compare fingerprint"	backlog	NewCustom
 internal/ui/keyring.go	"Compromised"	backlog	NewSelect
 internal/ui/keyring.go	"No reason"	backlog	NewSelect
 internal/ui/keyring.go	"Retired"	backlog	NewSelect

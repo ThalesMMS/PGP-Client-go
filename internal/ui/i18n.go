@@ -143,6 +143,14 @@ const (
 	textKeydetailsRevoke        = "keydetails.revoke_key"
 	textKeydetailsActions       = "keydetails.advanced_actions"
 	textKeydetailsIdentities    = "keydetails.identities"
+	textFingerprintTitle        = "fingerprint.title"
+	textFingerprintPlaceholder  = "fingerprint.placeholder"
+	textFingerprintHelp         = "fingerprint.help"
+	textFingerprintEnter        = "fingerprint.enter"
+	textFingerprintExact        = "fingerprint.exact"
+	textFingerprintMismatch     = "fingerprint.mismatch"
+	textFingerprintLocal        = "fingerprint.local"
+	textFingerprintExternal     = "fingerprint.external"
 	textKeyringLoadError        = "keyring.load_error"
 	textKeyringSearch           = "keyring.search"
 	textKeyringFilterAll        = "keyring.filter.all"
@@ -398,6 +406,14 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeydetailsRevoke:        "Revoke key...",
 	textKeydetailsActions:       "Advanced actions",
 	textKeydetailsIdentities:    "Identities",
+	textFingerprintTitle:        "Compare fingerprint",
+	textFingerprintPlaceholder:  "Paste the fingerprint received through a trusted channel",
+	textFingerprintHelp:         "Comparison ignores spaces and case.",
+	textFingerprintEnter:        "Enter a fingerprint.",
+	textFingerprintExact:        "Exact match.",
+	textFingerprintMismatch:     "Does not match. Do not trust this key.",
+	textFingerprintLocal:        "Local fingerprint:",
+	textFingerprintExternal:     "External fingerprint:",
 	textKeyringLoadError:        "Failed to load keys: %s",
 	textKeyringSearch:           "Search keys...",
 	textKeyringFilterAll:        "All",
@@ -653,6 +669,14 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeydetailsRevoke:        "Revogar chave...",
 	textKeydetailsActions:       "Ações avançadas",
 	textKeydetailsIdentities:    "Identidades",
+	textFingerprintTitle:        "Comparar impressão digital",
+	textFingerprintPlaceholder:  "Cole a impressão digital recebida por um canal confiável",
+	textFingerprintHelp:         "A comparação ignora espaços e maiúsculas/minúsculas.",
+	textFingerprintEnter:        "Informe uma impressão digital.",
+	textFingerprintExact:        "Correspondência exata.",
+	textFingerprintMismatch:     "Não corresponde. Não confie nesta chave.",
+	textFingerprintLocal:        "Impressão digital local:",
+	textFingerprintExternal:     "Impressão digital externa:",
 	textKeyringLoadError:        "Falha ao carregar chaves: %s",
 	textKeyringSearch:           "Buscar chaves...",
 	textKeyringFilterAll:        "Todas",

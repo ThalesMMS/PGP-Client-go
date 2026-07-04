@@ -859,6 +859,70 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showFingerprintComparison(key)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("fingerprint dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Impressão digital local:",
+		"Impressão digital externa:",
+		"A comparação ignora espaços e maiúsculas/minúsculas.",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized fingerprint comparison text %q not found in %v", want, texts)
+		}
+	}
+
+	entry := findEntryByPlaceholder(popup.Content, "Cole a impressão digital recebida por um canal confiável")
+	if entry == nil {
+		t.Fatal("localized fingerprint placeholder not found")
+	}
+	entry.SetText(key.Fingerprint)
+	texts = textLabels(popup.Content)
+	if !texts["Correspondência exata."] {
+		t.Fatalf("localized exact-match result not found in %v", texts)
+	}
+
+	buttons := buttonLabels(popup.Content)
+	if !buttons["Fechar"] {
+		t.Fatalf("localized close button not found in %v", buttons)
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
