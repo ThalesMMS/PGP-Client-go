@@ -15,6 +15,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	fynetest "fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+	"github.com/ProtonMail/go-crypto/openpgp/packet"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	pgpcore "github.com/ThalesMMS/PGP-Client-go/internal/pgp"
@@ -1048,6 +1049,92 @@ func TestDeleteKeyDialogUsesConfiguredLanguage(t *testing.T) {
 	}
 	if len(keys) != 0 {
 		t.Fatalf("keys after delete = %d, want 0", len(keys))
+	}
+}
+
+func TestRevokeKeyDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showRevokeKey(key)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("revoke dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Revogar chave",
+		"A revogação será embutida na chave local e exportada com o certificado.",
+		"Motivo",
+		"Descrição",
+		"Senha",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized revoke dialog text %q not found in %v", want, texts)
+		}
+	}
+
+	if findEntryByPlaceholder(popup.Content, "Motivo opcional") == nil {
+		t.Fatal("localized optional reason placeholder not found")
+	}
+
+	options := selectOptions(popup.Content)
+	for _, want := range []string{"Sem motivo", "Substituída", "Comprometida", "Aposentada"} {
+		if !options[want] {
+			t.Fatalf("localized revoke reason option %q not found in %v", want, options)
+		}
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Revogar", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized revoke button %q not found in %v", want, buttons)
+		}
+	}
+}
+
+func TestLocalizedRevocationReasonFromLabel(t *testing.T) {
+	tests := []struct {
+		label string
+		want  packet.ReasonForRevocation
+	}{
+		{label: "Sem motivo", want: packet.NoReason},
+		{label: "Substituída", want: packet.KeySuperseded},
+		{label: "Comprometida", want: packet.KeyCompromised},
+		{label: "Aposentada", want: packet.KeyRetired},
+	}
+	for _, tt := range tests {
+		if got := revocationReasonFromLabel(tt.label); got != tt.want {
+			t.Fatalf("revocationReasonFromLabel(%q) = %v, want %v", tt.label, got, tt.want)
+		}
 	}
 }
 

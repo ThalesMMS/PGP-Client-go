@@ -17,13 +17,8 @@ internal/ui/keyring.go	"No reason"	backlog	NewSelect
 internal/ui/keyring.go	"Retired"	backlog	NewSelect
 internal/ui/keyring.go	"Superseded"	backlog	NewSelect
 internal/ui/keyring.go	"Optional reason"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"The revocation will be embedded in the local key and exported with the certificate."	backlog	NewLabel
 internal/ui/keyring.go	"Reason"	backlog	NewFormItem
 internal/ui/keyring.go	"Description"	backlog	NewFormItem
-internal/ui/keyring.go	"Key revoked"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Revoke"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Revoke key"	backlog	NewCustomConfirm
-internal/ui/keyring.go	"Revoking key..."	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Generate certificate"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Apply certificate"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Revocation certificate saved"	backlog	setStatus

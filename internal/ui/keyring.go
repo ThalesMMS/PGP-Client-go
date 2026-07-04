@@ -580,20 +580,21 @@ func (d *Desktop) showFingerprintComparison(info model.KeyInfo) {
 }
 
 func (d *Desktop) showRevokeKey(info model.KeyInfo) {
-	reason := widget.NewSelect([]string{"No reason", "Superseded", "Compromised", "Retired"}, nil)
-	reason.SetSelected("No reason")
+	reasonOptions := revocationReasonOptions(d.service.Settings().Language)
+	reason := widget.NewSelect(reasonOptions, nil)
+	reason.SetSelected(reasonOptions[0])
 	details := widget.NewMultiLineEntry()
-	details.SetPlaceHolder("Optional reason")
+	details.SetPlaceHolder(d.tr(textRevocationOptional))
 	passphrase := widget.NewPasswordEntry()
 	content := container.NewVBox(
-		widget.NewLabel("The revocation will be embedded in the local key and exported with the certificate."),
+		widget.NewLabel(d.tr(textRevocationWarning)),
 		widget.NewForm(
-			widget.NewFormItem("Reason", reason),
-			widget.NewFormItem("Description", details),
-			widget.NewFormItem("Passphrase", passphrase),
+			widget.NewFormItem(d.tr(textRevocationReason), reason),
+			widget.NewFormItem(d.tr(textRevocationDescription), details),
+			widget.NewFormItem(d.tr(textRevocationPassphrase), passphrase),
 		),
 	)
-	prompt := dialog.NewCustomConfirm("Revoke key", "Revoke", "Cancel", content, func(ok bool) {
+	prompt := dialog.NewCustomConfirm(d.tr(textRevocationTitle), d.tr(textRevocationAction), d.tr(textActionCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}
@@ -601,25 +602,34 @@ func (d *Desktop) showRevokeKey(info model.KeyInfo) {
 		secret := []byte(passphrase.Text)
 		description := details.Text
 		passphrase.SetText("")
-		d.runAsync("Revoking key...", func() error {
+		d.runAsync(d.tr(textRevocationRunning), func() error {
 			return d.service.RevokeKey(info.Fingerprint, secret, code, description)
 		}, func() {
 			_ = d.reloadKeys()
 			d.showPage(pageKeyring)
-			d.setStatus("Key revoked")
+			d.setStatus(d.tr(textRevocationStatus))
 		})
 	}, d.window)
 	prompt.Resize(fyne.NewSize(560, 360))
 	prompt.Show()
 }
 
+func revocationReasonOptions(language string) []string {
+	return []string{
+		localize(language, textRevocationReasonNone),
+		localize(language, textRevocationReasonSuper),
+		localize(language, textRevocationReasonComp),
+		localize(language, textRevocationReasonRetired),
+	}
+}
+
 func revocationReasonFromLabel(label string) packet.ReasonForRevocation {
 	switch label {
-	case "Superseded":
+	case "Superseded", localize("pt-BR", textRevocationReasonSuper):
 		return packet.KeySuperseded
-	case "Compromised":
+	case "Compromised", localize("pt-BR", textRevocationReasonComp):
 		return packet.KeyCompromised
-	case "Retired":
+	case "Retired", localize("pt-BR", textRevocationReasonRetired):
 		return packet.KeyRetired
 	default:
 		return packet.NoReason

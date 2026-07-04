@@ -152,6 +152,19 @@ const (
 	textKeyDeleteTitle          = "keydelete.title"
 	textKeyDeleteConfirm        = "keydelete.confirm"
 	textKeyDeleteStatus         = "keydelete.status"
+	textRevocationReasonNone    = "revocation.reason.none"
+	textRevocationReasonSuper   = "revocation.reason.superseded"
+	textRevocationReasonComp    = "revocation.reason.compromised"
+	textRevocationReasonRetired = "revocation.reason.retired"
+	textRevocationReason        = "revocation.reason"
+	textRevocationDescription   = "revocation.description"
+	textRevocationPassphrase    = "revocation.passphrase"
+	textRevocationOptional      = "revocation.optional_reason"
+	textRevocationWarning       = "revocation.warning"
+	textRevocationTitle         = "revocation.title"
+	textRevocationAction        = "revocation.action"
+	textRevocationRunning       = "revocation.running"
+	textRevocationStatus        = "revocation.status"
 	textExpirationTitle         = "expiration.title"
 	textExpirationDate          = "expiration.date"
 	textExpirationNever         = "expiration.never"
@@ -427,6 +440,19 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeyDeleteTitle:          "Delete key",
 	textKeyDeleteConfirm:        "Delete %s from the local keyring? This action cannot be undone.",
 	textKeyDeleteStatus:         "Key deleted",
+	textRevocationReasonNone:    "No reason",
+	textRevocationReasonSuper:   "Superseded",
+	textRevocationReasonComp:    "Compromised",
+	textRevocationReasonRetired: "Retired",
+	textRevocationReason:        "Reason",
+	textRevocationDescription:   "Description",
+	textRevocationPassphrase:    "Passphrase",
+	textRevocationOptional:      "Optional reason",
+	textRevocationWarning:       "The revocation will be embedded in the local key and exported with the certificate.",
+	textRevocationTitle:         "Revoke key",
+	textRevocationAction:        "Revoke",
+	textRevocationRunning:       "Revoking key...",
+	textRevocationStatus:        "Key revoked",
 	textExpirationTitle:         "Edit expiration",
 	textExpirationDate:          "Expiration date",
 	textExpirationNever:         "Never expire",
@@ -702,6 +728,19 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeyDeleteTitle:          "Excluir chave",
 	textKeyDeleteConfirm:        "Excluir %s do chaveiro local? Esta ação não pode ser desfeita.",
 	textKeyDeleteStatus:         "Chave excluída",
+	textRevocationReasonNone:    "Sem motivo",
+	textRevocationReasonSuper:   "Substituída",
+	textRevocationReasonComp:    "Comprometida",
+	textRevocationReasonRetired: "Aposentada",
+	textRevocationReason:        "Motivo",
+	textRevocationDescription:   "Descrição",
+	textRevocationPassphrase:    "Senha",
+	textRevocationOptional:      "Motivo opcional",
+	textRevocationWarning:       "A revogação será embutida na chave local e exportada com o certificado.",
+	textRevocationTitle:         "Revogar chave",
+	textRevocationAction:        "Revogar",
+	textRevocationRunning:       "Revogando chave...",
+	textRevocationStatus:        "Chave revogada",
 	textExpirationTitle:         "Editar expiração",
 	textExpirationDate:          "Data de expiração",
 	textExpirationNever:         "Nunca expirar",
