@@ -78,6 +78,7 @@ func New(service *pgpcore.Service) (*Desktop, error) {
 	if err := desktop.reloadKeys(); err != nil {
 		return nil, err
 	}
+	desktop.installLifecycleLocks()
 	desktop.buildWindow()
 	desktop.showBackupReminder()
 	return desktop, nil
@@ -201,8 +202,7 @@ func (d *Desktop) buildSidebar() fyne.CanvasObject {
 	settingsButton := widget.NewButtonWithIcon("Preferences", theme.SettingsIcon(), d.showSettings)
 	settingsButton.Alignment = widget.ButtonAlignLeading
 	lockButton := widget.NewButtonWithIcon("Lock now", theme.LogoutIcon(), func() {
-		d.service.LockNow()
-		d.setStatus("Sensitive session locked")
+		d.lockSensitiveSession("Sensitive session locked")
 	})
 	lockButton.Alignment = widget.ButtonAlignLeading
 
@@ -240,8 +240,7 @@ func (d *Desktop) mainMenu() *fyne.MainMenu {
 		fyne.NewMenu("Keys",
 			fyne.NewMenuItem("Search server...", d.showKeyserverSearch),
 			fyne.NewMenuItem("Lock session", func() {
-				d.service.LockNow()
-				d.setStatus("Sensitive session locked")
+				d.lockSensitiveSession("Sensitive session locked")
 			}),
 		),
 		fyne.NewMenu("Help",
@@ -289,6 +288,20 @@ func (d *Desktop) reloadKeys() error {
 func (d *Desktop) setStatus(text string) {
 	d.status.SetText(text)
 	d.setRevealPath("")
+}
+
+func (d *Desktop) installLifecycleLocks() {
+	d.app.Lifecycle().SetOnExitedForeground(func() {
+		d.lockSensitiveSession("Sensitive session locked after app moved to background")
+	})
+	d.app.Lifecycle().SetOnStopped(func() {
+		d.lockSensitiveSession("Sensitive session locked")
+	})
+}
+
+func (d *Desktop) lockSensitiveSession(status string) {
+	d.service.LockNow()
+	d.setStatus(status)
 }
 
 func (d *Desktop) setOutputStatus(text, path string) {

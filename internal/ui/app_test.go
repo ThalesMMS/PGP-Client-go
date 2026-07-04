@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -96,6 +97,56 @@ func TestBackupReminderDecisionSkipsNotificationWhenDisabledOrCurrent(t *testing
 				t.Fatalf("decision = %+v, want no reminder", decision)
 			}
 		})
+	}
+}
+
+func TestDesktopLifecycleLockClearsCachedPassphrases(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Sign(model.SignRequest{
+		Data:              []byte("cached passphrase check"),
+		SignerFingerprint: alice.Fingerprint,
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	}); err != nil {
+		t.Fatalf("expected generated key passphrase to be cached: %v", err)
+	}
+
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.lockSensitiveSession("test lifecycle lock")
+
+	_, err = service.Sign(model.SignRequest{
+		Data:              []byte("cached passphrase check"),
+		SignerFingerprint: alice.Fingerprint,
+		Mode:              model.SignatureDetached,
+		Armor:             true,
+	})
+	var required *model.PassphraseRequiredError
+	if !errors.As(err, &required) {
+		t.Fatalf("expected passphrase prompt after lifecycle lock, got %v", err)
+	}
+	if desktop.status.Text != "test lifecycle lock" {
+		t.Fatalf("status = %q", desktop.status.Text)
 	}
 }
 
