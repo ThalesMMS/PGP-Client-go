@@ -32,6 +32,28 @@ const (
 	textSettingsSaved        = "settings.saved"
 	textSettingsGeneral      = "settings.general"
 	textSettingsLanguage     = "settings.language"
+	textSettingsEncryption   = "settings.encryption"
+	textSettingsDefaultAlg   = "settings.default_algorithm"
+	textSettingsDefaultSize  = "settings.default_key_size"
+	textSettingsDefaultExp   = "settings.default_expiration_days"
+	textSettingsDefaultArmor = "settings.default_armor"
+	textSettingsSecurity     = "settings.security"
+	textSettingsRemember     = "settings.remember_passphrases"
+	textSettingsCache        = "settings.passphrase_cache_minutes"
+	textSettingsConfirmDel   = "settings.confirm_delete"
+	textSettingsWarnTrust    = "settings.warn_untrusted"
+	textSettingsInterface    = "settings.interface"
+	textSettingsShowFullID   = "settings.show_full_key_id"
+	textSettingsNetwork      = "settings.network_backup"
+	textSettingsKeyserver    = "settings.keyserver"
+	textSettingsServer       = "settings.server"
+	textSettingsInsecureHTTP = "settings.insecure_http"
+	textSettingsBackup       = "settings.backup"
+	textSettingsBackupEnable = "settings.backup_enable"
+	textSettingsBackupDays   = "settings.backup_days"
+	textSettingsErrExpiry    = "settings.error.expiry"
+	textSettingsErrCache     = "settings.error.cache"
+	textSettingsErrBackup    = "settings.error.backup"
 	textKeyringLoadError     = "keyring.load_error"
 	textKeyringSearch        = "keyring.search"
 	textKeyringFilterAll     = "keyring.filter.all"
@@ -88,6 +110,28 @@ var englishText = map[string]string{
 	textSettingsSaved:        "Preferences saved",
 	textSettingsGeneral:      "General",
 	textSettingsLanguage:     "Language",
+	textSettingsEncryption:   "Encryption",
+	textSettingsDefaultAlg:   "Default algorithm",
+	textSettingsDefaultSize:  "Default key size",
+	textSettingsDefaultExp:   "Default expiration (days)",
+	textSettingsDefaultArmor: "Use ASCII armor by default",
+	textSettingsSecurity:     "Security",
+	textSettingsRemember:     "Suggest storing passphrases in the system vault",
+	textSettingsCache:        "Passphrase cache (min)",
+	textSettingsConfirmDel:   "Confirm before deleting keys",
+	textSettingsWarnTrust:    "Warn about recipients without local trust",
+	textSettingsInterface:    "Interface",
+	textSettingsShowFullID:   "Show full Key ID",
+	textSettingsNetwork:      "Network and backup",
+	textSettingsKeyserver:    "Keyserver",
+	textSettingsServer:       "Server",
+	textSettingsInsecureHTTP: "Allow HKP/HTTP search and refresh",
+	textSettingsBackup:       "Backup",
+	textSettingsBackupEnable: "Enable backup reminders",
+	textSettingsBackupDays:   "Reminder (days)",
+	textSettingsErrExpiry:    "invalid default expiration",
+	textSettingsErrCache:     "cache must be at least 1 minute",
+	textSettingsErrBackup:    "invalid backup interval",
 	textKeyringLoadError:     "Failed to load keys: %s",
 	textKeyringSearch:        "Search keys...",
 	textKeyringFilterAll:     "All",
@@ -144,6 +188,28 @@ var portugueseText = map[string]string{
 	textSettingsSaved:        "Preferências salvas",
 	textSettingsGeneral:      "Geral",
 	textSettingsLanguage:     "Idioma",
+	textSettingsEncryption:   "Criptografia",
+	textSettingsDefaultAlg:   "Algoritmo padrão",
+	textSettingsDefaultSize:  "Tamanho padrão da chave",
+	textSettingsDefaultExp:   "Expiração padrão (dias)",
+	textSettingsDefaultArmor: "Usar ASCII armor por padrão",
+	textSettingsSecurity:     "Segurança",
+	textSettingsRemember:     "Sugerir armazenamento de senhas no cofre do sistema",
+	textSettingsCache:        "Cache de senha (min)",
+	textSettingsConfirmDel:   "Confirmar antes de excluir chaves",
+	textSettingsWarnTrust:    "Avisar sobre destinatários sem confiança local",
+	textSettingsInterface:    "Interface",
+	textSettingsShowFullID:   "Mostrar ID completo da chave",
+	textSettingsNetwork:      "Rede e backup",
+	textSettingsKeyserver:    "Servidor de chaves",
+	textSettingsServer:       "Servidor",
+	textSettingsInsecureHTTP: "Permitir busca e atualização HKP/HTTP",
+	textSettingsBackup:       "Backup",
+	textSettingsBackupEnable: "Ativar lembretes de backup",
+	textSettingsBackupDays:   "Lembrete (dias)",
+	textSettingsErrExpiry:    "expiração padrão inválida",
+	textSettingsErrCache:     "o cache deve ser de pelo menos 1 minuto",
+	textSettingsErrBackup:    "intervalo de backup inválido",
 	textKeyringLoadError:     "Falha ao carregar chaves: %s",
 	textKeyringSearch:        "Buscar chaves...",
 	textKeyringFilterAll:     "Todas",

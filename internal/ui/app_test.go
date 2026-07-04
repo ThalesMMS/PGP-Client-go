@@ -166,6 +166,85 @@ func TestOperationPagesUseConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showSettings()
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("settings dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	tabs := findAppTabs(popup.Content)
+	if tabs == nil {
+		t.Fatal("settings tabs not found")
+	}
+	for _, want := range []string{"Geral", "Rede e backup"} {
+		if !tabLabels(tabs)[want] {
+			t.Fatalf("localized settings tab %q not found in %v", want, tabLabels(tabs))
+		}
+	}
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"CRIPTOGRAFIA",
+		"Algoritmo padrão",
+		"Tamanho padrão da chave",
+		"Expiração padrão (dias)",
+		"SEGURANÇA",
+		"Cache de senha (min)",
+		"INTERFACE",
+		"SERVIDOR DE CHAVES",
+		"Servidor",
+		"BACKUP",
+		"Lembrete (dias)",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized settings text %q not found in %v", want, texts)
+		}
+	}
+
+	checks := checkLabels(popup.Content)
+	for _, want := range []string{
+		"Usar ASCII armor por padrão",
+		"Sugerir armazenamento de senhas no cofre do sistema",
+		"Confirmar antes de excluir chaves",
+		"Mostrar ID completo da chave",
+		"Avisar sobre destinatários sem confiança local",
+		"Permitir busca e atualização HKP/HTTP",
+		"Ativar lembretes de backup",
+	} {
+		if !checks[want] {
+			t.Fatalf("localized settings check %q not found in %v", want, checks)
+		}
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Salvar", "Cancelar"} {
+		if !buttons[want] {
+			t.Fatalf("localized settings button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
 	decision := backupReminderDecisionFor(model.Settings{
 		BackupReminderEnabled: true,
@@ -839,12 +918,52 @@ func textLabels(object fyne.CanvasObject) map[string]bool {
 	return labels
 }
 
+func checkLabels(object fyne.CanvasObject) map[string]bool {
+	labels := make(map[string]bool)
+	collectCheckLabels(object, labels)
+	return labels
+}
+
+func collectCheckLabels(object fyne.CanvasObject, labels map[string]bool) {
+	if check, ok := object.(*widget.Check); ok {
+		labels[check.Text] = true
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			collectCheckLabels(item.Widget, labels)
+		}
+	}
+	if tabs, ok := object.(*container.AppTabs); ok {
+		for _, item := range tabs.Items {
+			collectCheckLabels(item.Content, labels)
+		}
+	}
+	if scroll, ok := object.(*container.Scroll); ok {
+		collectCheckLabels(scroll.Content, labels)
+	}
+	if split, ok := object.(*container.Split); ok {
+		collectCheckLabels(split.Leading, labels)
+		collectCheckLabels(split.Trailing, labels)
+	}
+	if group, ok := object.(*fyne.Container); ok {
+		for _, child := range group.Objects {
+			collectCheckLabels(child, labels)
+		}
+	}
+}
+
 func collectTextLabels(object fyne.CanvasObject, labels map[string]bool) {
 	if label, ok := object.(*widget.Label); ok {
 		labels[label.Text] = true
 	}
 	if text, ok := object.(*canvas.Text); ok {
 		labels[text.Text] = true
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			labels[item.Text] = true
+			collectTextLabels(item.Widget, labels)
+		}
 	}
 	if tabs, ok := object.(*container.AppTabs); ok {
 		for _, item := range tabs.Items {
@@ -868,6 +987,11 @@ func collectTextLabels(object fyne.CanvasObject, labels map[string]bool) {
 func collectButtonLabels(object fyne.CanvasObject, labels map[string]bool) {
 	if button, ok := object.(*widget.Button); ok {
 		labels[button.Text] = true
+	}
+	if form, ok := object.(*widget.Form); ok {
+		for _, item := range form.Items {
+			collectButtonLabels(item.Widget, labels)
+		}
 	}
 	if tabs, ok := object.(*container.AppTabs); ok {
 		for _, item := range tabs.Items {

@@ -17,7 +17,7 @@ func (d *Desktop) showSettings() {
 	current := d.service.Settings()
 	language := widget.NewSelect(languageOptions(), nil)
 	language.SetSelected(languageLabel(current.Language))
-	armor := widget.NewCheck("Use ASCII armor by default", nil)
+	armor := widget.NewCheck(d.tr(textSettingsDefaultArmor), nil)
 	armor.SetChecked(current.DefaultArmor)
 	algorithm := widget.NewSelect(keyAlgorithmOptions(), nil)
 	bits := widget.NewSelect(nil, nil)
@@ -28,24 +28,24 @@ func (d *Desktop) showSettings() {
 	setKeySizeOptions(bits, algorithm.Selected, current.DefaultKeyBits)
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(current.DefaultExpiryDays))
-	remember := widget.NewCheck("Suggest storing passphrases in the system vault", nil)
+	remember := widget.NewCheck(d.tr(textSettingsRemember), nil)
 	remember.SetChecked(current.RememberPassphrases)
 	cache := widget.NewEntry()
 	cache.SetText(strconv.Itoa(current.PassphraseCacheMinutes))
-	confirmDelete := widget.NewCheck("Confirm before deleting keys", nil)
+	confirmDelete := widget.NewCheck(d.tr(textSettingsConfirmDel), nil)
 	confirmDelete.SetChecked(current.ConfirmBeforeDelete)
-	showFullID := widget.NewCheck("Show full Key ID", nil)
+	showFullID := widget.NewCheck(d.tr(textSettingsShowFullID), nil)
 	showFullID.SetChecked(current.ShowFullKeyID)
-	warnTrust := widget.NewCheck("Warn about recipients without local trust", nil)
+	warnTrust := widget.NewCheck(d.tr(textSettingsWarnTrust), nil)
 	warnTrust.SetChecked(current.WarnOnUntrustedRecipient)
 	keyserver := widget.NewSelectEntry([]string{
 		"https://keys.openpgp.org",
 		"https://keyserver.ubuntu.com",
 	})
 	keyserver.SetText(current.DefaultKeyserver)
-	insecureLookup := widget.NewCheck("Allow HKP/HTTP search and refresh", nil)
+	insecureLookup := widget.NewCheck(d.tr(textSettingsInsecureHTTP), nil)
 	insecureLookup.SetChecked(current.AllowInsecureKeyserverLookup)
-	backupReminder := widget.NewCheck("Enable backup reminders", nil)
+	backupReminder := widget.NewCheck(d.tr(textSettingsBackupEnable), nil)
 	backupReminder.SetChecked(current.BackupReminderEnabled)
 	backupDays := widget.NewEntry()
 	backupDays.SetText(strconv.Itoa(current.BackupReminderDays))
@@ -59,38 +59,38 @@ func (d *Desktop) showSettings() {
 	backupReminder.OnChanged(backupReminder.Checked)
 
 	general := container.NewVBox(
-		section("Encryption",
+		section(d.tr(textSettingsEncryption),
 			widget.NewForm(
-				widget.NewFormItem("Default algorithm", algorithm),
-				widget.NewFormItem("Default key size", bits),
-				widget.NewFormItem("Default expiration (days)", expiry),
+				widget.NewFormItem(d.tr(textSettingsDefaultAlg), algorithm),
+				widget.NewFormItem(d.tr(textSettingsDefaultSize), bits),
+				widget.NewFormItem(d.tr(textSettingsDefaultExp), expiry),
 			),
 			armor,
 		),
-		section("Security",
+		section(d.tr(textSettingsSecurity),
 			remember,
-			widget.NewForm(widget.NewFormItem("Passphrase cache (min)", cache)),
+			widget.NewForm(widget.NewFormItem(d.tr(textSettingsCache), cache)),
 			confirmDelete,
 			warnTrust,
 		),
-		section("Interface",
+		section(d.tr(textSettingsInterface),
 			widget.NewForm(widget.NewFormItem(d.tr(textSettingsLanguage), language)),
 			showFullID,
 		),
 	)
 	network := container.NewVBox(
-		section("Keyserver",
-			widget.NewForm(widget.NewFormItem("Server", keyserver)),
+		section(d.tr(textSettingsKeyserver),
+			widget.NewForm(widget.NewFormItem(d.tr(textSettingsServer), keyserver)),
 			insecureLookup,
 		),
-		section("Backup",
+		section(d.tr(textSettingsBackup),
 			backupReminder,
-			widget.NewForm(widget.NewFormItem("Reminder (days)", backupDays)),
+			widget.NewForm(widget.NewFormItem(d.tr(textSettingsBackupDays), backupDays)),
 		),
 	)
 	tabs := container.NewAppTabs(
 		container.NewTabItem(d.tr(textSettingsGeneral), container.NewVScroll(general)),
-		container.NewTabItem("Network and backup", container.NewVScroll(network)),
+		container.NewTabItem(d.tr(textSettingsNetwork), container.NewVScroll(network)),
 	)
 	tabs.SetTabLocation(container.TabLocationTop)
 
@@ -105,17 +105,17 @@ func (d *Desktop) showSettings() {
 		}
 		expiryDays, err := strconv.Atoi(strings.TrimSpace(expiry.Text))
 		if err != nil || expiryDays < 0 {
-			dialog.ShowError(errors.New("invalid default expiration"), d.window)
+			dialog.ShowError(errors.New(d.tr(textSettingsErrExpiry)), d.window)
 			return
 		}
 		cacheMinutes, err := strconv.Atoi(strings.TrimSpace(cache.Text))
 		if err != nil || cacheMinutes < 1 {
-			dialog.ShowError(errors.New("cache must be at least 1 minute"), d.window)
+			dialog.ShowError(errors.New(d.tr(textSettingsErrCache)), d.window)
 			return
 		}
 		reminderDays, err := strconv.Atoi(strings.TrimSpace(backupDays.Text))
 		if err != nil || reminderDays < 0 {
-			dialog.ShowError(errors.New("invalid backup interval"), d.window)
+			dialog.ShowError(errors.New(d.tr(textSettingsErrBackup)), d.window)
 			return
 		}
 		settings := model.Settings{

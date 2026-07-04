@@ -232,25 +232,3 @@ internal/ui/operations.go	"Original data"	backlog	NewFormItem
 internal/ui/operations.go	"Signature/message"	backlog	NewFormItem
 internal/ui/operations.go	"Verified output (inline)"	backlog	NewFormItem
 internal/ui/operations.go	"verified.bin"	technical	NewFormItem
-internal/ui/settings.go	"Use ASCII armor by default"	backlog	NewCheck
-internal/ui/settings.go	"Suggest storing passphrases in the system vault"	backlog	NewCheck
-internal/ui/settings.go	"Confirm before deleting keys"	backlog	NewCheck
-internal/ui/settings.go	"Show full Key ID"	backlog	NewCheck
-internal/ui/settings.go	"Warn about recipients without local trust"	backlog	NewCheck
-internal/ui/settings.go	"Allow HKP/HTTP search and refresh"	backlog	NewCheck
-internal/ui/settings.go	"Enable backup reminders"	backlog	NewCheck
-internal/ui/settings.go	"Encryption"	backlog	section
-internal/ui/settings.go	"Default algorithm"	backlog	section
-internal/ui/settings.go	"Default expiration (days)"	backlog	section
-internal/ui/settings.go	"Default key size"	backlog	section
-internal/ui/settings.go	"Security"	backlog	section
-internal/ui/settings.go	"Passphrase cache (min)"	backlog	section
-internal/ui/settings.go	"Interface"	backlog	section
-internal/ui/settings.go	"Keyserver"	backlog	section
-internal/ui/settings.go	"Server"	backlog	section
-internal/ui/settings.go	"Backup"	backlog	section
-internal/ui/settings.go	"Reminder (days)"	backlog	section
-internal/ui/settings.go	"Network and backup"	backlog	NewTabItem
-internal/ui/settings.go	"cache must be at least 1 minute"	backlog	NewCustomConfirm
-internal/ui/settings.go	"invalid backup interval"	backlog	NewCustomConfirm
-internal/ui/settings.go	"invalid default expiration"	backlog	NewCustomConfirm
