@@ -357,6 +357,117 @@ func TestSystemLifecycleEventLocksSensitiveSession(t *testing.T) {
 	}
 }
 
+func TestEnteredForegroundRefreshesKeysAndActivePage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageEncrypt)
+
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Bob",
+		Email:      "bob@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("bob-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	lifecycle, ok := desktop.app.Lifecycle().(interface{ OnEnteredForeground() func() })
+	if !ok || lifecycle.OnEnteredForeground() == nil {
+		t.Fatal("entered-foreground refresh hook is not installed")
+	}
+	lifecycle.OnEnteredForeground()()
+
+	if len(desktop.keys) != 2 {
+		t.Fatalf("desktop keys = %d, want 2 after foreground refresh", len(desktop.keys))
+	}
+	recipients := findCheckGroup(desktop.content)
+	if recipients == nil {
+		t.Fatal("encrypt recipients not found")
+	}
+	if !containsOptionWithPrefix(recipients.Options, "Bob ") {
+		t.Fatalf("recipient options = %v, want Bob after foreground refresh", recipients.Options)
+	}
+}
+
+func TestKeyValidityNotificationRefreshesKeysAndActivePage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	var refresh func()
+	desktop, err := newDesktopWithOptions(service, desktopOptions{
+		keyValidity: keyValidityNotifierFunc(func(fn func()) func() {
+			refresh = fn
+			return func() {}
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageEncrypt)
+
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Carol",
+		Email:      "carol@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("carol-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if refresh == nil {
+		t.Fatal("key-validity refresh handler was not installed")
+	}
+	refresh()
+
+	if len(desktop.keys) != 2 {
+		t.Fatalf("desktop keys = %d, want 2 after validity refresh", len(desktop.keys))
+	}
+	recipients := findCheckGroup(desktop.content)
+	if recipients == nil {
+		t.Fatal("encrypt recipients not found")
+	}
+	if !containsOptionWithPrefix(recipients.Options, "Carol ") {
+		t.Fatalf("recipient options = %v, want Carol after validity refresh", recipients.Options)
+	}
+}
+
 func TestOpenPathRoutesToFileWorkflow(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
@@ -530,6 +641,15 @@ func findCheckGroup(object fyne.CanvasObject) *widget.CheckGroup {
 		}
 	}
 	return nil
+}
+
+func containsOptionWithPrefix(options []string, prefix string) bool {
+	for _, option := range options {
+		if strings.HasPrefix(option, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func buttonLabels(object fyne.CanvasObject) map[string]bool {

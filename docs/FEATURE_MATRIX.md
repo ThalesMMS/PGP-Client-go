@@ -22,7 +22,7 @@ Status values:
 | Key generation algorithms | RSA, ECDSA P-256/P-384/P-521 and EdDSA Ed25519/X25519 | Parity | Go generates RSA 2048, 3072 or 4096-bit keys, ECDSA P-256/P-384/P-521 keys and EdDSA 256-bit keys. |
 | Key generation options | Identity, expiration, passphrase protection and saved passphrase support | Parity | Go supports name, email, comment, algorithm, supported key size, expiration days, passphrase and optional system-vault storage. |
 | Expiration editing | Existing supported secret keys can have expiration changed | Parity | Go edits supported secret-key expiration from key details and the CLI, including clearing expiration to "never". |
-| Expiration enforcement | Expired keys are excluded/rejected for encryption and signing | Parity | Go recipient and signer selectors filter expired keys; service extraction recomputes expiration from loaded key material. |
+| Expiration enforcement | Expired keys are excluded/rejected for encryption and signing | Parity | Go recipient and signer selectors filter expired keys; service extraction recomputes expiration from loaded key material, and the UI refreshes cached key validity on app foreground plus macOS system-clock and calendar-day changes. |
 | Revocation workflow | Generate, import and apply revocation certificates; manage revocation from key details | Parity | Go can revoke a local secret key in place, generate armored revocation certificates from key details or CLI, and apply a saved certificate to the matching local key. |
 | Import keys | Public and private key import | Parity | Go accepts binary or ASCII-armored OpenPGP key bundles. |
 | Export keys | Public and private key export for sharing or backup | Parity | Go exports public or private keys as ASCII-armored text by default or binary OpenPGP packets from the GUI format chooser and CLI `--armor=false`. |
@@ -97,6 +97,8 @@ Go/Fyne app:
 - `internal/pgp/keyserver.go`
 - `internal/ui/app.go`
 - `internal/ui/i18n.go`
+- `internal/ui/key_validity_refresh.go`
+- `internal/ui/key_validity_refresh_darwin.go`
 - `internal/ui/keyring.go`
 - `internal/ui/operations.go`
 - `internal/ui/system_lifecycle.go`

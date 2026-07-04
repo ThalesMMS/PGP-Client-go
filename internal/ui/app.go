@@ -4,6 +4,7 @@ import (
 	"context"
 	"embed"
 	"errors"
+	"fmt"
 	"image/color"
 	"io"
 	"os"
@@ -56,6 +57,7 @@ type Desktop struct {
 	activeMu     sync.Mutex
 	activeCancel context.CancelFunc
 	stopSystem   func()
+	stopValidity func()
 
 	navButtons map[pageID]*widget.Button
 }
@@ -63,11 +65,13 @@ type Desktop struct {
 func New(service *pgpcore.Service) (*Desktop, error) {
 	return newDesktopWithOptions(service, desktopOptions{
 		systemLifecycle: newSystemLifecycleNotifier(),
+		keyValidity:     newKeyValidityNotifier(),
 	})
 }
 
 type desktopOptions struct {
 	systemLifecycle systemLifecycleNotifier
+	keyValidity     keyValidityNotifier
 }
 
 func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*Desktop, error) {
@@ -97,6 +101,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		return nil, err
 	}
 	desktop.installLifecycleLocks(options.systemLifecycle)
+	desktop.installKeyValidityRefresh(options.keyValidity)
 	desktop.buildWindow()
 	desktop.showBackupReminder()
 	return desktop, nil
@@ -310,18 +315,28 @@ func (d *Desktop) reloadKeys() error {
 	return nil
 }
 
+func (d *Desktop) refreshKeyValidity() {
+	if err := d.reloadKeys(); err != nil {
+		d.setStatus(fmt.Sprintf(d.tr(textKeyringLoadError), errorText(err)))
+		return
+	}
+	d.showPage(d.page)
+}
+
 func (d *Desktop) setStatus(text string) {
 	d.status.SetText(text)
 	d.setRevealPath("")
 }
 
 func (d *Desktop) installLifecycleLocks(systemLifecycle systemLifecycleNotifier) {
+	d.app.Lifecycle().SetOnEnteredForeground(d.refreshKeyValidity)
 	d.app.Lifecycle().SetOnExitedForeground(func() {
 		d.lockSensitiveSession("Sensitive session locked after app moved to background")
 	})
 	d.app.Lifecycle().SetOnStopped(func() {
 		d.lockSensitiveSession("Sensitive session locked")
 		d.stopSystemLifecycleLocks()
+		d.stopKeyValidityRefresh()
 	})
 	if systemLifecycle == nil {
 		return
@@ -329,6 +344,13 @@ func (d *Desktop) installLifecycleLocks(systemLifecycle systemLifecycleNotifier)
 	d.stopSystem = systemLifecycle.Start(func(event systemLifecycleEvent) {
 		d.lockSensitiveSession(event.status(d.tr(textStatusLockedSystem)))
 	})
+}
+
+func (d *Desktop) installKeyValidityRefresh(keyValidity keyValidityNotifier) {
+	if keyValidity == nil {
+		return
+	}
+	d.stopValidity = keyValidity.Start(d.refreshKeyValidity)
 }
 
 func (d *Desktop) lockSensitiveSession(status string) {
@@ -343,6 +365,15 @@ func (d *Desktop) stopSystemLifecycleLocks() {
 	}
 	stop := d.stopSystem
 	d.stopSystem = nil
+	stop()
+}
+
+func (d *Desktop) stopKeyValidityRefresh() {
+	if d.stopValidity == nil {
+		return
+	}
+	stop := d.stopValidity
+	d.stopValidity = nil
 	stop()
 }
 
