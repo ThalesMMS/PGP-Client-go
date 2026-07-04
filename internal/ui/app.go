@@ -105,7 +105,7 @@ type backupReminderDecision struct {
 }
 
 func backupReminderDecisionFor(settings model.Settings, now time.Time) backupReminderDecision {
-	if settings.BackupReminderDays <= 0 {
+	if !settings.BackupReminderEnabled || settings.BackupReminderDays <= 0 {
 		return backupReminderDecision{}
 	}
 	if settings.LastBackupAt == nil {

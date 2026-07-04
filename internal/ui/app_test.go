@@ -53,7 +53,10 @@ func TestDesktopPagesRender(t *testing.T) {
 }
 
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing.T) {
-	decision := backupReminderDecisionFor(model.Settings{BackupReminderDays: 30}, time.Date(2026, 7, 4, 12, 0, 0, 0, time.UTC))
+	decision := backupReminderDecisionFor(model.Settings{
+		BackupReminderEnabled: true,
+		BackupReminderDays:    30,
+	}, time.Date(2026, 7, 4, 12, 0, 0, 0, time.UTC))
 	if decision.Status != "Backup recommended: no backup recorded" {
 		t.Fatalf("status = %q", decision.Status)
 	}
@@ -68,8 +71,9 @@ func TestBackupReminderDecisionCreatesNotificationWhenBackupIsMissing(t *testing
 func TestBackupReminderDecisionCreatesNotificationWhenBackupIsOverdue(t *testing.T) {
 	lastBackup := time.Date(2026, 5, 1, 9, 30, 0, 0, time.Local)
 	decision := backupReminderDecisionFor(model.Settings{
-		BackupReminderDays: 30,
-		LastBackupAt:       &lastBackup,
+		BackupReminderEnabled: true,
+		BackupReminderDays:    30,
+		LastBackupAt:          &lastBackup,
 	}, lastBackup.Add(31*24*time.Hour))
 	if decision.Status != "Backup recommended: last backup on 2026-05-01" {
 		t.Fatalf("status = %q", decision.Status)
@@ -88,8 +92,9 @@ func TestBackupReminderDecisionSkipsNotificationWhenDisabledOrCurrent(t *testing
 		name     string
 		settings model.Settings
 	}{
-		{name: "disabled", settings: model.Settings{BackupReminderDays: 0, LastBackupAt: &lastBackup}},
-		{name: "current", settings: model.Settings{BackupReminderDays: 30, LastBackupAt: &lastBackup}},
+		{name: "disabled", settings: model.Settings{BackupReminderEnabled: false, BackupReminderDays: 30}},
+		{name: "zero interval", settings: model.Settings{BackupReminderEnabled: true, BackupReminderDays: 0, LastBackupAt: &lastBackup}},
+		{name: "current", settings: model.Settings{BackupReminderEnabled: true, BackupReminderDays: 30, LastBackupAt: &lastBackup}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			decision := backupReminderDecisionFor(tt.settings, lastBackup.Add(24*time.Hour))

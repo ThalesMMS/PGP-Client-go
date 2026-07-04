@@ -43,8 +43,18 @@ func (d *Desktop) showSettings() {
 	keyserver.SetText(current.DefaultKeyserver)
 	insecureLookup := widget.NewCheck("Allow HKP/HTTP search and refresh", nil)
 	insecureLookup.SetChecked(current.AllowInsecureKeyserverLookup)
+	backupReminder := widget.NewCheck("Enable backup reminders", nil)
+	backupReminder.SetChecked(current.BackupReminderEnabled)
 	backupDays := widget.NewEntry()
 	backupDays.SetText(strconv.Itoa(current.BackupReminderDays))
+	backupReminder.OnChanged = func(checked bool) {
+		if checked {
+			backupDays.Enable()
+			return
+		}
+		backupDays.Disable()
+	}
+	backupReminder.OnChanged(backupReminder.Checked)
 
 	general := container.NewVBox(
 		section("Encryption",
@@ -69,7 +79,8 @@ func (d *Desktop) showSettings() {
 			insecureLookup,
 		),
 		section("Backup",
-			widget.NewForm(widget.NewFormItem("Reminder (days; 0 disables)", backupDays)),
+			backupReminder,
+			widget.NewForm(widget.NewFormItem("Reminder (days)", backupDays)),
 		),
 	)
 	tabs := container.NewAppTabs(
@@ -114,6 +125,7 @@ func (d *Desktop) showSettings() {
 			ShowFullKeyID:                showFullID.Checked,
 			DefaultKeyserver:             strings.TrimSpace(keyserver.Text),
 			AllowInsecureKeyserverLookup: insecureLookup.Checked,
+			BackupReminderEnabled:        backupReminder.Checked,
 			BackupReminderDays:           reminderDays,
 			LastBackupAt:                 current.LastBackupAt,
 			WarnOnUntrustedRecipient:     warnTrust.Checked,

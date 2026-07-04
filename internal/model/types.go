@@ -80,6 +80,7 @@ type Settings struct {
 	ShowFullKeyID                bool       `json:"showFullKeyID"`
 	DefaultKeyserver             string     `json:"defaultKeyserver"`
 	AllowInsecureKeyserverLookup bool       `json:"allowInsecureKeyserverLookup"`
+	BackupReminderEnabled        bool       `json:"backupReminderEnabled"`
 	BackupReminderDays           int        `json:"backupReminderDays"`
 	LastBackupAt                 *time.Time `json:"lastBackupAt,omitempty"`
 	WarnOnUntrustedRecipient     bool       `json:"warnOnUntrustedRecipient"`
