@@ -102,18 +102,8 @@ internal/ui/keyring.go	"select a result"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Keyserver"	backlog	NewCustom
 internal/ui/operations.go	"Recipients without confirmed trust"	backlog	ShowConfirm
 internal/ui/operations.go	"message.asc"	technical	section
-internal/ui/operations.go	"No verification performed"	backlog	muted
 internal/ui/operations.go	"decrypted.txt"	technical	section
 internal/ui/operations.go	"decrypted.bin"	technical	NewFormItem
-internal/ui/operations.go	"Format"	backlog	NewFormItem
 internal/ui/operations.go	"signature.asc"	technical	section
-internal/ui/operations.go	"Valid signature"	backlog	NewButtonWithIcon
 internal/ui/operations.go	"verified.txt"	technical	section
-internal/ui/operations.go	"Signature not validated"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Valid signature: "	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Verify file"	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Verifying file..."	backlog	NewButtonWithIcon
-internal/ui/operations.go	"Original data"	backlog	NewFormItem
-internal/ui/operations.go	"Signature/message"	backlog	NewFormItem
-internal/ui/operations.go	"Verified output (inline)"	backlog	NewFormItem
 internal/ui/operations.go	"verified.bin"	technical	NewFormItem

@@ -575,6 +575,53 @@ func TestVerifyTextViewUsesConfiguredLanguage(t *testing.T) {
 	}
 }
 
+func TestVerifyFileViewUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	desktop.showPage(pageVerify)
+
+	texts := textLabels(desktop.content)
+	for _, want := range []string{
+		"Formato",
+		"Dados originais",
+		"Assinatura/mensagem",
+		"Saída verificada (inline)",
+		"Nenhuma verificação realizada",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized verify file label %q not found in %v", want, texts)
+		}
+	}
+
+	buttons := buttonLabels(desktop.content)
+	if !buttons["Verificar arquivo"] {
+		t.Fatalf("localized verify file button not found in %v", buttons)
+	}
+
+	options := selectOptions(desktop.content)
+	for _, want := range []string{"Assinatura destacada", "Mensagem assinada", "Texto claro assinado"} {
+		if !options[want] {
+			t.Fatalf("localized signature mode option %q not found in %v", want, options)
+		}
+	}
+}
+
 func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

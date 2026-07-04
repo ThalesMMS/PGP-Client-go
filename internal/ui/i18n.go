@@ -217,6 +217,13 @@ const (
 	textVerifyRunning           = "verify.running"
 	textVerifyInvalid           = "verify.invalid"
 	textVerifyInvalidMissingKey = "verify.invalid_or_missing_key"
+	textVerifyFileOriginalData  = "verify.file_original_data"
+	textVerifyFileSignature     = "verify.file_signature_message"
+	textVerifyFileOutput        = "verify.file_output"
+	textVerifyFileButton        = "verify.file_button"
+	textVerifyFileRunning       = "verify.file_running"
+	textVerifyFileValidOutput   = "verify.file_valid_output"
+	textVerifyFileInvalid       = "verify.file_invalid"
 )
 
 var englishText = map[string]string{
@@ -434,6 +441,13 @@ var englishText = map[string]string{
 	textVerifyRunning:           "Verifying signature...",
 	textVerifyInvalid:           "Invalid or unverifiable signature",
 	textVerifyInvalidMissingKey: "invalid signature or missing public key",
+	textVerifyFileOriginalData:  "Original data",
+	textVerifyFileSignature:     "Signature/message",
+	textVerifyFileOutput:        "Verified output (inline)",
+	textVerifyFileButton:        "Verify file",
+	textVerifyFileRunning:       "Verifying file...",
+	textVerifyFileValidOutput:   "Valid signature: ",
+	textVerifyFileInvalid:       "Signature not validated",
 }
 
 var portugueseText = map[string]string{
@@ -651,6 +665,13 @@ var portugueseText = map[string]string{
 	textVerifyRunning:           "Verificando assinatura...",
 	textVerifyInvalid:           "Assinatura inválida ou não verificável",
 	textVerifyInvalidMissingKey: "assinatura inválida ou chave pública ausente",
+	textVerifyFileOriginalData:  "Dados originais",
+	textVerifyFileSignature:     "Assinatura/mensagem",
+	textVerifyFileOutput:        "Saída verificada (inline)",
+	textVerifyFileButton:        "Verificar arquivo",
+	textVerifyFileRunning:       "Verificando arquivo...",
+	textVerifyFileValidOutput:   "Assinatura válida: ",
+	textVerifyFileInvalid:       "Assinatura não validada",
 }
 
 func localize(language, key string) string {

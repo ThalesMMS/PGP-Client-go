@@ -709,7 +709,7 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 	bindEntryText(dataPath, &d.workflow.Verify.FileDataPath)
 	bindEntryText(signaturePath, &d.workflow.Verify.FileSignaturePath)
 	bindEntryText(outputPath, &d.workflow.Verify.FileOutputPath)
-	status := container.NewMax(muted("No verification performed"))
+	status := container.NewMax(muted(d.tr(textOperationNoVerification)))
 	bindSignatureMode(mode, modeLookup, &d.workflow.Verify.FileMode, func(value string) {
 		if modeLookup[value] == model.SignatureDetached {
 			dataPath.Enable()
@@ -718,12 +718,12 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 		}
 	})
 	var verified model.VerifyResult
-	button := widget.NewButtonWithIcon("Verify file", theme.ConfirmIcon(), func() {
+	button := widget.NewButtonWithIcon(d.tr(textVerifyFileButton), theme.ConfirmIcon(), func() {
 		dataFile := dataPath.Text
 		signatureFile := signaturePath.Text
 		outputFile := outputPath.Text
 		req := model.VerifyRequest{Mode: modeLookup[mode.Selected]}
-		d.runCancelable("Verifying file...", func(ctx context.Context) error {
+		d.runCancelable(d.tr(textVerifyFileRunning), func(ctx context.Context) error {
 			var err error
 			verified, err = d.service.VerifyFile(ctx, dataFile, signatureFile, outputFile, req)
 			return err
@@ -732,22 +732,22 @@ func (d *Desktop) buildVerifyFile() fyne.CanvasObject {
 			status.Refresh()
 			if verified.Valid {
 				if strings.TrimSpace(outputFile) != "" {
-					d.setOutputStatus("Valid signature: "+outputFile, outputFile)
+					d.setOutputStatus(d.tr(textVerifyFileValidOutput)+outputFile, outputFile)
 				} else {
-					d.setStatus("Valid signature")
+					d.setStatus(d.tr(textSignatureValid))
 				}
 			} else {
-				d.setStatus("Signature not validated")
+				d.setStatus(d.tr(textVerifyFileInvalid))
 			}
 		})
 	})
 	button.Importance = widget.HighImportance
 	content := container.NewVBox(
 		card(widget.NewForm(
-			widget.NewFormItem("Format", mode),
-			widget.NewFormItem("Original data", filePickerRow(d.window, dataPath, false, "")),
-			widget.NewFormItem("Signature/message", filePickerRow(d.window, signaturePath, false, "")),
-			widget.NewFormItem("Verified output (inline)", filePickerRow(d.window, outputPath, true, "verified.bin")),
+			widget.NewFormItem(d.tr(textOperationFormat), mode),
+			widget.NewFormItem(d.tr(textVerifyFileOriginalData), filePickerRow(d.window, dataPath, false, "")),
+			widget.NewFormItem(d.tr(textVerifyFileSignature), filePickerRow(d.window, signaturePath, false, "")),
+			widget.NewFormItem(d.tr(textVerifyFileOutput), filePickerRow(d.window, outputPath, true, "verified.bin")),
 		)),
 		status,
 		button,
