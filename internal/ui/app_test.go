@@ -733,6 +733,7 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 		"INTERFACE",
 		"SERVIDOR DE CHAVES",
 		"Servidor",
+		"Tempo limite (s)",
 		"BACKUP",
 		"Lembrete (dias)",
 	} {
@@ -753,6 +754,13 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 	} {
 		if !checks[want] {
 			t.Fatalf("localized settings check %q not found in %v", want, checks)
+		}
+	}
+
+	options := selectOptions(popup.Content)
+	for _, want := range []string{"15", "30", "60", "90"} {
+		if !options[want] {
+			t.Fatalf("settings timeout option %q not found in %v", want, options)
 		}
 	}
 

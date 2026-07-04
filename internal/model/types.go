@@ -79,6 +79,7 @@ type Settings struct {
 	ConfirmBeforeDelete          bool       `json:"confirmBeforeDelete"`
 	ShowFullKeyID                bool       `json:"showFullKeyID"`
 	DefaultKeyserver             string     `json:"defaultKeyserver"`
+	KeyserverTimeoutSeconds      int        `json:"keyserverTimeoutSeconds"`
 	AllowInsecureKeyserverLookup bool       `json:"allowInsecureKeyserverLookup"`
 	BackupReminderEnabled        bool       `json:"backupReminderEnabled"`
 	BackupReminderDays           int        `json:"backupReminderDays"`
@@ -98,9 +99,25 @@ func DefaultSettings() Settings {
 		ConfirmBeforeDelete:      true,
 		ShowFullKeyID:            true,
 		DefaultKeyserver:         "https://keys.openpgp.org",
+		KeyserverTimeoutSeconds:  DefaultKeyserverTimeoutSeconds,
 		BackupReminderDays:       30,
 		WarnOnUntrustedRecipient: true,
 	}
+}
+
+const DefaultKeyserverTimeoutSeconds = 30
+
+func SupportedKeyserverTimeoutSeconds() []int {
+	return []int{15, 30, 60, 90}
+}
+
+func SupportsKeyserverTimeoutSeconds(seconds int) bool {
+	for _, supported := range SupportedKeyserverTimeoutSeconds() {
+		if seconds == supported {
+			return true
+		}
+	}
+	return false
 }
 
 const (

@@ -585,6 +585,61 @@ func TestKeyserverInsecureTransportRequiresExplicitOptIn(t *testing.T) {
 	}
 }
 
+func TestKeyserverClientUsesConfiguredTimeout(t *testing.T) {
+	client, err := NewKeyserverClientWithOptions("https://keys.example.test", KeyserverClientOptions{
+		Timeout: 15 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.client.Timeout != 15*time.Second {
+		t.Fatalf("timeout = %s, want 15s", client.client.Timeout)
+	}
+
+	client, err = NewKeyserverClientWithOptions("https://keys.example.test", KeyserverClientOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := time.Duration(model.DefaultKeyserverTimeoutSeconds) * time.Second
+	if client.client.Timeout != want {
+		t.Fatalf("default timeout = %s, want %s", client.client.Timeout, want)
+	}
+}
+
+func TestSaveSettingsPersistsKeyserverTimeout(t *testing.T) {
+	service := newTestService(t)
+	settings := service.Settings()
+	settings.KeyserverTimeoutSeconds = 90
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	persisted := service.Settings()
+	if persisted.KeyserverTimeoutSeconds != 90 {
+		t.Fatalf("timeout setting = %d, want 90", persisted.KeyserverTimeoutSeconds)
+	}
+	client, err := service.keyserverClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.client.Timeout != 90*time.Second {
+		t.Fatalf("client timeout = %s, want 1m30s", client.client.Timeout)
+	}
+
+	persisted.KeyserverTimeoutSeconds = 0
+	if err := service.SaveSettings(persisted); err != nil {
+		t.Fatal(err)
+	}
+	if got := service.Settings().KeyserverTimeoutSeconds; got != model.DefaultKeyserverTimeoutSeconds {
+		t.Fatalf("normalized timeout = %d, want %d", got, model.DefaultKeyserverTimeoutSeconds)
+	}
+
+	persisted.KeyserverTimeoutSeconds = 45
+	if err := service.SaveSettings(persisted); err == nil {
+		t.Fatal("expected unsupported keyserver timeout to be rejected")
+	}
+}
+
 func TestSaveSettingsAllowsInsecureKeyserverOnlyWithOptIn(t *testing.T) {
 	service := newTestService(t)
 	settings := service.Settings()

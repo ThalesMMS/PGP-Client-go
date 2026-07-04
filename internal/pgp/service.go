@@ -84,7 +84,16 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 	if settings.PassphraseCacheMinutes < 1 {
 		settings.PassphraseCacheMinutes = 1
 	}
-	if _, err := NewKeyserverClientWithPolicy(settings.DefaultKeyserver, settings.AllowInsecureKeyserverLookup); err != nil {
+	if settings.KeyserverTimeoutSeconds <= 0 {
+		settings.KeyserverTimeoutSeconds = model.DefaultKeyserverTimeoutSeconds
+	}
+	if !model.SupportsKeyserverTimeoutSeconds(settings.KeyserverTimeoutSeconds) {
+		return errors.New("unsupported keyserver timeout")
+	}
+	if _, err := NewKeyserverClientWithOptions(settings.DefaultKeyserver, KeyserverClientOptions{
+		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup,
+		Timeout:             time.Duration(settings.KeyserverTimeoutSeconds) * time.Second,
+	}); err != nil {
 		return err
 	}
 	settings = cloneSettings(settings)

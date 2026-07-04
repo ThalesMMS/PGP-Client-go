@@ -43,6 +43,12 @@ func (d *Desktop) showSettings() {
 		"https://keyserver.ubuntu.com",
 	})
 	keyserver.SetText(current.DefaultKeyserver)
+	keyserverTimeoutSeconds := current.KeyserverTimeoutSeconds
+	if !model.SupportsKeyserverTimeoutSeconds(keyserverTimeoutSeconds) {
+		keyserverTimeoutSeconds = model.DefaultKeyserverTimeoutSeconds
+	}
+	keyserverTimeout := widget.NewSelect(keyserverTimeoutOptions(), nil)
+	keyserverTimeout.SetSelected(strconv.Itoa(keyserverTimeoutSeconds))
 	insecureLookup := widget.NewCheck(d.tr(textSettingsInsecureHTTP), nil)
 	insecureLookup.SetChecked(current.AllowInsecureKeyserverLookup)
 	backupReminder := widget.NewCheck(d.tr(textSettingsBackupEnable), nil)
@@ -80,7 +86,10 @@ func (d *Desktop) showSettings() {
 	)
 	network := container.NewVBox(
 		section(d.tr(textSettingsKeyserver),
-			widget.NewForm(widget.NewFormItem(d.tr(textSettingsServer), keyserver)),
+			widget.NewForm(
+				widget.NewFormItem(d.tr(textSettingsServer), keyserver),
+				widget.NewFormItem(d.tr(textSettingsServerTimeout), keyserverTimeout),
+			),
 			insecureLookup,
 		),
 		section(d.tr(textSettingsBackup),
@@ -118,6 +127,11 @@ func (d *Desktop) showSettings() {
 			dialog.ShowError(errors.New(d.tr(textSettingsErrBackup)), d.window)
 			return
 		}
+		keyserverTimeoutSeconds, err := strconv.Atoi(keyserverTimeout.Selected)
+		if err != nil || !model.SupportsKeyserverTimeoutSeconds(keyserverTimeoutSeconds) {
+			dialog.ShowError(errors.New(d.tr(textSettingsErrTimeout)), d.window)
+			return
+		}
 		settings := model.Settings{
 			Language:                     languageCode(language.Selected),
 			DefaultArmor:                 armor.Checked,
@@ -129,6 +143,7 @@ func (d *Desktop) showSettings() {
 			ConfirmBeforeDelete:          confirmDelete.Checked,
 			ShowFullKeyID:                showFullID.Checked,
 			DefaultKeyserver:             strings.TrimSpace(keyserver.Text),
+			KeyserverTimeoutSeconds:      keyserverTimeoutSeconds,
 			AllowInsecureKeyserverLookup: insecureLookup.Checked,
 			BackupReminderEnabled:        backupReminder.Checked,
 			BackupReminderDays:           reminderDays,
@@ -148,6 +163,15 @@ func (d *Desktop) showSettings() {
 
 func keyAlgorithmOptions() []string {
 	return []string{model.KeyAlgorithmRSA, model.KeyAlgorithmECDSA, model.KeyAlgorithmEdDSA}
+}
+
+func keyserverTimeoutOptions() []string {
+	options := model.SupportedKeyserverTimeoutSeconds()
+	labels := make([]string, 0, len(options))
+	for _, seconds := range options {
+		labels = append(labels, strconv.Itoa(seconds))
+	}
+	return labels
 }
 
 func setKeySizeOptions(bits *widget.Select, algorithm string, preferred int) {

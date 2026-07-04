@@ -25,6 +25,11 @@ type KeyserverClient struct {
 	insecureTransport bool
 }
 
+type KeyserverClientOptions struct {
+	AllowInsecureLookup bool
+	Timeout             time.Duration
+}
+
 type InsecureKeyserverTransportError struct {
 	Host string
 }
@@ -52,8 +57,16 @@ func NewKeyserverClient(rawURL string) (*KeyserverClient, error) {
 }
 
 func NewKeyserverClientWithPolicy(rawURL string, allowInsecureLookup bool) (*KeyserverClient, error) {
+	return NewKeyserverClientWithOptions(rawURL, KeyserverClientOptions{AllowInsecureLookup: allowInsecureLookup})
+}
+
+func NewKeyserverClientWithOptions(rawURL string, options KeyserverClientOptions) (*KeyserverClient, error) {
 	if strings.TrimSpace(rawURL) == "" {
 		rawURL = "https://keys.openpgp.org"
+	}
+	timeout := options.Timeout
+	if timeout <= 0 {
+		timeout = time.Duration(model.DefaultKeyserverTimeoutSeconds) * time.Second
 	}
 	base, err := url.Parse(rawURL)
 	if err != nil {
@@ -66,7 +79,7 @@ func NewKeyserverClientWithPolicy(rawURL string, allowInsecureLookup bool) (*Key
 		return nil, errors.New("keyserver must use HTTP or HTTPS")
 	}
 	insecureTransport := isInsecureKeyserverURL(base)
-	if insecureTransport && !allowInsecureLookup && !isLocalKeyserverHost(base.Hostname()) {
+	if insecureTransport && !options.AllowInsecureLookup && !isLocalKeyserverHost(base.Hostname()) {
 		return nil, &InsecureKeyserverTransportError{Host: base.Hostname()}
 	}
 	base.Path = strings.TrimSuffix(base.Path, "/")
@@ -74,7 +87,7 @@ func NewKeyserverClientWithPolicy(rawURL string, allowInsecureLookup bool) (*Key
 		baseURL:           base,
 		insecureTransport: insecureTransport,
 		client: &http.Client{
-			Timeout: 20 * time.Second,
+			Timeout: timeout,
 			CheckRedirect: func(req *http.Request, via []*http.Request) error {
 				if len(via) >= 5 {
 					return errors.New("too many redirects")
@@ -300,7 +313,10 @@ func (s *Service) UploadToKeyserver(ctx context.Context, fingerprint string) err
 
 func (s *Service) keyserverClient() (*KeyserverClient, error) {
 	settings := s.Settings()
-	return NewKeyserverClientWithPolicy(settings.DefaultKeyserver, settings.AllowInsecureKeyserverLookup)
+	return NewKeyserverClientWithOptions(settings.DefaultKeyserver, KeyserverClientOptions{
+		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup,
+		Timeout:             time.Duration(settings.KeyserverTimeoutSeconds) * time.Second,
+	})
 }
 
 func parseMachineReadableIndex(data []byte) ([]model.KeyserverResult, error) {

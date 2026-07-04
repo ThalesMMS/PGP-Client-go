@@ -68,6 +68,7 @@ const (
 	textSettingsNetwork         = "settings.network_backup"
 	textSettingsKeyserver       = "settings.keyserver"
 	textSettingsServer          = "settings.server"
+	textSettingsServerTimeout   = "settings.keyserver_timeout_seconds"
 	textSettingsInsecureHTTP    = "settings.insecure_http"
 	textSettingsBackup          = "settings.backup"
 	textSettingsBackupEnable    = "settings.backup_enable"
@@ -75,6 +76,7 @@ const (
 	textSettingsErrExpiry       = "settings.error.expiry"
 	textSettingsErrCache        = "settings.error.cache"
 	textSettingsErrBackup       = "settings.error.backup"
+	textSettingsErrTimeout      = "settings.error.keyserver_timeout"
 	textKeygenTitle             = "keygen.title"
 	textKeygenName              = "keygen.name"
 	textKeygenNameHelp          = "keygen.name_placeholder"
@@ -377,6 +379,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsNetwork:         "Network and backup",
 	textSettingsKeyserver:       "Keyserver",
 	textSettingsServer:          "Server",
+	textSettingsServerTimeout:   "Timeout (s)",
 	textSettingsInsecureHTTP:    "Allow HKP/HTTP search and refresh",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Enable backup reminders",
@@ -384,6 +387,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsErrExpiry:       "invalid default expiration",
 	textSettingsErrCache:        "cache must be at least 1 minute",
 	textSettingsErrBackup:       "invalid backup interval",
+	textSettingsErrTimeout:      "invalid keyserver timeout",
 	textKeygenTitle:             "Generate new key",
 	textKeygenName:              "Name",
 	textKeygenNameHelp:          "Full name",
@@ -686,6 +690,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsNetwork:         "Rede e backup",
 	textSettingsKeyserver:       "Servidor de chaves",
 	textSettingsServer:          "Servidor",
+	textSettingsServerTimeout:   "Tempo limite (s)",
 	textSettingsInsecureHTTP:    "Permitir busca e atualização HKP/HTTP",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Ativar lembretes de backup",
@@ -693,6 +698,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsErrExpiry:       "expiração padrão inválida",
 	textSettingsErrCache:        "o cache deve ser de pelo menos 1 minuto",
 	textSettingsErrBackup:       "intervalo de backup inválido",
+	textSettingsErrTimeout:      "tempo limite do servidor de chaves inválido",
 	textKeygenTitle:             "Gerar nova chave",
 	textKeygenName:              "Nome",
 	textKeygenNameHelp:          "Nome completo",
