@@ -95,6 +95,7 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 			settings.EnabledKeyservers = append(settings.EnabledKeyservers, settings.DefaultKeyserver)
 		}
 	}
+	settings.AllowedInsecureKeyservers = model.NormalizeAllowedInsecureKeyservers(settings.AllowedInsecureKeyservers)
 	if settings.KeyserverTimeoutSeconds <= 0 {
 		settings.KeyserverTimeoutSeconds = model.DefaultKeyserverTimeoutSeconds
 	}
@@ -102,7 +103,7 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 		return errors.New("unsupported keyserver timeout")
 	}
 	if _, err := NewKeyserverClientWithOptions(settings.DefaultKeyserver, KeyserverClientOptions{
-		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup,
+		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup || model.KeyserverURLIsInsecureAllowed(settings.AllowedInsecureKeyservers, settings.DefaultKeyserver),
 		Timeout:             time.Duration(settings.KeyserverTimeoutSeconds) * time.Second,
 	}); err != nil {
 		return err
@@ -120,6 +121,9 @@ func (s *Service) SaveSettings(settings model.Settings) error {
 func cloneSettings(settings model.Settings) model.Settings {
 	if settings.EnabledKeyservers != nil {
 		settings.EnabledKeyservers = append([]string(nil), settings.EnabledKeyservers...)
+	}
+	if settings.AllowedInsecureKeyservers != nil {
+		settings.AllowedInsecureKeyservers = append([]string(nil), settings.AllowedInsecureKeyservers...)
 	}
 	if settings.LastBackupAt != nil {
 		lastBackup := *settings.LastBackupAt

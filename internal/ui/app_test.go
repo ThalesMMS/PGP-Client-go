@@ -753,7 +753,7 @@ func TestSettingsDialogUsesConfiguredLanguage(t *testing.T) {
 		"keys.openpgp.org",
 		"Ubuntu Keyserver",
 		"MIT PGP Keyserver",
-		"Permitir busca e atualização HKP/HTTP",
+		"Permitir HKP/HTTP para MIT PGP Keyserver",
 		"Ativar lembretes de backup",
 	} {
 		if !checks[want] {

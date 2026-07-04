@@ -71,6 +71,7 @@ const (
 	textSettingsDefaultServer   = "settings.default_keyserver"
 	textSettingsServer          = "settings.server"
 	textSettingsServerTimeout   = "settings.keyserver_timeout_seconds"
+	textSettingsInsecureFor     = "settings.insecure_for"
 	textSettingsInsecureHTTP    = "settings.insecure_http"
 	textSettingsBackup          = "settings.backup"
 	textSettingsBackupEnable    = "settings.backup_enable"
@@ -385,6 +386,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textSettingsDefaultServer:   "Default server",
 	textSettingsServer:          "Server",
 	textSettingsServerTimeout:   "Timeout (s)",
+	textSettingsInsecureFor:     "Allow HKP/HTTP for %s",
 	textSettingsInsecureHTTP:    "Allow HKP/HTTP search and refresh",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Enable backup reminders",
@@ -699,6 +701,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textSettingsDefaultServer:   "Servidor padrão",
 	textSettingsServer:          "Servidor",
 	textSettingsServerTimeout:   "Tempo limite (s)",
+	textSettingsInsecureFor:     "Permitir HKP/HTTP para %s",
 	textSettingsInsecureHTTP:    "Permitir busca e atualização HKP/HTTP",
 	textSettingsBackup:          "Backup",
 	textSettingsBackupEnable:    "Ativar lembretes de backup",

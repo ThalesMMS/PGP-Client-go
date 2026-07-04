@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -47,10 +48,17 @@ func (d *Desktop) showSettings() {
 	keyserver.SetText(defaultKeyserver)
 	keyserverPresets := model.KeyserverPresets()
 	keyserverPresetChecks := make([]*widget.Check, 0, len(keyserverPresets))
-	for _, preset := range keyserverPresets {
+	allowedInsecureKeyservers := model.NormalizeAllowedInsecureKeyservers(current.AllowedInsecureKeyservers)
+	insecureKeyserverChecks := make([]*widget.Check, len(keyserverPresets))
+	for i, preset := range keyserverPresets {
 		check := widget.NewCheck(preset.Name, nil)
 		check.SetChecked(model.KeyserverURLIsEnabled(enabledKeyservers, preset.URL))
 		keyserverPresetChecks = append(keyserverPresetChecks, check)
+		if !preset.Secure {
+			insecureCheck := widget.NewCheck(fmt.Sprintf(d.tr(textSettingsInsecureFor), preset.Name), nil)
+			insecureCheck.SetChecked(current.AllowInsecureKeyserverLookup || model.KeyserverURLIsInsecureAllowed(allowedInsecureKeyservers, preset.URL))
+			insecureKeyserverChecks[i] = insecureCheck
+		}
 	}
 	updateKeyserverOptions := func() {
 		enabled := selectedPresetKeyservers(keyserverPresets, keyserverPresetChecks)
@@ -78,8 +86,6 @@ func (d *Desktop) showSettings() {
 	}
 	keyserverTimeout := widget.NewSelect(keyserverTimeoutOptions(), nil)
 	keyserverTimeout.SetSelected(strconv.Itoa(keyserverTimeoutSeconds))
-	insecureLookup := widget.NewCheck(d.tr(textSettingsInsecureHTTP), nil)
-	insecureLookup.SetChecked(current.AllowInsecureKeyserverLookup)
 	backupReminder := widget.NewCheck(d.tr(textSettingsBackupEnable), nil)
 	backupReminder.SetChecked(current.BackupReminderEnabled)
 	backupDays := widget.NewEntry()
@@ -117,12 +123,16 @@ func (d *Desktop) showSettings() {
 	for _, check := range keyserverPresetChecks {
 		keyserverSettings = append(keyserverSettings, check)
 	}
+	for _, check := range insecureKeyserverChecks {
+		if check != nil {
+			keyserverSettings = append(keyserverSettings, check)
+		}
+	}
 	keyserverSettings = append(keyserverSettings,
 		widget.NewForm(
 			widget.NewFormItem(d.tr(textSettingsDefaultServer), keyserver),
 			widget.NewFormItem(d.tr(textSettingsServerTimeout), keyserverTimeout),
 		),
-		insecureLookup,
 	)
 	network := container.NewVBox(
 		section(d.tr(textSettingsKeyserver), keyserverSettings...),
@@ -167,6 +177,13 @@ func (d *Desktop) showSettings() {
 			return
 		}
 		enabledKeyservers := selectedPresetKeyservers(keyserverPresets, keyserverPresetChecks)
+		allowedInsecureKeyservers := selectedAllowedInsecureKeyservers(keyserverPresets, insecureKeyserverChecks)
+		keyserverURL := model.NormalizeKeyserverURL(keyserver.Text)
+		if current.AllowInsecureKeyserverLookup &&
+			model.KeyserverURLIsInsecure(keyserverURL) &&
+			!model.KeyserverURLIsInsecureAllowed(allowedInsecureKeyservers, keyserverURL) {
+			allowedInsecureKeyservers = append(allowedInsecureKeyservers, keyserverURL)
+		}
 		settings := model.Settings{
 			Language:                     languageCode(language.Selected),
 			DefaultArmor:                 armor.Checked,
@@ -178,9 +195,10 @@ func (d *Desktop) showSettings() {
 			ConfirmBeforeDelete:          confirmDelete.Checked,
 			ShowFullKeyID:                showFullID.Checked,
 			EnabledKeyservers:            enabledKeyservers,
-			DefaultKeyserver:             strings.TrimSpace(keyserver.Text),
+			DefaultKeyserver:             keyserverURL,
 			KeyserverTimeoutSeconds:      keyserverTimeoutSeconds,
-			AllowInsecureKeyserverLookup: insecureLookup.Checked,
+			AllowedInsecureKeyservers:    allowedInsecureKeyservers,
+			AllowInsecureKeyserverLookup: false,
 			BackupReminderEnabled:        backupReminder.Checked,
 			BackupReminderDays:           reminderDays,
 			LastBackupAt:                 current.LastBackupAt,
@@ -215,6 +233,19 @@ func selectedPresetKeyservers(presets []model.KeyserverPreset, checks []*widget.
 	for i, preset := range presets {
 		if i >= len(checks) {
 			break
+		}
+		if checks[i].Checked {
+			selected = append(selected, preset.URL)
+		}
+	}
+	return selected
+}
+
+func selectedAllowedInsecureKeyservers(presets []model.KeyserverPreset, checks []*widget.Check) []string {
+	selected := make([]string, 0, len(presets))
+	for i, preset := range presets {
+		if i >= len(checks) || checks[i] == nil {
+			continue
 		}
 		if checks[i].Checked {
 			selected = append(selected, preset.URL)

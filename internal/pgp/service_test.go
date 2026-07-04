@@ -707,6 +707,33 @@ func TestSaveSettingsAllowsInsecureKeyserverOnlyWithOptIn(t *testing.T) {
 	}
 }
 
+func TestSaveSettingsAllowsInsecureKeyserverPerServer(t *testing.T) {
+	service := newTestService(t)
+	settings := service.Settings()
+	settings.DefaultKeyserver = "http://pgp.mit.edu:11371"
+	settings.EnabledKeyservers = []string{"http://pgp.mit.edu:11371"}
+	settings.AllowInsecureKeyserverLookup = false
+	settings.AllowedInsecureKeyservers = nil
+
+	err := service.SaveSettings(settings)
+	var insecureErr *InsecureKeyserverTransportError
+	if !errors.As(err, &insecureErr) {
+		t.Fatalf("expected InsecureKeyserverTransportError, got %T %v", err, err)
+	}
+
+	settings.AllowedInsecureKeyservers = []string{"http://pgp.mit.edu:11371"}
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatalf("per-server insecure lookup opt-in was rejected: %v", err)
+	}
+	persisted := service.Settings()
+	if persisted.AllowInsecureKeyserverLookup {
+		t.Fatal("per-server insecure opt-in should not enable legacy global opt-in")
+	}
+	if !slices.Equal(persisted.AllowedInsecureKeyservers, []string{"http://pgp.mit.edu:11371"}) {
+		t.Fatalf("allowed insecure keyservers = %v", persisted.AllowedInsecureKeyservers)
+	}
+}
+
 func TestSearchKeyserverAtUsesSelectedServer(t *testing.T) {
 	defaultHits := 0
 	defaultServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

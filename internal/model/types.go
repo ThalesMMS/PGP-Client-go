@@ -81,6 +81,7 @@ type Settings struct {
 	EnabledKeyservers            []string   `json:"enabledKeyservers"`
 	DefaultKeyserver             string     `json:"defaultKeyserver"`
 	KeyserverTimeoutSeconds      int        `json:"keyserverTimeoutSeconds"`
+	AllowedInsecureKeyservers    []string   `json:"allowedInsecureKeyservers"`
 	AllowInsecureKeyserverLookup bool       `json:"allowInsecureKeyserverLookup"`
 	BackupReminderEnabled        bool       `json:"backupReminderEnabled"`
 	BackupReminderDays           int        `json:"backupReminderDays"`
@@ -162,6 +163,37 @@ func KeyserverURLIsPreset(rawURL string) bool {
 	keyserver := NormalizeKeyserverURL(rawURL)
 	for _, preset := range KeyserverPresets() {
 		if preset.URL == keyserver {
+			return true
+		}
+	}
+	return false
+}
+
+func KeyserverURLIsInsecure(rawURL string) bool {
+	return strings.HasPrefix(strings.ToLower(NormalizeKeyserverURL(rawURL)), "http://")
+}
+
+func NormalizeAllowedInsecureKeyservers(values []string) []string {
+	normalized := make([]string, 0, len(values))
+	seen := make(map[string]bool, len(values))
+	for _, value := range values {
+		keyserver := NormalizeKeyserverURL(value)
+		if keyserver == "" || !KeyserverURLIsInsecure(keyserver) || seen[keyserver] {
+			continue
+		}
+		normalized = append(normalized, keyserver)
+		seen[keyserver] = true
+	}
+	return normalized
+}
+
+func KeyserverURLIsInsecureAllowed(allowed []string, rawURL string) bool {
+	keyserver := NormalizeKeyserverURL(rawURL)
+	if keyserver == "" {
+		return false
+	}
+	for _, allowedKeyserver := range NormalizeAllowedInsecureKeyservers(allowed) {
+		if allowedKeyserver == keyserver {
 			return true
 		}
 	}

@@ -338,7 +338,7 @@ func (s *Service) keyserverClientFor(keyserverURL string) (*KeyserverClient, err
 		keyserverURL = settings.DefaultKeyserver
 	}
 	return NewKeyserverClientWithOptions(keyserverURL, KeyserverClientOptions{
-		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup,
+		AllowInsecureLookup: settings.AllowInsecureKeyserverLookup || model.KeyserverURLIsInsecureAllowed(settings.AllowedInsecureKeyservers, keyserverURL),
 		Timeout:             time.Duration(settings.KeyserverTimeoutSeconds) * time.Second,
 	})
 }
