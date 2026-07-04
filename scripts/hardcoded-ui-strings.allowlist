@@ -5,28 +5,17 @@ internal/ui/keyring.go	"Name"	backlog	NewLabelWithStyle
 internal/ui/keyring.go	"%s %d"	technical	labeledValue
 internal/ui/keyring.go	"name@example.com"	technical	SetPlaceHolder
 internal/ui/keyring.go	"Key ID"	backlog	muted
-internal/ui/keyring.go	"Passphrase"	backlog	NewFormItem
 internal/ui/keyring.go	"Confirm"	backlog	NewFormItem
 internal/ui/keyring.go	"Cancel"	backlog	NewCustomConfirm
 internal/ui/keyring.go	"Importing key..."	backlog	runAsync
 internal/ui/keyring.go	"Key imported"	backlog	runAsync
 internal/ui/keyring.go	"Key exported"	backlog	setStatus
 internal/ui/keyring.go	"Close"	backlog	NewCustom
-internal/ui/keyring.go	"Compromised"	backlog	NewSelect
-internal/ui/keyring.go	"No reason"	backlog	NewSelect
-internal/ui/keyring.go	"Retired"	backlog	NewSelect
-internal/ui/keyring.go	"Superseded"	backlog	NewSelect
-internal/ui/keyring.go	"Optional reason"	backlog	SetPlaceHolder
-internal/ui/keyring.go	"Reason"	backlog	NewFormItem
-internal/ui/keyring.go	"Description"	backlog	NewFormItem
-internal/ui/keyring.go	"Generate certificate"	backlog	NewButtonWithIcon
-internal/ui/keyring.go	"Apply certificate"	backlog	NewButtonWithIcon
 internal/ui/keyring.go	"Revocation certificate saved"	backlog	setStatus
 internal/ui/keyring.go	"Apply revocation certificate"	backlog	ShowConfirm
 internal/ui/keyring.go	"Applying revocation certificate..."	backlog	ShowConfirm
 internal/ui/keyring.go	"Revocation certificate applied"	backlog	ShowConfirm
 internal/ui/keyring.go	"This will permanently revoke the selected key."	backlog	ShowConfirm
-internal/ui/keyring.go	"Manage revocation"	backlog	NewCustom
 internal/ui/keyring.go	"YYYY-MM-DD"	technical	SetPlaceHolder
 internal/ui/keyring.go	"2006-01-02"	technical	SetText
 internal/ui/keyring.go	"Expiration updated"	backlog	NewCustomConfirm

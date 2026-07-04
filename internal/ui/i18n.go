@@ -165,6 +165,9 @@ const (
 	textRevocationAction        = "revocation.action"
 	textRevocationRunning       = "revocation.running"
 	textRevocationStatus        = "revocation.status"
+	textRevocationManageTitle   = "revocation.manage_title"
+	textRevocationGenerateCert  = "revocation.generate_certificate"
+	textRevocationApplyCert     = "revocation.apply_certificate"
 	textExpirationTitle         = "expiration.title"
 	textExpirationDate          = "expiration.date"
 	textExpirationNever         = "expiration.never"
@@ -453,6 +456,9 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textRevocationAction:        "Revoke",
 	textRevocationRunning:       "Revoking key...",
 	textRevocationStatus:        "Key revoked",
+	textRevocationManageTitle:   "Manage revocation",
+	textRevocationGenerateCert:  "Generate certificate",
+	textRevocationApplyCert:     "Apply certificate",
 	textExpirationTitle:         "Edit expiration",
 	textExpirationDate:          "Expiration date",
 	textExpirationNever:         "Never expire",
@@ -741,6 +747,9 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textRevocationAction:        "Revogar",
 	textRevocationRunning:       "Revogando chave...",
 	textRevocationStatus:        "Chave revogada",
+	textRevocationManageTitle:   "Gerenciar revogação",
+	textRevocationGenerateCert:  "Gerar certificado",
+	textRevocationApplyCert:     "Aplicar certificado",
 	textExpirationTitle:         "Editar expiração",
 	textExpirationDate:          "Data de expiração",
 	textExpirationNever:         "Nunca expirar",

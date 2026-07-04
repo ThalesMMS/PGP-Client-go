@@ -1138,6 +1138,76 @@ func TestLocalizedRevocationReasonFromLabel(t *testing.T) {
 	}
 }
 
+func TestManageRevocationDialogUsesConfiguredLanguage(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 0,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showManageRevocation(key)
+	popup, ok := desktop.window.Canvas().Overlays().Top().(*widget.PopUp)
+	if !ok || popup == nil {
+		t.Fatalf("manage-revocation dialog popup not found: %T", desktop.window.Canvas().Overlays().Top())
+	}
+	defer desktop.window.Canvas().Overlays().Remove(popup)
+
+	texts := textLabels(popup.Content)
+	for _, want := range []string{
+		"Gerenciar revogação",
+		"Motivo",
+		"Descrição",
+		"Senha",
+	} {
+		if !texts[want] {
+			t.Fatalf("localized manage-revocation text %q not found in %v", want, texts)
+		}
+	}
+
+	for _, want := range []string{"Motivo opcional", "Senha"} {
+		if findEntryByPlaceholder(popup.Content, want) == nil {
+			t.Fatalf("localized manage-revocation placeholder %q not found", want)
+		}
+	}
+
+	options := selectOptions(popup.Content)
+	for _, want := range []string{"Sem motivo", "Substituída", "Comprometida", "Aposentada"} {
+		if !options[want] {
+			t.Fatalf("localized manage-revocation reason option %q not found in %v", want, options)
+		}
+	}
+
+	buttons := buttonLabels(popup.Content)
+	for _, want := range []string{"Gerar certificado", "Aplicar certificado", "Fechar"} {
+		if !buttons[want] {
+			t.Fatalf("localized manage-revocation button %q not found in %v", want, buttons)
+		}
+	}
+}
+
 func TestFingerprintComparisonDialogUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

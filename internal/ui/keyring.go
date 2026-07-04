@@ -637,15 +637,16 @@ func revocationReasonFromLabel(label string) packet.ReasonForRevocation {
 }
 
 func (d *Desktop) showManageRevocation(info model.KeyInfo) {
-	reason := widget.NewSelect([]string{"No reason", "Superseded", "Compromised", "Retired"}, nil)
-	reason.SetSelected("No reason")
+	reasonOptions := revocationReasonOptions(d.service.Settings().Language)
+	reason := widget.NewSelect(reasonOptions, nil)
+	reason.SetSelected(reasonOptions[0])
 	details := widget.NewMultiLineEntry()
-	details.SetPlaceHolder("Optional reason")
+	details.SetPlaceHolder(d.tr(textRevocationOptional))
 	passphrase := widget.NewPasswordEntry()
-	passphrase.SetPlaceHolder("Passphrase")
+	passphrase.SetPlaceHolder(d.tr(textRevocationPassphrase))
 
-	generateButton := widget.NewButtonWithIcon("Generate certificate", theme.DocumentCreateIcon(), nil)
-	applyButton := widget.NewButtonWithIcon("Apply certificate", theme.FolderOpenIcon(), nil)
+	generateButton := widget.NewButtonWithIcon(d.tr(textRevocationGenerateCert), theme.DocumentCreateIcon(), nil)
+	applyButton := widget.NewButtonWithIcon(d.tr(textRevocationApplyCert), theme.FolderOpenIcon(), nil)
 	if info.Revoked {
 		generateButton.Disable()
 		applyButton.Disable()
@@ -717,13 +718,13 @@ func (d *Desktop) showManageRevocation(info model.KeyInfo) {
 
 	content := container.NewVBox(
 		widget.NewForm(
-			widget.NewFormItem("Reason", reason),
-			widget.NewFormItem("Description", details),
-			widget.NewFormItem("Passphrase", passphrase),
+			widget.NewFormItem(d.tr(textRevocationReason), reason),
+			widget.NewFormItem(d.tr(textRevocationDescription), details),
+			widget.NewFormItem(d.tr(textRevocationPassphrase), passphrase),
 		),
 		container.NewHBox(generateButton, applyButton),
 	)
-	prompt := dialog.NewCustom("Manage revocation", "Close", content, d.window)
+	prompt := dialog.NewCustom(d.tr(textRevocationManageTitle), d.tr(textAboutClose), content, d.window)
 	prompt.Resize(fyne.NewSize(620, 420))
 	prompt.Show()
 }
