@@ -850,6 +850,40 @@ func TestCleartextSignFileRoundTrip(t *testing.T) {
 	}
 }
 
+func TestCleartextVerifyFileHonorsCanceledContext(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	directory := t.TempDir()
+	inputPath := filepath.Join(directory, "message.txt")
+	signedPath := filepath.Join(directory, "message.asc")
+	verifiedPath := filepath.Join(directory, "verified.txt")
+	if err := os.WriteFile(inputPath, bytes.Repeat([]byte("cleartext verification\n"), 1024), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.SignFile(context.Background(), inputPath, signedPath, model.SignRequest{
+		SignerFingerprint: alice.Fingerprint,
+		Passphrase:        []byte("alice-long-passphrase"),
+		Mode:              model.SignatureCleartext,
+		UTF8:              true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := service.VerifyFile(ctx, "", signedPath, verifiedPath, model.VerifyRequest{
+		Mode: model.SignatureCleartext,
+		UTF8: true,
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context cancellation, got %v", err)
+	}
+	if _, statErr := os.Stat(verifiedPath); !errors.Is(statErr, os.ErrNotExist) {
+		t.Fatalf("output file exists after canceled verification: %v", statErr)
+	}
+}
+
 func TestDecryptFilePromptsOnlyForMatchingRecipient(t *testing.T) {
 	service := newTestService(t)
 	_ = generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")

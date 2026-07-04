@@ -1,12 +1,15 @@
 package pgp
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp/armor"
@@ -16,6 +19,18 @@ import (
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/fileutil"
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
+)
+
+var (
+	cleartextBegin          = []byte("-----BEGIN PGP SIGNED MESSAGE-----")
+	cleartextSignatureBegin = []byte("-----BEGIN PGP SIGNATURE-----")
+	cleartextSignatureEnd   = []byte("-----END PGP SIGNATURE-----")
+	cleartextDashEscape     = []byte("- ")
+	cleartextCRLF           = []byte("\r\n")
+	cleartextLF             = []byte("\n")
+	cleartextAllowedHashes  = map[string]struct{}{
+		"MD5": {}, "SHA1": {}, "RIPEMD160": {}, "SHA224": {}, "SHA256": {}, "SHA384": {}, "SHA512": {}, "SHA3-256": {}, "SHA3-512": {},
+	}
 )
 
 // EncryptFile performs streaming encryption and atomically replaces outputPath
@@ -310,16 +325,7 @@ func (s *Service) SignFile(ctx context.Context, inputPath, outputPath string, re
 
 func (s *Service) VerifyFile(ctx context.Context, dataPath, signaturePath, outputPath string, req model.VerifyRequest) (model.VerifyResult, error) {
 	if req.Mode == model.SignatureCleartext {
-		signature, err := os.ReadFile(signaturePath)
-		if err != nil {
-			return model.VerifyResult{}, err
-		}
-		req.Signature = signature
-		result, err := s.Verify(req)
-		if err == nil && result.Valid && outputPath != "" {
-			err = atomicBytes(outputPath, result.Data, 0o644)
-		}
-		return result, err
+		return s.verifyCleartextFile(ctx, signaturePath, outputPath)
 	}
 
 	ring, err := s.allPublicKeyRing()
@@ -392,6 +398,225 @@ func (s *Service) VerifyFile(ctx context.Context, dataPath, signaturePath, outpu
 		}
 	}
 	return result, nil
+}
+
+func (s *Service) verifyCleartextFile(ctx context.Context, signaturePath, outputPath string) (model.VerifyResult, error) {
+	ring, err := s.allPublicKeyRing()
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+	if ring == nil || ring.CountEntities() == 0 {
+		return model.VerifyResult{}, model.ErrNoVerificationKeys
+	}
+	builder := gcrypto.PGP().Verify().VerificationKeys(ring).MaxDecompressedMessageSize(16 << 30).Utf8()
+	handle, err := builder.New()
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+
+	input, err := os.Open(signaturePath)
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+	defer input.Close()
+
+	signed, err := os.CreateTemp(filepath.Dir(signaturePath), ".cleartext-signed-*")
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+	defer func() {
+		_ = signed.Close()
+		_ = os.Remove(signed.Name())
+	}()
+
+	var pending *fileutil.PendingFile
+	plaintext := io.Discard
+	if outputPath != "" {
+		pending, err = fileutil.NewPending(outputPath, 0o644, 0o755)
+		if err != nil {
+			return model.VerifyResult{}, err
+		}
+		defer pending.Abort()
+		plaintext = pending.File
+	}
+
+	var armoredSignature bytes.Buffer
+	if err := streamCleartextSignedMessage(ctx, input, signed, plaintext, &armoredSignature); err != nil {
+		return model.VerifyResult{}, err
+	}
+	if _, err := signed.Seek(0, io.SeekStart); err != nil {
+		return model.VerifyResult{}, err
+	}
+	reader, err := handle.VerifyingReader(signed, bytes.NewReader(armoredSignature.Bytes()), gcrypto.Auto)
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+	if _, err := copyWithContext(ctx, io.Discard, reader); err != nil {
+		return model.VerifyResult{}, err
+	}
+	verification, err := reader.VerifySignature()
+	if err != nil {
+		return model.VerifyResult{}, err
+	}
+	result := model.VerifyResult{}
+	fillVerifyResult(&result, verification)
+	if pending != nil && result.Valid {
+		if err := pending.Commit(); err != nil {
+			return model.VerifyResult{}, err
+		}
+	}
+	return result, nil
+}
+
+func streamCleartextSignedMessage(ctx context.Context, source io.Reader, signed, plaintext, armoredSignature io.Writer) error {
+	reader := bufio.NewReader(source)
+	for {
+		line, err := readCleartextLine(ctx, reader)
+		if errors.Is(err, io.EOF) {
+			return errors.New("cleartext signed message not found")
+		}
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(line, cleartextBegin) {
+			break
+		}
+	}
+	for {
+		line, err := readCleartextLine(ctx, reader)
+		if err != nil {
+			return errors.New("invalid cleartext signed message headers")
+		}
+		if len(strings.TrimSpace(string(line))) == 0 {
+			break
+		}
+		if err := validateCleartextHeader(line); err != nil {
+			return err
+		}
+	}
+
+	firstLine := true
+	for {
+		line, err := readCleartextLine(ctx, reader)
+		if err != nil {
+			return errors.New("incomplete cleartext signed message")
+		}
+		if bytes.Equal(line, cleartextSignatureBegin) {
+			if err := writeCleartextLine(ctx, armoredSignature, line); err != nil {
+				return err
+			}
+			return copyCleartextSignatureArmor(ctx, reader, armoredSignature)
+		}
+		if firstLine {
+			firstLine = false
+		} else {
+			if err := writeAllWithContext(ctx, signed, cleartextCRLF); err != nil {
+				return err
+			}
+			if err := writeAllWithContext(ctx, plaintext, cleartextLF); err != nil {
+				return err
+			}
+		}
+		if bytes.HasPrefix(line, cleartextDashEscape) {
+			line = line[len(cleartextDashEscape):]
+		}
+		line = bytes.TrimRight(line, " \t")
+		if err := writeAllWithContext(ctx, signed, line); err != nil {
+			return err
+		}
+		if err := writeAllWithContext(ctx, plaintext, line); err != nil {
+			return err
+		}
+	}
+}
+
+func validateCleartextHeader(line []byte) error {
+	for _, r := range string(line) {
+		if r < 0x20 || r > 0x7e {
+			return errors.New("invalid cleartext signed message header")
+		}
+	}
+	separator := bytes.IndexByte(line, ':')
+	if separator < 0 {
+		return errors.New("invalid cleartext signed message header")
+	}
+	key := strings.TrimSpace(string(line[:separator]))
+	if key != "Hash" {
+		return errors.New("unsupported cleartext signed message header")
+	}
+	values := strings.Split(string(line[separator+1:]), ",")
+	for _, value := range values {
+		value = strings.ToUpper(strings.TrimSpace(value))
+		if _, ok := cleartextAllowedHashes[value]; !ok {
+			return errors.New("unsupported cleartext signed message hash")
+		}
+	}
+	return nil
+}
+
+func copyCleartextSignatureArmor(ctx context.Context, reader *bufio.Reader, output io.Writer) error {
+	for {
+		line, err := readCleartextLine(ctx, reader)
+		if err != nil {
+			return errors.New("incomplete cleartext signature armor")
+		}
+		if err := writeCleartextLine(ctx, output, line); err != nil {
+			return err
+		}
+		if bytes.Equal(line, cleartextSignatureEnd) {
+			break
+		}
+	}
+	for {
+		line, err := readCleartextLine(ctx, reader)
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(string(line)) != "" {
+			return errors.New("cleartext message has trailing text")
+		}
+	}
+}
+
+func readCleartextLine(ctx context.Context, reader *bufio.Reader) ([]byte, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	default:
+	}
+	line, err := reader.ReadBytes('\n')
+	if len(line) == 0 {
+		return nil, err
+	}
+	line = bytes.TrimSuffix(line, []byte{'\n'})
+	line = bytes.TrimSuffix(line, []byte{'\r'})
+	return line, nil
+}
+
+func writeCleartextLine(ctx context.Context, writer io.Writer, line []byte) error {
+	if err := writeAllWithContext(ctx, writer, line); err != nil {
+		return err
+	}
+	return writeAllWithContext(ctx, writer, cleartextLF)
+}
+
+func writeAllWithContext(ctx context.Context, writer io.Writer, data []byte) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
+	written, err := writer.Write(data)
+	if err != nil {
+		return err
+	}
+	if written != len(data) {
+		return io.ErrShortWrite
+	}
+	return nil
 }
 
 func atomicBytes(path string, data []byte, mode os.FileMode) error {
