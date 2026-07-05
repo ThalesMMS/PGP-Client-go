@@ -41,6 +41,7 @@ make validate-macos-runtime
 public-key projection regression tests, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
 scaffold sources, validates that Quick Look uses the localized metadata-preview
+surface and validates that Share uses the App Group recipient-picker handoff
 surface, builds unsigned executable `.appex` bundles for those four surfaces,
 verifies their Mach-O executable type, packages `PGP Client.app`, verifies the
 main app privacy manifest, verifies those bundles and their localized resources

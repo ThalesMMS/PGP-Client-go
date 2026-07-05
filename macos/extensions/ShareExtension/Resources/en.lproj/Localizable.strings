@@ -2,6 +2,7 @@
 "shareext.encrypt" = "Encrypt";
 "shareext.encrypt_files" = "Encrypt Files";
 "shareext.files_to_encrypt" = "Files to Encrypt";
+"shareext.openpgp_recipient" = "OpenPGP recipient";
 "shareext.recipients" = "Recipients";
 "shareext.select_recipients" = "Select recipients to encrypt the shared files";
 "shareext.selected_count" = "Selected (%lld)";

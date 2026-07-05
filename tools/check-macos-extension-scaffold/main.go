@@ -106,6 +106,7 @@ func extensionContracts() []extensionContract {
 				"shareext.encrypt",
 				"shareext.encrypt_files",
 				"shareext.files_to_encrypt",
+				"shareext.openpgp_recipient",
 				"shareext.recipients",
 				"shareext.select_recipients",
 				"shareext.selected_count",
@@ -146,6 +147,8 @@ func checkSourceContract(base string, contract extensionContract) error {
 	switch contract.extensionPath {
 	case "QuickLookExtension":
 		return checkQuickLookMetadataPreviewSource(filepath.Join(base, "PreviewViewController.swift"))
+	case "ShareExtension":
+		return checkShareExtensionUISource(filepath.Join(base, "ShareViewController.swift"))
 	default:
 		return nil
 	}
@@ -167,6 +170,32 @@ func checkQuickLookMetadataPreviewSource(path string) error {
 		"quicklook_format_openpgp",
 		"ByteCountFormatter",
 		"resourceValues",
+	} {
+		if !strings.Contains(source, want) {
+			return fmt.Errorf("%s missing %q", path, want)
+		}
+	}
+	return nil
+}
+
+func checkShareExtensionUISource(path string) error {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	source := string(content)
+	for _, want := range []string{
+		"containerURL(forSecurityApplicationGroupIdentifier:",
+		"SharedConfiguration.sharedKeysFileName",
+		"shareext.files_to_encrypt",
+		"shareext.recipients",
+		"shareext.selected_count",
+		"shareext.openpgp_recipient",
+		"NSStackView",
+		"NSButton",
+		"loadSharedRecipients",
+		"extractSharedFiles",
+		"openSharedFilesInContainingApp",
 	} {
 		if !strings.Contains(source, want) {
 			return fmt.Errorf("%s missing %q", path, want)

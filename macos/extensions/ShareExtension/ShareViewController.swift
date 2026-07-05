@@ -1,21 +1,206 @@
 import Cocoa
+import CryptoKit
 
 final class ShareViewController: NSViewController {
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        openSharedFilesInContainingApp()
+    private var fileURLs: [URL] = []
+    private var recipients: [SharedRecipient] = []
+    private var selectedRecipientIDs = Set<String>()
+
+    private let rootStack = NSStackView()
+    private let recipientsStack = NSStackView()
+    private let selectedCountLabel = NSTextField(labelWithString: "")
+    private let encryptButton = NSButton(
+        title: NSLocalizedString("shareext.encrypt", comment: "Share extension encrypt action"),
+        target: nil,
+        action: nil
+    )
+
+    override func loadView() {
+        view = NSView(frame: NSRect(x: 0, y: 0, width: 480, height: 600))
+        view.wantsLayer = true
+        view.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+
+        rootStack.orientation = .vertical
+        rootStack.alignment = .leading
+        rootStack.spacing = 16
+        rootStack.edgeInsets = NSEdgeInsets(top: 20, left: 24, bottom: 20, right: 24)
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(rootStack)
+
+        NSLayoutConstraint.activate([
+            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            rootStack.topAnchor.constraint(equalTo: view.topAnchor),
+            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ])
     }
 
-    private func openSharedFilesInContainingApp() {
-        guard let items = extensionContext?.inputItems as? [NSExtensionItem],
-              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier) else {
-            extensionContext?.completeRequest(returningItems: nil)
-            return
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        fileURLs = extractSharedFiles()
+        recipients = loadSharedRecipients()
+        render()
+    }
+
+    private func render() {
+        clear(rootStack)
+        rootStack.addArrangedSubview(header())
+        rootStack.addArrangedSubview(sectionTitle("shareext.files_to_encrypt"))
+        rootStack.addArrangedSubview(fileList())
+        rootStack.addArrangedSubview(separator())
+        rootStack.addArrangedSubview(sectionTitle("shareext.recipients"))
+        rootStack.addArrangedSubview(recipientList())
+        rootStack.addArrangedSubview(spacer())
+        rootStack.addArrangedSubview(separator())
+        rootStack.addArrangedSubview(actions())
+        refreshSelectionState()
+    }
+
+    private func header() -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+
+        let title = NSTextField(labelWithString: NSLocalizedString("shareext.encrypt_files", comment: "Share extension title"))
+        title.font = .systemFont(ofSize: 22, weight: .semibold)
+        stack.addArrangedSubview(title)
+
+        let subtitle = NSTextField(wrappingLabelWithString: NSLocalizedString("shareext.select_recipients", comment: "Share extension recipient selection guidance"))
+        subtitle.font = .systemFont(ofSize: 13)
+        subtitle.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(subtitle)
+        return stack
+    }
+
+    private func sectionTitle(_ key: String) -> NSTextField {
+        let label = NSTextField(labelWithString: NSLocalizedString(key, comment: "Share extension section title"))
+        label.font = .systemFont(ofSize: 13, weight: .semibold)
+        return label
+    }
+
+    private func fileList() -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 5
+        for url in fileURLs {
+            stack.addArrangedSubview(row(primary: url.lastPathComponent, secondary: fileSize(url)))
         }
-        let urls = items
+        if fileURLs.isEmpty {
+            stack.addArrangedSubview(row(primary: NSLocalizedString("shareext.files_to_encrypt", comment: ""), secondary: nil))
+        }
+        return stack
+    }
+
+    private func recipientList() -> NSView {
+        recipientsStack.orientation = .vertical
+        recipientsStack.alignment = .leading
+        recipientsStack.spacing = 6
+        clear(recipientsStack)
+
+        for recipient in recipients {
+            let checkbox = NSButton(checkboxWithTitle: recipient.title, target: self, action: #selector(toggleRecipient(_:)))
+            checkbox.identifier = NSUserInterfaceItemIdentifier(recipient.fingerprint)
+            checkbox.toolTip = recipient.fingerprint
+            checkbox.lineBreakMode = .byTruncatingTail
+            recipientsStack.addArrangedSubview(checkbox)
+        }
+        if recipients.isEmpty {
+            let empty = NSTextField(wrappingLabelWithString: NSLocalizedString("shareext.select_recipients", comment: "Share extension no recipients guidance"))
+            empty.font = .systemFont(ofSize: 12)
+            empty.textColor = .secondaryLabelColor
+            recipientsStack.addArrangedSubview(empty)
+        }
+
+        selectedCountLabel.font = .systemFont(ofSize: 12)
+        selectedCountLabel.textColor = .secondaryLabelColor
+        recipientsStack.addArrangedSubview(selectedCountLabel)
+        return recipientsStack
+    }
+
+    private func actions() -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 12
+
+        let cancel = NSButton(
+            title: NSLocalizedString("shareext.cancel", comment: "Share extension cancel action"),
+            target: self,
+            action: #selector(cancel)
+        )
+        cancel.bezelStyle = .rounded
+
+        encryptButton.target = self
+        encryptButton.action = #selector(encryptSelectedFiles)
+        encryptButton.bezelStyle = .rounded
+        encryptButton.keyEquivalent = "\r"
+
+        stack.addArrangedSubview(cancel)
+        stack.addArrangedSubview(spacer())
+        stack.addArrangedSubview(encryptButton)
+        return stack
+    }
+
+    private func row(primary: String, secondary: String?) -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .horizontal
+        stack.alignment = .firstBaseline
+        stack.spacing = 8
+
+        let primaryLabel = NSTextField(labelWithString: primary)
+        primaryLabel.lineBreakMode = .byTruncatingMiddle
+        stack.addArrangedSubview(primaryLabel)
+        stack.addArrangedSubview(spacer())
+
+        if let secondary {
+            let secondaryLabel = NSTextField(labelWithString: secondary)
+            secondaryLabel.font = .systemFont(ofSize: 11)
+            secondaryLabel.textColor = .tertiaryLabelColor
+            stack.addArrangedSubview(secondaryLabel)
+        }
+        return stack
+    }
+
+    private func separator() -> NSView {
+        let line = NSBox()
+        line.boxType = .separator
+        return line
+    }
+
+    private func spacer() -> NSView {
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentHuggingPriority(.defaultLow, for: .vertical)
+        return spacer
+    }
+
+    private func clear(_ stack: NSStackView) {
+        for subview in stack.arrangedSubviews {
+            stack.removeArrangedSubview(subview)
+            subview.removeFromSuperview()
+        }
+    }
+
+    private func fileSize(_ url: URL) -> String? {
+        guard let values = try? url.resourceValues(forKeys: [.fileSizeKey]),
+              let bytes = values.fileSize else {
+            return nil
+        }
+        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
+    private func extractSharedFiles() -> [URL] {
+        guard let items = extensionContext?.inputItems as? [NSExtensionItem] else {
+            return []
+        }
+        return items
             .flatMap { $0.attachments ?? [] }
             .compactMap { provider -> URL? in
-                guard provider.hasItemConformingToTypeIdentifier("public.file-url") else { return nil }
+                guard provider.hasItemConformingToTypeIdentifier("public.file-url") else {
+                    return nil
+                }
                 var result: URL?
                 let semaphore = DispatchSemaphore(value: 0)
                 provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, _ in
@@ -25,9 +210,226 @@ final class ShareViewController: NSViewController {
                 _ = semaphore.wait(timeout: .now() + 2)
                 return result
             }
-        if !urls.isEmpty {
-            NSWorkspace.shared.open(urls, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    private func loadSharedRecipients() -> [SharedRecipient] {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedConfiguration.appGroupIdentifier) else {
+            return []
         }
+        let url = container.appendingPathComponent(SharedConfiguration.sharedKeysFileName)
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            return []
+        }
+        return SharedRecipient.parseArmoredBundle(text)
+    }
+
+    @objc private func toggleRecipient(_ sender: NSButton) {
+        guard let fingerprint = sender.identifier?.rawValue else {
+            return
+        }
+        if sender.state == .on {
+            selectedRecipientIDs.insert(fingerprint)
+        } else {
+            selectedRecipientIDs.remove(fingerprint)
+        }
+        refreshSelectionState()
+    }
+
+    private func refreshSelectionState() {
+        selectedCountLabel.stringValue = String.localizedStringWithFormat(
+            NSLocalizedString("shareext.selected_count", comment: "Share extension selected recipient count"),
+            selectedRecipientIDs.count
+        )
+        encryptButton.isEnabled = !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
+    }
+
+    @objc private func encryptSelectedFiles() {
+        writeShareHandoff()
+        openSharedFilesInContainingApp()
+    }
+
+    private func writeShareHandoff() {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedConfiguration.appGroupIdentifier) else {
+            return
+        }
+        let handoff = ShareHandoff(
+            files: fileURLs.map(\.path),
+            recipients: Array(selectedRecipientIDs).sorted(),
+            createdAt: Date()
+        )
+        guard let data = try? JSONEncoder().encode(handoff) else {
+            return
+        }
+        try? data.write(to: container.appendingPathComponent(SharedConfiguration.shareHandoffFileName), options: .atomic)
+    }
+
+    private func openSharedFilesInContainingApp() {
+        guard !fileURLs.isEmpty,
+              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier) else {
+            extensionContext?.completeRequest(returningItems: nil)
+            return
+        }
+        NSWorkspace.shared.open(fileURLs, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
         extensionContext?.completeRequest(returningItems: nil)
+    }
+
+    @objc private func cancel() {
+        extensionContext?.cancelRequest(withError: NSError(domain: "com.thalesmms.pgpclientgo.share", code: -1))
+    }
+}
+
+private struct ShareHandoff: Encodable {
+    let files: [String]
+    let recipients: [String]
+    let createdAt: Date
+}
+
+private struct SharedRecipient {
+    let fingerprint: String
+    let displayName: String
+
+    var title: String {
+        let suffix = fingerprint.suffix(16)
+        return "\(displayName) (\(suffix))"
+    }
+
+    static func parseArmoredBundle(_ text: String) -> [SharedRecipient] {
+        armoredBlocks(in: text).compactMap(parseBlock)
+    }
+
+    private static func armoredBlocks(in text: String) -> [String] {
+        let begin = "-----BEGIN PGP PUBLIC KEY BLOCK-----"
+        let end = "-----END PGP PUBLIC KEY BLOCK-----"
+        var result: [String] = []
+        var remainder = text[...]
+        while let start = remainder.range(of: begin),
+              let finish = remainder[start.upperBound...].range(of: end) {
+            result.append(String(remainder[start.upperBound..<finish.lowerBound]))
+            remainder = remainder[finish.upperBound...]
+        }
+        return result
+    }
+
+    private static func parseBlock(_ block: String) -> SharedRecipient? {
+        let payload = block
+            .split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !$0.contains(":") && !$0.hasPrefix("=") }
+            .joined()
+        guard let data = Data(base64Encoded: payload) else {
+            return nil
+        }
+        let parsed = parsePackets(data)
+        guard let fingerprint = parsed.fingerprint else {
+            return nil
+        }
+        return SharedRecipient(
+            fingerprint: fingerprint,
+            displayName: parsed.userID ?? NSLocalizedString("shareext.openpgp_recipient", comment: "Share extension fallback OpenPGP recipient label")
+        )
+    }
+
+    private static func parsePackets(_ data: Data) -> (fingerprint: String?, userID: String?) {
+        var offset = 0
+        var fingerprint: String?
+        var userID: String?
+        while offset < data.count {
+            guard let packet = readPacket(data, offset: &offset) else {
+                break
+            }
+            if packet.tag == 6 && fingerprint == nil {
+                fingerprint = v4Fingerprint(packet.body)
+            } else if packet.tag == 13 && userID == nil {
+                userID = String(data: packet.body, encoding: .utf8)
+            }
+        }
+        return (fingerprint, userID)
+    }
+
+    private static func readPacket(_ data: Data, offset: inout Int) -> (tag: Int, body: Data)? {
+        guard offset < data.count else {
+            return nil
+        }
+        let first = data[offset]
+        offset += 1
+        guard first & 0x80 != 0 else {
+            return nil
+        }
+
+        let tag: Int
+        let length: Int?
+        if first & 0x40 != 0 {
+            tag = Int(first & 0x3f)
+            length = readNewPacketLength(data, offset: &offset)
+        } else {
+            tag = Int((first >> 2) & 0x0f)
+            length = readOldPacketLength(data, offset: &offset, lengthType: Int(first & 0x03))
+        }
+        guard let length, offset + length <= data.count else {
+            return nil
+        }
+        let body = data[offset..<offset + length]
+        offset += length
+        return (tag, Data(body))
+    }
+
+    private static func readNewPacketLength(_ data: Data, offset: inout Int) -> Int? {
+        guard offset < data.count else {
+            return nil
+        }
+        let first = Int(data[offset])
+        offset += 1
+        if first < 192 {
+            return first
+        }
+        if first < 224 {
+            guard offset < data.count else {
+                return nil
+            }
+            let second = Int(data[offset])
+            offset += 1
+            return ((first - 192) << 8) + second + 192
+        }
+        if first == 255 {
+            guard offset + 4 <= data.count else {
+                return nil
+            }
+            let length = data[offset..<offset + 4].reduce(0) { ($0 << 8) + Int($1) }
+            offset += 4
+            return length
+        }
+        return nil
+    }
+
+    private static func readOldPacketLength(_ data: Data, offset: inout Int, lengthType: Int) -> Int? {
+        switch lengthType {
+        case 0:
+            guard offset < data.count else { return nil }
+            defer { offset += 1 }
+            return Int(data[offset])
+        case 1:
+            guard offset + 2 <= data.count else { return nil }
+            let length = (Int(data[offset]) << 8) + Int(data[offset + 1])
+            offset += 2
+            return length
+        case 2:
+            guard offset + 4 <= data.count else { return nil }
+            let length = data[offset..<offset + 4].reduce(0) { ($0 << 8) + Int($1) }
+            offset += 4
+            return length
+        default:
+            return data.count - offset
+        }
+    }
+
+    private static func v4Fingerprint(_ publicKeyBody: Data) -> String? {
+        guard publicKeyBody.first == 4, publicKeyBody.count <= 65535 else {
+            return nil
+        }
+        var fingerprintInput = Data([0x99, UInt8(publicKeyBody.count >> 8), UInt8(publicKeyBody.count & 0xff)])
+        fingerprintInput.append(publicKeyBody)
+        return Insecure.SHA1.hash(data: fingerprintInput)
+            .map { String(format: "%02X", $0) }
+            .joined()
     }
 }
