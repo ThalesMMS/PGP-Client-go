@@ -497,6 +497,103 @@ func TestNonEnglishBackupSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishKeyringSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textKeyringLoadError:     "Schlüssel konnten nicht geladen werden: %s",
+			textKeyringSearch:        "Schlüssel suchen...",
+			textKeyringFilterAll:     "Alle",
+			textKeyringFilterSecret:  "Geheim",
+			textKeyringFilterPublic:  "Öffentlich",
+			textKeyringFilterInvalid: "Ungültig",
+			textKeyringSortName:      "Name",
+			textKeyringSortCreated:   "Erstellt",
+			textKeyringSortKeyID:     "Schlüssel-ID",
+			textKeyringSelectKey:     "Wählen Sie einen Schlüssel aus",
+			textKeyringNew:           "Neu",
+			textKeyringImport:        "Importieren",
+			textKeyringServer:        "Server",
+			textKeyringRefresh:       "Aktualisieren",
+			textKeyringCountFormat:   "%d Schlüssel im lokalen Schlüsselbund",
+			textKeyringNoKeys:        "Keine Schlüssel",
+			textKeyringNoKeysHelp:    "Erzeugen Sie einen RSA-Schlüssel oder importieren Sie ein OpenPGP-Zertifikat.",
+			textKeyringGenerateKey:   "Schlüssel erzeugen",
+		},
+		"es": {
+			textKeyringLoadError:     "No se pudieron cargar las claves: %s",
+			textKeyringSearch:        "Buscar claves...",
+			textKeyringFilterAll:     "Todas",
+			textKeyringFilterSecret:  "Secretas",
+			textKeyringFilterPublic:  "Públicas",
+			textKeyringFilterInvalid: "Inválidas",
+			textKeyringSortName:      "Nombre",
+			textKeyringSortCreated:   "Creadas",
+			textKeyringSortKeyID:     "ID de clave",
+			textKeyringSelectKey:     "Selecciona una clave",
+			textKeyringNew:           "Nueva",
+			textKeyringImport:        "Importar",
+			textKeyringServer:        "Servidor",
+			textKeyringRefresh:       "Actualizar",
+			textKeyringCountFormat:   "%d clave(s) en tu llavero local",
+			textKeyringNoKeys:        "Sin claves",
+			textKeyringNoKeysHelp:    "Genera una clave RSA o importa un certificado OpenPGP.",
+			textKeyringGenerateKey:   "Generar clave",
+		},
+		"fr": {
+			textKeyringLoadError:     "Échec du chargement des clés: %s",
+			textKeyringSearch:        "Rechercher des clés...",
+			textKeyringFilterAll:     "Toutes",
+			textKeyringFilterSecret:  "Secrètes",
+			textKeyringFilterPublic:  "Publiques",
+			textKeyringFilterInvalid: "Invalides",
+			textKeyringSortName:      "Nom",
+			textKeyringSortCreated:   "Créées",
+			textKeyringSortKeyID:     "ID de clé",
+			textKeyringSelectKey:     "Sélectionnez une clé",
+			textKeyringNew:           "Nouvelle",
+			textKeyringImport:        "Importer",
+			textKeyringServer:        "Serveur",
+			textKeyringRefresh:       "Actualiser",
+			textKeyringCountFormat:   "%d clé(s) dans votre trousseau local",
+			textKeyringNoKeys:        "Aucune clé",
+			textKeyringNoKeysHelp:    "Générez une clé RSA ou importez un certificat OpenPGP.",
+			textKeyringGenerateKey:   "Générer une clé",
+		},
+		"zh-Hans": {
+			textKeyringLoadError:     "加载密钥失败：%s",
+			textKeyringSearch:        "搜索密钥...",
+			textKeyringFilterAll:     "全部",
+			textKeyringFilterSecret:  "私钥",
+			textKeyringFilterPublic:  "公钥",
+			textKeyringFilterInvalid: "无效",
+			textKeyringSortName:      "名称",
+			textKeyringSortCreated:   "创建时间",
+			textKeyringSortKeyID:     "密钥 ID",
+			textKeyringSelectKey:     "选择一个密钥",
+			textKeyringNew:           "新建",
+			textKeyringImport:        "导入",
+			textKeyringServer:        "服务器",
+			textKeyringRefresh:       "刷新",
+			textKeyringCountFormat:   "本地密钥环中有 %d 个密钥",
+			textKeyringNoKeys:        "没有密钥",
+			textKeyringNoKeysHelp:    "生成 RSA 密钥或导入 OpenPGP 证书。",
+			textKeyringGenerateKey:   "生成密钥",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
