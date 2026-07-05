@@ -95,10 +95,14 @@ func fingerprintQRCodeImage(fingerprint string, size int) (image.Image, error) {
 	if cleaned == "" {
 		return nil, errors.New("empty fingerprint")
 	}
+	return qrCodeImage(cleaned, size)
+}
+
+func qrCodeImage(content string, size int) (image.Image, error) {
 	if size <= 0 {
 		size = 200
 	}
-	code, err := qrcode.New(cleaned, qrcode.Medium)
+	code, err := qrcode.New(content, qrcode.Medium)
 	if err != nil {
 		return nil, err
 	}

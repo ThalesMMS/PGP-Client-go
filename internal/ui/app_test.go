@@ -1011,6 +1011,7 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 		"Comparar",
 		"Mostrar QR",
 		"Ler em voz alta",
+		"Backup em papel...",
 		"Publicar no servidor",
 		"Atualizar do servidor",
 		"Editar expiração...",
@@ -1025,6 +1026,62 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 	checks := checkLabels(details)
 	if !checks["Impressão digital verificada fora do aplicativo"] {
 		t.Fatalf("localized fingerprint verification check not found in %v", checks)
+	}
+}
+
+func TestPaperBackupDataIncludesPrivateKeyAndSmallKeyQR(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Algorithm:  "EdDSA",
+		Bits:       256,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	bundle, err := desktop.paperBackupData(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bundle.Info.Fingerprint != key.Fingerprint {
+		t.Fatalf("paper backup fingerprint = %s, want %s", bundle.Info.Fingerprint, key.Fingerprint)
+	}
+	if !strings.Contains(bundle.ArmoredKey, "BEGIN PGP PRIVATE KEY BLOCK") {
+		t.Fatalf("paper backup missing secret key armor: %q", bundle.ArmoredKey[:min(40, len(bundle.ArmoredKey))])
+	}
+	if bundle.QRImage == nil {
+		t.Fatal("small paper backup did not include QR image")
+	}
+	targetStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, err := pgpcore.NewService(targetStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	infos, err := target.Import([]byte(bundle.ArmoredKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 || infos[0].Fingerprint != key.Fingerprint || !infos[0].IsPrivate {
+		t.Fatalf("paper backup import mismatch: %+v", infos)
 	}
 }
 

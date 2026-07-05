@@ -130,6 +130,7 @@ const (
 	textKeydetailsCopied        = "keydetails.fingerprint_copied"
 	textKeydetailsCompare       = "keydetails.compare"
 	textKeydetailsFingerprint   = "keydetails.fingerprint"
+	textKeydetailsPaperBackup   = "keydetails.paper_backup"
 	textKeydetailsNoIDs         = "keydetails.no_identities"
 	textTrustUnknown            = "trust.unknown"
 	textTrustNever              = "trust.never"
@@ -194,6 +195,17 @@ const (
 	textBackupMismatch          = "backup.error.mismatch"
 	textBackupCreating          = "backup.creating"
 	textBackupCreated           = "backup.created"
+	textPaperBackupTitle        = "paper_backup.title"
+	textPaperBackupPrivateKey   = "paper_backup.private_key"
+	textPaperBackupWarning      = "paper_backup.warning"
+	textPaperBackupGenerated    = "paper_backup.generated"
+	textPaperBackupNoQR         = "paper_backup.no_qr"
+	textPaperBackupPrint        = "paper_backup.print"
+	textPaperBackupPrinting     = "paper_backup.printing"
+	textPaperBackupPrinted      = "paper_backup.printed"
+	textPaperBackupPrintNoSys   = "paper_backup.print_no_system"
+	textPaperBackupSave         = "paper_backup.save"
+	textPaperBackupSaved        = "paper_backup.saved"
 	textKeyserverTitle          = "keyserver.title"
 	textKeyserverServer         = "keyserver.server"
 	textKeyserverQuery          = "keyserver.query_placeholder"
@@ -466,6 +478,7 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textKeydetailsCopied:        "Fingerprint copied",
 	textKeydetailsCompare:       "Compare",
 	textKeydetailsFingerprint:   "Fingerprint",
+	textKeydetailsPaperBackup:   "Paper backup...",
 	textKeydetailsNoIDs:         "No identities available",
 	textTrustUnknown:            "Unknown",
 	textTrustNever:              "Never trust",
@@ -530,6 +543,17 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textBackupMismatch:          "passwords do not match",
 	textBackupCreating:          "Creating backup...",
 	textBackupCreated:           "Backup created",
+	textPaperBackupTitle:        "Paper key backup",
+	textPaperBackupPrivateKey:   "Private key ASCII armor",
+	textPaperBackupWarning:      "This paper backup contains private key material. Store printed and saved copies securely.",
+	textPaperBackupGenerated:    "Generated: %s",
+	textPaperBackupNoQR:         "QR code is shown only for private keys under 2 KB.",
+	textPaperBackupPrint:        "Print",
+	textPaperBackupPrinting:     "Printing paper backup...",
+	textPaperBackupPrinted:      "Paper backup sent to printer",
+	textPaperBackupPrintNoSys:   "Printing is not available on this system",
+	textPaperBackupSave:         "Save text...",
+	textPaperBackupSaved:        "Paper backup saved",
 	textKeyserverTitle:          "Keyserver",
 	textKeyserverServer:         "Server",
 	textKeyserverQuery:          "Email, fingerprint or Key ID",
@@ -802,6 +826,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textKeydetailsCopied:        "Impressão digital copiada",
 	textKeydetailsCompare:       "Comparar",
 	textKeydetailsFingerprint:   "Impressão digital",
+	textKeydetailsPaperBackup:   "Backup em papel...",
 	textKeydetailsNoIDs:         "Nenhuma identidade disponível",
 	textTrustUnknown:            "Desconhecida",
 	textTrustNever:              "Nunca confiar",
@@ -866,6 +891,17 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textBackupMismatch:          "as senhas não correspondem",
 	textBackupCreating:          "Criando backup...",
 	textBackupCreated:           "Backup criado",
+	textPaperBackupTitle:        "Backup da chave em papel",
+	textPaperBackupPrivateKey:   "Chave privada em armadura ASCII",
+	textPaperBackupWarning:      "Este backup em papel contém material de chave privada. Guarde cópias impressas e salvas com segurança.",
+	textPaperBackupGenerated:    "Gerado em: %s",
+	textPaperBackupNoQR:         "O código QR é exibido apenas para chaves privadas abaixo de 2 KB.",
+	textPaperBackupPrint:        "Imprimir",
+	textPaperBackupPrinting:     "Imprimindo backup em papel...",
+	textPaperBackupPrinted:      "Backup em papel enviado para a impressora",
+	textPaperBackupPrintNoSys:   "Impressão não está disponível neste sistema",
+	textPaperBackupSave:         "Salvar texto...",
+	textPaperBackupSaved:        "Backup em papel salvo",
 	textKeyserverTitle:          "Servidor de chaves",
 	textKeyserverServer:         "Servidor",
 	textKeyserverQuery:          "E-mail, impressão digital ou ID da chave",

@@ -308,6 +308,10 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 	if !info.IsPrivate {
 		revocationButton.Disable()
 	}
+	paperBackupButton := widget.NewButtonWithIcon(d.tr(textKeydetailsPaperBackup), theme.DocumentPrintIcon(), func() { d.showPaperBackup(info) })
+	if !info.IsPrivate {
+		paperBackupButton.Disable()
+	}
 	revokeButton := widget.NewButtonWithIcon(d.tr(textKeydetailsRevoke), theme.WarningIcon(), func() { d.showRevokeKey(info) })
 	revokeButton.Importance = widget.DangerImportance
 	if !info.IsPrivate || info.Revoked {
@@ -316,6 +320,7 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 	actions := section(d.tr(textKeydetailsActions), container.NewVBox(
 		container.NewHBox(serverButton, refreshServerButton),
 		container.NewHBox(expirationButton, revocationButton),
+		container.NewHBox(paperBackupButton),
 		container.NewHBox(revokeButton),
 	))
 

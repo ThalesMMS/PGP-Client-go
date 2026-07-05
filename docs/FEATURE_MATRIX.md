@@ -50,7 +50,7 @@ Status values:
 | Session passphrase cache and lock | Temporary cache plus lock action and system-triggered locking | Parity | Go has a configurable TTL cache, manual "Lock now", automatic cache clearing when Fyne reports app background/stop lifecycle events, and direct macOS NSWorkspace hooks for sleep, display sleep and session switch. |
 | Session state persistence | Preserve release-visible workflow state | Parity | Go keeps Encrypt/Decrypt/Sign/Verify draft text, output text, file paths, recipient and signer selections, mode/armor/compression options and the selected message/file tab while navigating inside the app session. Like MacPGP's `SessionStateManager`, this state is ephemeral and does not restore after app relaunch. |
 | Encrypted backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
-| Backup variants | Optional unencrypted backup archive plus per-key paper backup | Partial | Go supports encrypted and unencrypted archive creation plus private-key export. It does not offer MacPGP's per-key paper-backup print/QR flow yet. |
+| Backup variants | Optional unencrypted backup archive plus per-key paper backup | Parity | Go supports encrypted and unencrypted archive creation, private-key export and per-key paper backup with printable text plus QR for small armored secret keys. |
 | Backup restore | Restore encrypted or unencrypted backup archives | Partial | Go restores its encrypted and unencrypted `.pgpbackup` keys, merges local metadata and can restore settings from GUI or CLI. It does not import MacPGP backup formats or MacPGP unencrypted backup archives. |
 | Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
 | Backup reminders | Configurable reminder and notification-oriented release flow | Parity | Go has an explicit reminder opt-in, configurable interval, last-backup tracking, status and desktop reminders when a backup is missing or overdue, and macOS UserNotifications scheduling for the next reminder when the app is closed. |
@@ -80,8 +80,8 @@ Status values:
    Extension require App Extension targets, entitlements, signing and App Group
    review; macOS Services require native AppKit registration and packaging.
    These are outside the current pure Fyne scope.
-2. Backup safety helpers: MacPGP has paper-backup printing/QR flows that the Go
-   app does not expose yet.
+2. Backup format compatibility: Go still writes its own `.pgpbackup` formats and
+   does not import MacPGP backup payloads or encrypted MacPGP envelopes yet.
 3. Localization and release packaging: Go does not yet have full
    localized resources, notarization/App Store
    assets, privacy manifests or extension release guardrails.
@@ -112,6 +112,7 @@ Go/Fyne app:
 - `internal/ui/key_validity_refresh_darwin.go`
 - `internal/ui/keyring.go`
 - `internal/ui/operations.go`
+- `internal/ui/paper_backup.go`
 - `internal/ui/system_lifecycle.go`
 - `internal/ui/system_lifecycle_darwin.go`
 - `internal/ui/workflow_state.go`
