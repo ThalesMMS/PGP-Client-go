@@ -14,7 +14,7 @@ Cross-platform desktop OpenPGP client written in Go and Fyne. The project is an 
 - Authenticated encrypted backups with Argon2id and AES-256-GCM.
 - HKP/HKPS server search, import, refresh and publishing.
 - Drag and drop, files received from the operating system and CLI automation.
-- English and Portuguese interface coverage for the main app, plus German, Spanish, French and Simplified Chinese coverage for navigation, common commands, keyring, key generation, keyserver search/import, backup, paper backup, Settings, the Encrypt, Decrypt, Sign and Verify workflows and native macOS extension resources.
+- English and Portuguese interface coverage for the main app, plus German, Spanish, French and Simplified Chinese coverage for navigation, common commands, keyring, key details/trust, key generation, keyserver search/import, backup, paper backup, Settings, the Encrypt, Decrypt, Sign and Verify workflows and native macOS extension resources.
 
 ## Quick Start
 
