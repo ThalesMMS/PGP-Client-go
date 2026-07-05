@@ -728,6 +728,7 @@ func (d *Desktop) openPath(path string) {
 		d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(path)))
 		return
 	}
+	d.applyShareExtensionHandoff(path)
 	d.pendingFile = path
 	d.showPage(pageEncrypt)
 	d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(path)))

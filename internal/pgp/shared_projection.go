@@ -95,6 +95,12 @@ func sharedAppGroupContainerPath() string {
 	return platformSharedAppGroupContainerPath(sharedAppGroupIdentifier)
 }
 
+// SharedAppGroupContainerPath returns the macOS App Group container path used by
+// native extension surfaces, honoring the deterministic test override.
+func SharedAppGroupContainerPath() string {
+	return sharedAppGroupContainerPath()
+}
+
 func uniqueNonEmptyPaths(paths []string) []string {
 	seen := make(map[string]struct{}, len(paths))
 	result := make([]string, 0, len(paths))

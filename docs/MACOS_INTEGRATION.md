@@ -56,6 +56,12 @@ The graphical executable interprets paths received on the command line:
 - `.sig`, ASCII-armored or cleartext signatures: verification;
 - other files: encryption.
 
+When the Share Extension writes `share-handoff.json` into the App Group
+container, the graphical app consumes that handoff for matching opened files,
+filters recipient fingerprints to known encrypt-capable local keys and
+preselects them in the file encryption workflow. The handoff is removed after a
+matching file open so stale recipient selections are not reused.
+
 In Finder, **Open With > PGP Client** uses this flow when the association is available. You can also drag the file into the window.
 
 ## Quick Action Through Automator
