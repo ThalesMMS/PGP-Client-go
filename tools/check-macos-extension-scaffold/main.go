@@ -221,6 +221,13 @@ func checkShareExtensionUISource(path string) error {
 		"NSButton",
 		"loadSharedRecipients",
 		"extractSharedFiles",
+		"UTType.fileURL.identifier",
+		"loadFileRepresentation",
+		"loadDataRepresentation",
+		"registeredTypeIdentifiers",
+		"suggestedName",
+		"FileManager.default.temporaryDirectory",
+		"isExcludedFromBackup",
 		"openSharedFilesInContainingApp",
 	} {
 		if !strings.Contains(source, want) {

@@ -1,7 +1,15 @@
 import Cocoa
 import CryptoKit
+import UniformTypeIdentifiers
 
 final class ShareViewController: NSViewController {
+    private static let fileURLTypeIdentifier = UTType.fileURL.identifier
+    private static let fallbackTypeIdentifiers = [
+        UTType.item.identifier,
+        UTType.content.identifier,
+        UTType.data.identifier
+    ]
+
     private var fileURLs: [URL] = []
     private var recipients: [SharedRecipient] = []
     private var selectedRecipientIDs = Set<String>()
@@ -197,19 +205,166 @@ final class ShareViewController: NSViewController {
         }
         return items
             .flatMap { $0.attachments ?? [] }
-            .compactMap { provider -> URL? in
-                guard provider.hasItemConformingToTypeIdentifier("public.file-url") else {
-                    return nil
-                }
-                var result: URL?
-                let semaphore = DispatchSemaphore(value: 0)
-                provider.loadItem(forTypeIdentifier: "public.file-url", options: nil) { item, _ in
-                    result = item as? URL
-                    semaphore.signal()
-                }
-                _ = semaphore.wait(timeout: .now() + 2)
-                return result
+            .compactMap(fileURL)
+    }
+
+    private func fileURL(from provider: NSItemProvider) -> URL? {
+        if provider.hasItemConformingToTypeIdentifier(Self.fileURLTypeIdentifier),
+           let url = directFileURL(from: provider) {
+            return url
+        }
+        if let url = fileRepresentation(from: provider) {
+            return url
+        }
+        return dataRepresentation(from: provider)
+    }
+
+    private func directFileURL(from provider: NSItemProvider) -> URL? {
+        var result: URL?
+        let semaphore = DispatchSemaphore(value: 0)
+        provider.loadItem(forTypeIdentifier: Self.fileURLTypeIdentifier, options: nil) { item, error in
+            if let error {
+                NSLog("ShareViewController: Failed to load file URL: \(error.localizedDescription)")
+            } else {
+                result = Self.url(from: item)
             }
+            semaphore.signal()
+        }
+        _ = semaphore.wait(timeout: .now() + 2)
+        return result
+    }
+
+    private static func url(from item: NSSecureCoding?) -> URL? {
+        if let url = item as? URL {
+            return url
+        }
+        if let data = item as? Data {
+            return URL(dataRepresentation: data, relativeTo: nil)
+        }
+        return nil
+    }
+
+    private func fileRepresentation(from provider: NSItemProvider) -> URL? {
+        for typeIdentifier in candidateTypeIdentifiers(for: provider) {
+            if let url = loadFileRepresentation(from: provider, typeIdentifier: typeIdentifier) {
+                return url
+            }
+        }
+        return nil
+    }
+
+    private func loadFileRepresentation(from provider: NSItemProvider, typeIdentifier: String) -> URL? {
+        var result: URL?
+        let semaphore = DispatchSemaphore(value: 0)
+        let suggestedName = provider.suggestedName
+        provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, error in
+            if let error {
+                NSLog("ShareViewController: Failed to load file representation for \(typeIdentifier): \(error.localizedDescription)")
+            } else if let url {
+                result = Self.copyTemporaryFile(
+                    at: url,
+                    suggestedName: suggestedName ?? url.lastPathComponent,
+                    typeIdentifier: typeIdentifier
+                )
+            }
+            semaphore.signal()
+        }
+        _ = semaphore.wait(timeout: .now() + 5)
+        return result
+    }
+
+    private func dataRepresentation(from provider: NSItemProvider) -> URL? {
+        for typeIdentifier in candidateTypeIdentifiers(for: provider) {
+            if let url = loadDataRepresentation(from: provider, typeIdentifier: typeIdentifier) {
+                return url
+            }
+        }
+        return nil
+    }
+
+    private func loadDataRepresentation(from provider: NSItemProvider, typeIdentifier: String) -> URL? {
+        var result: URL?
+        let semaphore = DispatchSemaphore(value: 0)
+        let suggestedName = provider.suggestedName
+        provider.loadDataRepresentation(forTypeIdentifier: typeIdentifier) { data, error in
+            if let error {
+                NSLog("ShareViewController: Failed to load data representation for \(typeIdentifier): \(error.localizedDescription)")
+            } else if let data {
+                result = Self.writeTemporaryFile(data, suggestedName: suggestedName, typeIdentifier: typeIdentifier)
+            }
+            semaphore.signal()
+        }
+        _ = semaphore.wait(timeout: .now() + 5)
+        return result
+    }
+
+    private func candidateTypeIdentifiers(for provider: NSItemProvider) -> [String] {
+        var identifiers = provider.registeredTypeIdentifiers
+        for fallback in Self.fallbackTypeIdentifiers where provider.hasItemConformingToTypeIdentifier(fallback) {
+            if !identifiers.contains(fallback) {
+                identifiers.append(fallback)
+            }
+        }
+        return identifiers
+    }
+
+    private static func copyTemporaryFile(at url: URL, suggestedName: String?, typeIdentifier: String) -> URL? {
+        do {
+            let destination = try temporaryFileURL(
+                suggestedName: suggestedName ?? url.lastPathComponent,
+                typeIdentifier: typeIdentifier
+            )
+            try FileManager.default.copyItem(at: url, to: destination)
+            return destination
+        } catch {
+            NSLog("ShareViewController: Failed to copy file representation: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    private static func writeTemporaryFile(_ data: Data, suggestedName: String?, typeIdentifier: String) -> URL? {
+        do {
+            let destination = try temporaryFileURL(suggestedName: suggestedName, typeIdentifier: typeIdentifier)
+            try data.write(to: destination, options: .atomic)
+            return destination
+        } catch {
+            NSLog("ShareViewController: Failed to write data representation: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    private static func temporaryFileURL(suggestedName: String?, typeIdentifier: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PGPClientGo-ShareItemFileLoader", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try excludeFromBackups(directory)
+
+        var fileName = sanitizedFileName(suggestedName)
+        if URL(fileURLWithPath: fileName).pathExtension.isEmpty,
+           let fileExtension = UTType(typeIdentifier)?.preferredFilenameExtension {
+            fileName += ".\(fileExtension)"
+        }
+        return directory.appendingPathComponent("\(UUID().uuidString)-\(fileName)")
+    }
+
+    private static func excludeFromBackups(_ directory: URL) throws {
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var directory = directory
+        try directory.setResourceValues(values)
+    }
+
+    private static func sanitizedFileName(_ suggestedName: String?) -> String {
+        let fallback = "shared-item"
+        let trimmedName = suggestedName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let rawName: String
+        if let trimmedName, !trimmedName.isEmpty {
+            rawName = trimmedName
+        } else {
+            rawName = fallback
+        }
+        let lastPathComponent = URL(fileURLWithPath: rawName).lastPathComponent
+        return lastPathComponent.isEmpty ? fallback : lastPathComponent
     }
 
     private func loadSharedRecipients() -> [SharedRecipient] {
