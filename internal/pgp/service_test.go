@@ -3,6 +3,9 @@ package pgp
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -556,6 +559,68 @@ func TestUnencryptedBackupRoundTrip(t *testing.T) {
 	if restored.Settings().Language != "pt-BR" {
 		t.Fatalf("restored language = %q", restored.Settings().Language)
 	}
+}
+
+func TestRestoreMacPGPUnencryptedBackup(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	keyData, err := source.ExportPrivate(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := macPGPTestBackupPayload(t, keyData, []string{alice.Fingerprint})
+
+	restored := newTestService(t)
+	infos, err := restored.RestoreBackup(archive, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("restored %d keys", len(infos))
+	}
+	info, err := restored.KeyInfo(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.IsPrivate {
+		t.Fatalf("MacPGP backup restored public-only key: %+v", info)
+	}
+
+	tampered := append([]byte(nil), archive...)
+	tampered[len(tampered)-len(macPGPBackupEndMarker)-8] ^= 0x01
+	if _, err := newTestService(t).RestoreBackup(tampered, nil, false); err == nil {
+		t.Fatal("expected MacPGP checksum mismatch")
+	}
+}
+
+func macPGPTestBackupPayload(t *testing.T, keyData []byte, fingerprints []string) []byte {
+	t.Helper()
+	checksum := sha256.Sum256(keyData)
+	metadata := map[string]any{
+		"id":              "11111111-1111-1111-1111-111111111111",
+		"version":         "1.0",
+		"createdDate":     "2026-07-04T12:00:00Z",
+		"createdBy":       "MacPGP Tests",
+		"keyFingerprints": fingerprints,
+		"encryptionType":  "none",
+		"checksum":        hex.EncodeToString(checksum[:]),
+		"metadata": map[string]any{
+			"name":        "Test Backup",
+			"description": "MacPGP unencrypted payload",
+			"deviceName":  "Test Mac",
+		},
+	}
+	metadataBytes, err := json.Marshal(metadata)
+	if err != nil {
+		t.Fatal(err)
+	}
+	archive := make([]byte, 0, len(macPGPBackupBeginMarker)+len(metadataBytes)+len(macPGPBackupMetadataEndMarker)+len(keyData)+len(macPGPBackupEndMarker))
+	archive = append(archive, macPGPBackupBeginMarker...)
+	archive = append(archive, metadataBytes...)
+	archive = append(archive, macPGPBackupMetadataEndMarker...)
+	archive = append(archive, keyData...)
+	archive = append(archive, macPGPBackupEndMarker...)
+	return archive
 }
 
 func TestStreamingFileRoundTrip(t *testing.T) {

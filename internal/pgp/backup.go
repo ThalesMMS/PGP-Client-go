@@ -5,7 +5,9 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,6 +21,12 @@ import (
 
 const backupMagic = "PGPCLIENTBACKUP1\n"
 const backupPlainMagic = "PGPCLIENTBACKUP1-PLAIN\n"
+
+const (
+	macPGPBackupBeginMarker       = "-----BEGIN MACPGP BACKUP-----\n"
+	macPGPBackupMetadataEndMarker = "\n-----END MACPGP BACKUP METADATA-----\n"
+	macPGPBackupEndMarker         = "-----END MACPGP BACKUP-----\n"
+)
 
 const maxBackupArchiveSize = 256 << 20
 
@@ -46,6 +54,12 @@ type backupEnvelope struct {
 	Salt       string `json:"salt"`
 	Nonce      string `json:"nonce"`
 	Ciphertext string `json:"ciphertext"`
+}
+
+type macPGPBackupMetadata struct {
+	KeyFingerprints []string `json:"keyFingerprints"`
+	EncryptionType  string   `json:"encryptionType"`
+	Checksum        string   `json:"checksum"`
 }
 
 // CreateBackup serializes all public/private key material, local trust metadata
@@ -124,6 +138,9 @@ func (s *Service) RestoreBackup(archive, password []byte, restoreSettings bool) 
 			return nil, model.ErrInvalidBackupFormat
 		}
 		return s.restoreBackupPayload(payload, restoreSettings)
+	}
+	if bytes.HasPrefix(archive, []byte(macPGPBackupBeginMarker)) {
+		return s.restoreMacPGPBackupPayload(archive)
 	}
 	if len(archive) < len(backupMagic) || string(archive[:len(backupMagic)]) != backupMagic {
 		return nil, model.ErrInvalidBackupFormat
@@ -227,6 +244,50 @@ func (s *Service) restoreBackupPayload(payload backupPayload, restoreSettings bo
 		}
 	}
 	return restored, nil
+}
+
+func (s *Service) restoreMacPGPBackupPayload(archive []byte) ([]model.KeyInfo, error) {
+	metadata, keyData, err := parseMacPGPBackupPayload(archive)
+	if err != nil {
+		return nil, err
+	}
+	if metadata.EncryptionType != "" && metadata.EncryptionType != "none" {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	if metadata.Checksum != "" {
+		sum := sha256.Sum256(keyData)
+		expected, err := hex.DecodeString(metadata.Checksum)
+		if err != nil || !bytes.Equal(expected, sum[:]) {
+			return nil, errors.New("MacPGP backup checksum mismatch")
+		}
+	}
+	return s.Import(keyData)
+}
+
+func parseMacPGPBackupPayload(archive []byte) (macPGPBackupMetadata, []byte, error) {
+	if !bytes.HasPrefix(archive, []byte(macPGPBackupBeginMarker)) {
+		return macPGPBackupMetadata{}, nil, model.ErrInvalidBackupFormat
+	}
+	body := archive[len(macPGPBackupBeginMarker):]
+	metadataEnd := bytes.Index(body, []byte(macPGPBackupMetadataEndMarker))
+	if metadataEnd < 0 {
+		return macPGPBackupMetadata{}, nil, model.ErrInvalidBackupFormat
+	}
+	var metadata macPGPBackupMetadata
+	if err := json.Unmarshal(body[:metadataEnd], &metadata); err != nil {
+		return macPGPBackupMetadata{}, nil, model.ErrInvalidBackupFormat
+	}
+	keyStart := metadataEnd + len(macPGPBackupMetadataEndMarker)
+	keyAndTail := body[keyStart:]
+	keyEnd := bytes.Index(keyAndTail, []byte(macPGPBackupEndMarker))
+	if keyEnd < 0 {
+		return macPGPBackupMetadata{}, nil, model.ErrInvalidBackupFormat
+	}
+	keyData := append([]byte(nil), keyAndTail[:keyEnd]...)
+	if len(bytes.TrimSpace(keyData)) == 0 {
+		return macPGPBackupMetadata{}, nil, model.ErrInvalidBackupFormat
+	}
+	return metadata, keyData, nil
 }
 
 func wipe(value []byte) {
