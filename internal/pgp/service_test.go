@@ -331,6 +331,55 @@ func TestSharedPublicKeyProjectionUpdatesAfterImportAndDelete(t *testing.T) {
 	}
 }
 
+func TestNewServiceRepairsStaleSharedProjection(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+	privateKey, err := service.ExportPrivate(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(privateKey, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("test fixture did not export private key material: %q", privateKey[:min(len(privateKey), 80)])
+	}
+
+	projectionPath := service.SharedPublicKeyProjectionPath()
+	if err := os.WriteFile(projectionPath, privateKey, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := storage.New(service.StoreRoot())
+	if err != nil {
+		t.Fatal(err)
+	}
+	restarted, err := NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	projection, err := os.ReadFile(restarted.SharedPublicKeyProjectionPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(projection, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("stale projection still contains private key material")
+	}
+	if !bytes.Contains(projection, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatalf("repaired projection missing public key armor: %q", projection[:min(len(projection), 80)])
+	}
+
+	restored := newTestService(t)
+	infos, err := restored.Import(projection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("imported %d projected keys", len(infos))
+	}
+	if info, err := restored.KeyInfo(alice.Fingerprint); err != nil || info.IsPrivate {
+		t.Fatalf("repaired projected key restored as private or missing: info=%+v err=%v", info, err)
+	}
+}
+
 func TestGenerateECDSAKeysSupportNISTCurves(t *testing.T) {
 	for _, tt := range []struct {
 		name string

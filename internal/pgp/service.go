@@ -43,12 +43,16 @@ func NewService(store *storage.Store, secrets storage.SecretStore) (*Service, er
 	if err != nil {
 		return nil, err
 	}
-	return &Service{
+	service := &Service{
 		store:    store,
 		secrets:  secrets,
 		cache:    storage.NewSecretCache(),
 		settings: settings,
-	}, nil
+	}
+	if err := service.syncSharedPublicKeyProjection(); err != nil {
+		return nil, err
+	}
+	return service, nil
 }
 
 func NewDefaultService() (*Service, error) {

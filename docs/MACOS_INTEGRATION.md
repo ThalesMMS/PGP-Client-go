@@ -41,11 +41,11 @@ container when Foundation can resolve `group.com.thalesmms.pgpclientgo.shared`:
 ```
 
 For deterministic validation, `PGP_CLIENT_GO_APP_GROUP_CONTAINER` can override
-the App Group container directory. Both files are rewritten atomically after key
-generation, import, keyserver import, revocation, expiration edits and deletion.
-Private keys are exported into this bundle as public certificates, so the
-projection is safe for future metadata previews or extension processes that must
-not receive secret key material.
+the App Group container directory. Both files are rewritten atomically on service
+startup and after key generation, import, keyserver import, revocation,
+expiration edits and deletion. Private keys are exported into this bundle as
+public certificates, so stale shared projections are repaired back to public-only
+material before future metadata previews or extension processes read them.
 
 ## Open Files In PGP Client
 
