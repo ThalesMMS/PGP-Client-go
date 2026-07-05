@@ -38,6 +38,10 @@ Authority:
   - preferred Retina capture size: 2880x1800 or equivalent.
 - Capture rule: every screenshot must come from the exact signed release
   candidate build intended for submission.
+- Manifest: `app-store-assets/screenshots/manifest.json` maps screenshot files
+  to feature claims and release provenance.
+- Provenance command: `scripts/record-screenshot-provenance.sh`.
+- Validation command: `scripts/check-screenshots.sh`.
 
 Recommended subject filenames:
 
@@ -130,6 +134,8 @@ or other store visual asset:
       `make validate-macos-runtime` and `make capture-macos-release-evidence`.
 - [ ] Confirm `docs/APP_STORE_LISTING.md`, `docs/APP_PRIVACY_ANSWERS.md` and
       `docs/EXPORT_COMPLIANCE.md` are reviewed for the same candidate.
+- [ ] Validate the empty or partial screenshot set with
+      `scripts/check-screenshots.sh app-store-assets/screenshots`.
 - [ ] Prepare synthetic test keys, messages and disposable files.
 - [ ] Set macOS appearance to the target mode before each capture.
 - [ ] Use a capture resolution that preserves 2880x1800 Retina output or
@@ -142,6 +148,10 @@ or other store visual asset:
 - [ ] Verify every screenshot came from the exact signed release candidate.
 - [ ] Verify optional Finder or Share screenshots reflect real signed-candidate
       behavior from the same release evidence bundle.
+- [ ] Record screenshot provenance with
+      `scripts/record-screenshot-provenance.sh`.
+- [ ] Run
+      `scripts/check-screenshots.sh app-store-assets/screenshots --require-complete`.
 - [ ] Verify screenshots contain only synthetic data.
 - [ ] Archive raw captures, edited exports, capture date, commit, version,
       operating system and the linked release evidence bundle.

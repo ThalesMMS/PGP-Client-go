@@ -99,6 +99,13 @@ the full signed-runtime validator log, optional notary history and optional DMG
 assessment output. Use `scripts/macos/capture-release-evidence.sh --dry-run` to
 inspect the bundle commands without requiring a signing certificate.
 
+App Store screenshot assets are guarded separately. Use
+`scripts/check-screenshots.sh app-store-assets/screenshots` while captures are
+in progress, `scripts/record-screenshot-provenance.sh` after capturing from the
+signed candidate, and
+`scripts/check-screenshots.sh app-store-assets/screenshots --require-complete`
+as the release gate before uploading screenshots.
+
 Local Apple Development signing can prove that the executable extension bundles
 retain the expected entitlements, but Gatekeeper still rejects that identity for
 release runtime validation. Full distribution parity requires a Developer ID or

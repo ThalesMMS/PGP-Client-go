@@ -43,6 +43,7 @@ make build-ci
 make validate-macos
 make validate-macos-release
 go test ./tools/check-macos-release-scripts -count=1
+scripts/check-screenshots.sh app-store-assets/screenshots
 git diff --check
 ```
 

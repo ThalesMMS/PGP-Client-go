@@ -1,6 +1,9 @@
 package releasechecks
 
 import (
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -461,6 +464,8 @@ func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.
 			"1280x800",
 			"2880x1800",
 			"signed release candidate",
+			"scripts/record-screenshot-provenance.sh",
+			"scripts/check-screenshots.sh",
 			"Finder and Share Extension Integration (Optional)",
 		},
 	}
@@ -504,6 +509,73 @@ func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.
 			if !strings.Contains(text, want) {
 				t.Fatalf("%s missing reference to %q", relative, want)
 			}
+		}
+	}
+}
+
+func TestAppStoreScreenshotToolingValidatesManifestAndProvenance(t *testing.T) {
+	root := repoRoot(t)
+	manifestPath := filepath.Join(root, "app-store-assets", "screenshots", "manifest.json")
+	readmePath := filepath.Join(root, "app-store-assets", "screenshots", "README.md")
+	checkScript := filepath.Join(root, "scripts", "check-screenshots.sh")
+	provenanceScript := filepath.Join(root, "scripts", "record-screenshot-provenance.sh")
+
+	manifestBytes, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	readmeBytes, err := os.ReadFile(readmePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := string(manifestBytes)
+	readme := string(readmeBytes)
+	for _, want := range []string{
+		"PGP Client Go",
+		"2880x1800",
+		"TBD-at-capture",
+		"01-key-list-light.png",
+		"07-settings-dark.png",
+		"08-finder-share-integration-dark.png",
+		"scripts/record-screenshot-provenance.sh",
+		"scripts/check-screenshots.sh",
+	} {
+		if !strings.Contains(manifest+readme, want) {
+			t.Fatalf("screenshot manifest/readme missing %q", want)
+		}
+	}
+
+	runOK(t, root, "bash", checkScript, filepath.Join(root, "app-store-assets", "screenshots"))
+	runFails(t, root, "bash", checkScript, filepath.Join(root, "app-store-assets", "screenshots"), "--require-complete")
+
+	tempDir := t.TempDir()
+	good := filepath.Join(tempDir, "good")
+	writeScreenshotManifest(t, good, "8x8", "1.0.0")
+	writePNG(t, filepath.Join(good, "light", "01-key-list-light.png"), 8, 8)
+	writePNG(t, filepath.Join(good, "dark", "01-key-list-dark.png"), 8, 8)
+	runOK(t, root, "bash", checkScript, good, "--require-complete")
+
+	badDim := filepath.Join(tempDir, "bad-dim")
+	writeScreenshotManifest(t, badDim, "8x8", "1.0.0")
+	writePNG(t, filepath.Join(badDim, "light", "01-key-list-light.png"), 9, 8)
+	writePNG(t, filepath.Join(badDim, "dark", "01-key-list-dark.png"), 8, 8)
+	runFails(t, root, "bash", checkScript, badDim)
+
+	provenance := filepath.Join(tempDir, "provenance", "manifest.json")
+	writeScreenshotManifest(t, filepath.Dir(provenance), "8x8", "TBD-at-capture")
+	runOK(t, root, "bash", provenanceScript, provenance, "", "archive-1", "2x (Retina)", "QA Reviewer")
+	updatedBytes, err := os.ReadFile(provenance)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := string(updatedBytes)
+	for _, want := range []string{
+		"archive-1",
+		"2x (Retina)",
+		"QA Reviewer",
+	} {
+		if !strings.Contains(updated, want) {
+			t.Fatalf("recorded provenance missing %q in:\n%s", want, updated)
 		}
 	}
 }
@@ -574,5 +646,93 @@ func writeFakeTool(t *testing.T, dir, name, script string) {
 	path := filepath.Join(dir, name)
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func writeScreenshotManifest(t *testing.T, dir, dimensions, provenance string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Join(dir, "light"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "dark"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{
+  "schemaVersion": 1,
+  "description": "Test screenshot manifest",
+  "target": {
+    "requiredDimensions": "` + dimensions + `",
+    "fileType": "png",
+    "appearances": ["light", "dark"],
+    "namingConvention": "{sequence:02d}-{subject}-{appearance}.png"
+  },
+  "build": {
+    "appVersion": "` + provenance + `",
+    "buildNumber": "` + provenance + `",
+    "gitCommit": "` + provenance + `",
+    "archiveIdentifier": "` + provenance + `",
+    "macOSVersion": "` + provenance + `",
+    "hardwareModel": "` + provenance + `",
+    "displayScale": "` + provenance + `",
+    "capturedAt": "` + provenance + `",
+    "capturedBy": "` + provenance + `"
+  },
+  "screenshots": [
+    {
+      "sequence": 1,
+      "subject": "key-list",
+      "optional": false,
+      "featureClaim": "Keyring list of imported and generated OpenPGP keys",
+      "files": {
+        "light": "light/01-key-list-light.png",
+        "dark": "dark/01-key-list-dark.png"
+      }
+    }
+  ]
+}
+`
+	if err := os.WriteFile(filepath.Join(dir, "manifest.json"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writePNG(t *testing.T, path string, width, height int) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := 0; y < height; y++ {
+		for x := 0; x < width; x++ {
+			img.Set(x, y, color.RGBA{R: 0x80, G: 0x80, B: 0x80, A: 0xff})
+		}
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	if err := png.Encode(file, img); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func runOK(t *testing.T, dir string, command string, args ...string) {
+	t.Helper()
+	cmd := exec.Command(command, args...)
+	cmd.Dir = dir
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s %s failed: %v\n%s", command, strings.Join(args, " "), err, output)
+	}
+}
+
+func runFails(t *testing.T, dir string, command string, args ...string) {
+	t.Helper()
+	cmd := exec.Command(command, args...)
+	cmd.Dir = dir
+	output, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("%s %s succeeded unexpectedly:\n%s", command, strings.Join(args, " "), output)
 	}
 }
