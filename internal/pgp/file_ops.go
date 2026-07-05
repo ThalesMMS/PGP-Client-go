@@ -19,6 +19,7 @@ import (
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/fileutil"
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
+	"github.com/ThalesMMS/PGP-Client-go/internal/storage"
 )
 
 var (
@@ -87,6 +88,105 @@ func (s *Service) EncryptFile(ctx context.Context, inputPath, outputPath string,
 		}
 		return writer.Close()
 	})
+}
+
+// EncryptFileWithPublicKeyBundle encrypts a file using only the supplied public
+// key bundle. It is intended for extension surfaces that receive a public-only
+// App Group projection and must not read the canonical app key store.
+func EncryptFileWithPublicKeyBundle(ctx context.Context, inputPath, outputPath string, publicKeyBundle []byte, req model.EncryptRequest) error {
+	if len(req.Password) > 0 {
+		return errors.New("public key bundle encryption does not support password mode")
+	}
+	if strings.TrimSpace(req.SignerFingerprint) != "" {
+		return errors.New("public key bundle encryption does not support signing")
+	}
+	keys, err := storage.ParseKeyBundle(publicKeyBundle)
+	if err != nil {
+		return err
+	}
+	recipients, err := publicKeyRingFromKeys(keys, req.RecipientFingerprints, true)
+	if err != nil {
+		return err
+	}
+
+	builder := gcrypto.PGP().Encryption().Recipients(recipients)
+	if req.Compress {
+		builder = builder.Compress()
+	}
+	if req.UTF8 {
+		builder = builder.Utf8()
+	}
+	handle, err := builder.New()
+	if err != nil {
+		return err
+	}
+	defer handle.ClearPrivateParams()
+
+	input, err := os.Open(inputPath)
+	if err != nil {
+		return err
+	}
+	defer input.Close()
+	return atomicOutput(outputPath, 0o600, func(output *os.File) error {
+		encoding := int8(gcrypto.Bytes)
+		if req.Armor {
+			encoding = gcrypto.Armor
+		}
+		writer, err := handle.EncryptingWriter(output, encoding)
+		if err != nil {
+			return err
+		}
+		if _, err := copyWithContext(ctx, writer, input); err != nil {
+			_ = writer.Close()
+			return err
+		}
+		return writer.Close()
+	})
+}
+
+func publicKeyRingFromKeys(keys []*gcrypto.Key, fingerprints []string, requireEncryption bool) (*gcrypto.KeyRing, error) {
+	if len(fingerprints) == 0 {
+		return nil, model.ErrNoRecipients
+	}
+	byFingerprint := make(map[string]*gcrypto.Key, len(keys))
+	for _, key := range keys {
+		if key == nil {
+			continue
+		}
+		fingerprint := normalizeFingerprint(key.GetFingerprint())
+		if fingerprint == "" {
+			continue
+		}
+		byFingerprint[fingerprint] = key
+	}
+
+	ring, _ := gcrypto.NewKeyRing(nil)
+	seen := make(map[string]bool, len(fingerprints))
+	for _, fingerprint := range fingerprints {
+		fingerprint = normalizeFingerprint(fingerprint)
+		if fingerprint == "" || seen[fingerprint] {
+			continue
+		}
+		seen[fingerprint] = true
+		key, ok := byFingerprint[fingerprint]
+		if !ok {
+			return nil, model.ErrKeyNotFound
+		}
+		public, err := publicKeyMaterial(key)
+		if err != nil {
+			return nil, fmt.Errorf("extract public key: %w", err)
+		}
+		if requireEncryption && !public.CanEncrypt(time.Now().Unix()) {
+			return nil, fmt.Errorf("%s: key is not suitable for encryption", fingerprint)
+		}
+		if err := ring.AddKey(public); err != nil {
+			return nil, err
+		}
+	}
+	if ring.CountEntities() == 0 {
+		return nil, model.ErrNoRecipients
+	}
+	return ring, nil
 }
 
 // DecryptFile streams plaintext to a temporary file. Signature details are

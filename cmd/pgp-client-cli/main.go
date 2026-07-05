@@ -36,12 +36,22 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+	command := os.Args[1]
+	args := os.Args[2:]
+	if command == "share-encrypt" {
+		if err := shareEncryptFile(args); err != nil {
+			fatal(err)
+		}
+		return
+	}
+	if command == "help" || command == "-h" || command == "--help" {
+		usage()
+		return
+	}
 	service, err := pgpcore.NewDefaultService()
 	if err != nil {
 		fatal(err)
 	}
-	command := os.Args[1]
-	args := os.Args[2:]
 	switch command {
 	case "list":
 		err = listKeys(service, args)
@@ -82,8 +92,6 @@ func main() {
 	case "lock":
 		service.LockNow()
 		fmt.Println("Session locked.")
-	case "help", "-h", "--help":
-		usage()
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n\n", command)
 		usage()
@@ -107,6 +115,7 @@ Usage:
   pgp-client-cli revocation-generate --key FINGERPRINT --out FILE [--reason no|superseded|compromised|retired] [--text TEXT]
   pgp-client-cli revocation-apply --key FINGERPRINT CERTIFICATE.asc
   pgp-client-cli encrypt --recipient FINGERPRINT [--recipient ...] [--sign FINGERPRINT] INPUT OUTPUT
+  pgp-client-cli share-encrypt --keys KEYS.pgp --recipient FINGERPRINT [--recipient ...] INPUT OUTPUT
   pgp-client-cli decrypt INPUT OUTPUT
   pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT
   pgp-client-cli verify --mode detached|inline|cleartext --signature SIGNATURE [--data DATA] [--out OUTPUT]
@@ -392,6 +401,30 @@ func encryptFile(service *pgpcore.Service, args []string) error {
 		}
 		return err
 	}
+}
+
+func shareEncryptFile(args []string) error {
+	fs := flag.NewFlagSet("share-encrypt", flag.ContinueOnError)
+	var recipients stringList
+	fs.Var(&recipients, "recipient", "recipient fingerprint; repeatable")
+	keysPath := fs.String("keys", "", "public key bundle")
+	armor := fs.Bool("armor", false, "ASCII armor")
+	compress := fs.Bool("compress", true, "OpenPGP compression")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 2 || *keysPath == "" {
+		return errors.New("usage: share-encrypt --keys KEYS.pgp --recipient FINGERPRINT [--recipient ...] INPUT OUTPUT")
+	}
+	keyBundle, err := os.ReadFile(*keysPath)
+	if err != nil {
+		return err
+	}
+	return pgpcore.EncryptFileWithPublicKeyBundle(context.Background(), fs.Arg(0), fs.Arg(1), keyBundle, model.EncryptRequest{
+		RecipientFingerprints: recipients,
+		Armor:                 *armor,
+		Compress:              *compress,
+	})
 }
 
 func decryptFile(service *pgpcore.Service, args []string) error {

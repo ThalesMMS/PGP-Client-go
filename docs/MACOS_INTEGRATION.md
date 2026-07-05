@@ -101,6 +101,20 @@ pgp-client-cli encrypt \
 
 For an encryption Quick Action without secret-key use, configure `PGP_CLIENT_RECIPIENT` and use `scripts/macos/encrypt-selected.sh`. Do not write passphrases inside Automator scripts.
 
+Extension or sandbox helper surfaces that receive only the public App Group
+projection can encrypt without opening the canonical app key store:
+
+```bash
+pgp-client-cli share-encrypt \
+  --keys "$APP_GROUP_CONTAINER/keys.pgp" \
+  --recipient RECIPIENT_FINGERPRINT \
+  document.pdf document.pdf.gpg
+```
+
+This command accepts only public-recipient encryption options. It deliberately
+does not support password mode or signing because those flows need secret
+material owned by the main app.
+
 ## Native Extensions
 
 Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles loaded by macOS. Scaffold source, Info.plist files, privacy manifests and entitlement files live under `macos/extensions/` for the four extension surfaces:
@@ -124,6 +138,6 @@ bounded OpenPGP header prefix, unwraps ASCII armor when present and lists public
 recipient key IDs found in PKESK packets alongside format, size and creation
 metadata.
 
-The Share Extension reads the public-only App Group `keys.pgp` projection to show selectable recipients, offers a localized recipient search field, accepts direct file URLs plus provider file/data representations copied into temporary files through asynchronous item-provider loading and shows localized loading, empty-key, unsupported-file and app-open failure states instead of silently completing those failures. It writes the selected file paths and recipient fingerprints to `share-handoff.json` in the same App Group container, then opens the shared files in the main app and completes the extension request only after `NSWorkspace` reports the open request succeeded. The main app consumes the handoff once, preselects known encrypt-capable recipients and preserves multi-file shares as a batch so each encrypted output is written next to its original file. That keeps secret-key operations in the main app until a separately reviewed in-extension encryption path exists.
+The Share Extension reads the public-only App Group `keys.pgp` projection to show selectable recipients, offers a localized recipient search field, accepts direct file URLs plus provider file/data representations copied into temporary files through asynchronous item-provider loading and shows localized loading, empty-key, unsupported-file and app-open failure states instead of silently completing those failures. It writes the selected file paths and recipient fingerprints to `share-handoff.json` in the same App Group container, then opens the shared files in the main app and completes the extension request only after `NSWorkspace` reports the open request succeeded. The main app consumes the handoff once, preselects known encrypt-capable recipients and preserves multi-file shares as a batch so each encrypted output is written next to its original file. The Go CLI now also exposes `share-encrypt`, which can encrypt from the public App Group key bundle without reading the canonical key store. The Swift extension still needs that helper path bundled and reviewed before it encrypts inside the extension instead of handing off to the main app.
 
 `scripts/macos/sign-release.sh` signs the embedded extensions with their target entitlements before signing the containing app with `macos/entitlements/PGPClient.entitlements`, then optionally submits the app or a compressed DMG for notarization and staples the ticket. `make validate-macos-runtime` runs the signed-candidate gate for codesign verification, expected entitlement assertions, Gatekeeper assessment, plug-in discovery assertions and the shared `keys.pgp` App Group projection. The remaining work is to run that flow with real Developer ID credentials and validate Finder Sync, Quick Look, Thumbnail, Share Extension and App Group behavior under macOS sandboxing.

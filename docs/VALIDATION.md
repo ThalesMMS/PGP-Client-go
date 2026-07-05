@@ -26,6 +26,8 @@ A CLI smoke test was also run with an isolated configuration directory:
 7. restored into an empty keyring and confirmed two keys.
 
 The suite also covers correct recipient selection during streaming decryption, symmetric files without attempts to unlock unrelated keys, fallback after a stale vault secret, generation rollback when the vault fails and routing of files received by the GUI.
+It also covers the extension-oriented `share-encrypt` path that encrypts a file
+from a public-only key bundle without opening the app's canonical key store.
 
 The native Linux GUI link was not run in this container because OpenGL/X11 development headers were unavailable. Fyne's `ci` tag validates all UI composition with the in-memory driver, including rendering the five pages. For distribution, run `make build` and `make package` on a system with the native dependencies described in the README.
 
@@ -40,7 +42,8 @@ make validate-macos-runtime
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
 public-key projection, Finder Sync queued-error startup delivery, multi-file
 plaintext and encrypted initial-open routing and single- and multi-file Share
-handoff-consumption regression tests, checks the native extension scaffold
+handoff-consumption regression tests, the public-bundle encryption primitive
+used by future in-extension Share encryption, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
 scaffold sources, validates that Finder Sync forwards open failures through the
 shared App Group error queue and filters Decrypt actions to encrypted Finder

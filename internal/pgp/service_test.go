@@ -873,6 +873,45 @@ func TestStreamingFileRoundTrip(t *testing.T) {
 	}
 }
 
+func TestEncryptFileWithPublicKeyBundleDoesNotRequireStoredRecipient(t *testing.T) {
+	source := newTestService(t)
+	bob := generateTestKey(t, source, "Bob", "bob@example.test", "bob-long-passphrase")
+	publicBundle, err := source.ExportPublic(bob.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	directory := t.TempDir()
+	input := filepath.Join(directory, "shared.txt")
+	encrypted := filepath.Join(directory, "shared.txt.gpg")
+	decrypted := filepath.Join(directory, "shared.txt.out")
+	payload := []byte("share extension public bundle encryption")
+	if err := os.WriteFile(input, payload, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := EncryptFileWithPublicKeyBundle(context.Background(), input, encrypted, publicBundle, model.EncryptRequest{
+		RecipientFingerprints: []string{bob.Fingerprint},
+		Compress:              true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	source.LockNow()
+	if _, err := source.DecryptFile(context.Background(), encrypted, decrypted, model.DecryptRequest{
+		Passphrases: map[string][]byte{bob.Fingerprint: []byte("bob-long-passphrase")},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	actual, err := os.ReadFile(decrypted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(actual, payload) {
+		t.Fatalf("decrypted payload = %q, want %q", actual, payload)
+	}
+}
+
 func TestKeyserverMachineReadableParser(t *testing.T) {
 	input := strings.Join([]string{
 		"info:1:1",

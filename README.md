@@ -87,6 +87,7 @@ pgp-client-cli set-expiration --key FINGERPRINT --date YYYY-MM-DD|never
 pgp-client-cli revocation-generate --key FINGERPRINT --out FILE [--reason no|superseded|compromised|retired] [--text TEXT]
 pgp-client-cli revocation-apply --key FINGERPRINT CERTIFICATE.asc
 pgp-client-cli encrypt --recipient FINGERPRINT [--recipient ...] [--sign FINGERPRINT] INPUT OUTPUT
+pgp-client-cli share-encrypt --keys KEYS.pgp --recipient FINGERPRINT [--recipient ...] INPUT OUTPUT
 pgp-client-cli decrypt INPUT OUTPUT
 pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT
 pgp-client-cli verify --mode detached|inline|cleartext --signature SIGNATURE [--data DATA] [--out OUTPUT]
@@ -100,6 +101,8 @@ pgp-client-cli lock
 ```
 
 When an interactive terminal is available, secrets are requested without echo. For automation, the CLI accepts `PGP_CLIENT_PASSPHRASE` and `PGP_CLIENT_PASSWORD`; environment variables can be observed by privileged processes or diagnostic tools, so use them only in controlled environments.
+
+`share-encrypt` is the extension-oriented file encryption primitive. It reads a public-only key bundle, such as the App Group `keys.pgp` projection, and encrypts without opening the app's canonical key store or requiring secret-key access.
 
 ## Storage
 
