@@ -893,6 +893,99 @@ func TestNonEnglishSignSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishVerifySurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textVerifySubtitle:          "Bestätigen Sie Authentizität und Integrität einer Signatur",
+			textVerifyOriginalMessage:   "Originalnachricht",
+			textVerifyDataHelp:          "Originaldaten (für abgetrennte Signaturen erforderlich)",
+			textVerifySignatureSection:  "Signatur oder signierte Nachricht",
+			textVerifySignatureHelp:     "Abgetrennte Signatur oder signierte Nachricht einfügen",
+			textVerifyRecoveredOutput:   "Aus einer Inline-/Klartextsignatur wiederhergestellter Inhalt",
+			textVerifyButton:            "Prüfen",
+			textVerifyRunning:           "Signatur wird geprüft...",
+			textVerifyInvalid:           "Ungültige oder nicht prüfbare Signatur",
+			textVerifyInvalidMissingKey: "ungültige Signatur oder fehlender öffentlicher Schlüssel",
+			textVerifyFileOriginalData:  "Originaldaten",
+			textVerifyFileSignature:     "Signatur/Nachricht",
+			textVerifyFileOutput:        "Geprüfte Ausgabe (inline)",
+			textVerifyFileButton:        "Datei prüfen",
+			textVerifyFileRunning:       "Dateisignatur wird geprüft...",
+			textVerifyFileValidOutput:   "Gültige Signatur: ",
+			textVerifyFileInvalid:       "Signatur nicht geprüft",
+		},
+		"es": {
+			textVerifySubtitle:          "Confirma la autenticidad e integridad de una firma",
+			textVerifyOriginalMessage:   "Mensaje original",
+			textVerifyDataHelp:          "Datos originales (obligatorios para firmas separadas)",
+			textVerifySignatureSection:  "Firma o mensaje firmado",
+			textVerifySignatureHelp:     "Pega la firma separada o el mensaje firmado",
+			textVerifyRecoveredOutput:   "Contenido recuperado de una firma inline/en texto claro",
+			textVerifyButton:            "Verificar",
+			textVerifyRunning:           "Verificando firma...",
+			textVerifyInvalid:           "Firma inválida o no verificable",
+			textVerifyInvalidMissingKey: "firma inválida o clave pública faltante",
+			textVerifyFileOriginalData:  "Datos originales",
+			textVerifyFileSignature:     "Firma/mensaje",
+			textVerifyFileOutput:        "Salida verificada (inline)",
+			textVerifyFileButton:        "Verificar archivo",
+			textVerifyFileRunning:       "Verificando archivo...",
+			textVerifyFileValidOutput:   "Firma válida: ",
+			textVerifyFileInvalid:       "Firma no validada",
+		},
+		"fr": {
+			textVerifySubtitle:          "Confirmer l'authenticité et l'intégrité d'une signature",
+			textVerifyOriginalMessage:   "Message original",
+			textVerifyDataHelp:          "Données originales (requises pour les signatures détachées)",
+			textVerifySignatureSection:  "Signature ou message signé",
+			textVerifySignatureHelp:     "Collez la signature détachée ou le message signé",
+			textVerifyRecoveredOutput:   "Contenu récupéré d'une signature inline/en clair",
+			textVerifyButton:            "Vérifier",
+			textVerifyRunning:           "Vérification de la signature...",
+			textVerifyInvalid:           "Signature invalide ou invérifiable",
+			textVerifyInvalidMissingKey: "signature invalide ou clé publique manquante",
+			textVerifyFileOriginalData:  "Données originales",
+			textVerifyFileSignature:     "Signature/message",
+			textVerifyFileOutput:        "Sortie vérifiée (inline)",
+			textVerifyFileButton:        "Vérifier le fichier",
+			textVerifyFileRunning:       "Vérification du fichier...",
+			textVerifyFileValidOutput:   "Signature valide: ",
+			textVerifyFileInvalid:       "Signature non validée",
+		},
+		"zh-Hans": {
+			textVerifySubtitle:          "确认签名的真实性和完整性",
+			textVerifyOriginalMessage:   "原始消息",
+			textVerifyDataHelp:          "原始数据（分离签名必需）",
+			textVerifySignatureSection:  "签名或已签名消息",
+			textVerifySignatureHelp:     "粘贴分离签名或已签名消息",
+			textVerifyRecoveredOutput:   "从内联/明文签名恢复的内容",
+			textVerifyButton:            "验证",
+			textVerifyRunning:           "正在验证签名...",
+			textVerifyInvalid:           "签名无效或无法验证",
+			textVerifyInvalidMissingKey: "签名无效或缺少公钥",
+			textVerifyFileOriginalData:  "原始数据",
+			textVerifyFileSignature:     "签名/消息",
+			textVerifyFileOutput:        "已验证输出（内联）",
+			textVerifyFileButton:        "验证文件",
+			textVerifyFileRunning:       "正在验证文件...",
+			textVerifyFileValidOutput:   "有效签名：",
+			textVerifyFileInvalid:       "签名未验证",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
