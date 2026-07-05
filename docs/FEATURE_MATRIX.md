@@ -70,8 +70,8 @@ Status values:
 | Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus, shared status/file-handoff/passphrase prompts, shared file pickers, Keyring top-level surface, key details, key export options, delete confirmation, edit expiration, fingerprint comparison, revoke-key confirmation, manage-revocation controls, backup creation, keyserver dialog, key generation, operation page headers/tabs, the Encrypt, Decrypt, Sign and Verify file views, the Encrypt, Decrypt, Sign and Verify message views, Preferences dialog and language preference, with English and Portuguese full catalogs plus German, Spanish, French and Simplified Chinese fallback catalogs for MacPGP's six-locale set. The native extension scaffolds now ship English, Portuguese, German, Spanish, French and Simplified Chinese resource catalogs. CI checks catalog key parity and hard-coded UI strings. The main app does not yet have full-view translation coverage for every non-English locale. |
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has localized preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, clear-vault action, delete confirmation, key ID display, enabled keyserver presets, default/custom keyserver URL, keyserver timeout, per-server HTTP keyserver opt-ins, backup reminder opt-in/interval, contextual notification permission copy and trust warnings. The language selector now exposes English, Portuguese, German, Spanish, French and Simplified Chinese, but MacPGP still has more complete translated resources. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
-| Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, embedded native extension bundles and a dry-run-tested Developer ID signing/notarization script for the app, extensions and optional compressed DMG handoff. It still has no credential-produced notarized artifact or App Store metadata. |
-| Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs, a signing reference and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. macOS packaging now embeds draft privacy manifests for the main app and native extension surfaces. App Store submission artifacts remain incomplete until extension targets are signed and runtime-validated. |
+| Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, embedded native extension bundles and a dry-run-tested Developer ID signing/notarization script for the app, extensions and optional compressed DMG handoff. It still has no credential-produced notarized artifact or submitted App Store record. |
+| Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs, a signing reference, a draft App Store listing and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. macOS packaging now embeds draft privacy manifests for the main app and native extension surfaces. App Store submission artifacts remain incomplete until extension targets are signed and runtime-validated. |
 | Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. A macOS package gate compiles the non-`ci` AppKit bridge, validates and Swift-typechecks native extension scaffolds, validates extension localized resources, builds unsigned `.appex` bundles, packages the app, verifies extension embedding and verifies Services metadata. Release-script tests dry-run signing/notarization command ordering. It still has no embedded-extension runtime or macOS App Store release-gate coverage. |
 
 ## Highest-Value Parity Gaps
@@ -82,13 +82,15 @@ Status values:
    verification.
 2. Localization and release packaging: Go does not yet have full main-app
    translated resources for every locale, a credential-produced signed/notarized
-   artifact, App Store metadata or runtime signed-extension validation.
+   artifact, a submitted App Store record or runtime signed-extension
+   validation.
 
 ## Evidence Reviewed
 
 Go/Fyne app:
 
 - `README.md`
+- `docs/APP_STORE_LISTING.md`
 - `docs/MACOS_INTEGRATION.md`
 - `docs/PRIVACY_COMPLIANCE.md`
 - `docs/SIGNING_REFERENCE.md`

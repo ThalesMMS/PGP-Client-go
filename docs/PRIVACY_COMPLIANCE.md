@@ -119,6 +119,7 @@ For any store listing, screenshot, website or release-note asset:
 - [ ] Review this document against the current source tree.
 - [ ] Review keyserver retention/publication behavior for the shipped default server.
 - [ ] Confirm export-compliance answers and territory availability.
+- [ ] Review `docs/APP_STORE_LISTING.md` against the signed release candidate.
 - [ ] For macOS distribution, sign and notarize with `scripts/macos/sign-release.sh`.
 - [ ] Review every submitted native bundle's privacy manifest against the final signed artifact.
 - [ ] Capture store screenshots only from synthetic data.
