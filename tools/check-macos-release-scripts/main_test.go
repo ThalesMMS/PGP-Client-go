@@ -916,6 +916,60 @@ func TestPrePushScriptRunsQualityGateAndDocumentsOptions(t *testing.T) {
 	}
 }
 
+func TestLocalizationParityScriptRunsCatalogGateAndIsWired(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "check-localization-parity.sh")
+	data, err := os.ReadFile(script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{
+		"go test -count=1 -tags ci ./internal/ui",
+		"TestLocalizeUsesConfiguredCatalogsAndFallsBackToEnglish",
+		"TestLocalizationCatalogsHaveMatchingKeys",
+		"TestNonEnglishOverrideCatalogsAvoidEnglishFallbacks",
+		"TestNonEnglish.*UsesLocalizedCatalogs",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("scripts/check-localization-parity.sh missing %q", want)
+		}
+	}
+	runOK(t, root, "bash", script)
+
+	prePush, err := os.ReadFile(filepath.Join(root, "scripts", "pre-push"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(prePush), "scripts/check-localization-parity.sh") {
+		t.Fatal("scripts/pre-push missing localization parity guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/check-localization-parity.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/check-localization-parity.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/check-localization-parity.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.T) {
 	root := repoRoot(t)
 	requiredDocs := map[string][]string{

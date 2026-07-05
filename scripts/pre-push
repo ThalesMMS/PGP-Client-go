@@ -41,6 +41,7 @@ if [[ "$skip_guardrails" == "1" ]]; then
   info "Skipping guardrail scripts because PGP_CLIENT_GO_PRE_PUSH_SKIP_GUARDRAILS=1"
 else
   run scripts/check-hardcoded-ui-strings.sh
+  run scripts/check-localization-parity.sh
   run scripts/macos/check-release-entitlements.sh --source
   run scripts/macos/check-quicklook-scope.sh
   run scripts/macos/check-sensitive-state-lock.sh

@@ -40,6 +40,7 @@ scripts/pre-push
 go test -count=1 -tags ci ./...
 go vet -tags ci ./...
 scripts/check-hardcoded-ui-strings.sh
+scripts/check-localization-parity.sh
 make build-ci
 scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh

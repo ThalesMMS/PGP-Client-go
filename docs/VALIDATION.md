@@ -37,10 +37,10 @@ Before pushing release-sensitive work, run the local quality gate:
 scripts/pre-push
 ```
 
-It checks Go formatting/vet, hard-coded UI strings, screenshot manifest
-structure, release entitlement source, Quick Look scope, sensitive-state lock
-registration, streaming file paths, shipped extension scope and the manual
-testing guide. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
+It checks Go formatting/vet, hard-coded UI strings, localization catalog parity,
+screenshot manifest structure, release entitlement source, Quick Look scope,
+sensitive-state lock registration, streaming file paths, shipped extension scope
+and the manual testing guide. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
 `go test -count=1 -tags ci ./...`, and set
 `PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1` to include `make validate-macos`.
 
@@ -50,6 +50,7 @@ On macOS, run the native package gate before distribution:
 scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh
 scripts/macos/check-sensitive-state-lock.sh
+scripts/check-localization-parity.sh
 scripts/check-streaming-file-paths.sh
 scripts/macos/check-extension-scope-consistency.sh
 scripts/check-manual-testing-guide.sh
