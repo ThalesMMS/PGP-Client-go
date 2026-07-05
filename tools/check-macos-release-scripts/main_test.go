@@ -673,6 +673,68 @@ func TestValidationDocsAndPackageGateReferenceStreamingFilePathGuard(t *testing.
 	}
 }
 
+func TestCheckExtensionScopeConsistencyRejectsDocumentationDrift(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-extension-scope-consistency.sh")
+	expected := []string{
+		"FinderSyncExtension",
+		"QuickLookExtension",
+		"ThumbnailExtension",
+		"ShareExtension",
+	}
+
+	goodManifest, goodDoc := writeExtensionScopeFixture(t, expected)
+	runOK(t, root, "bash", script, "--manifest", goodManifest, "--doc", goodDoc)
+
+	missingManifest, missingDoc := writeExtensionScopeFixture(t, expected[:3])
+	runFails(t, root, "bash", script, "--manifest", missingManifest, "--doc", missingDoc)
+
+	extraDocumented := append(append([]string{}, expected...), "ActionExtension")
+	extraManifest, extraDoc := writeExtensionScopeFixture(t, extraDocumented)
+	runFails(t, root, "bash", script, "--manifest", extraManifest, "--doc", extraDoc)
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndPackageGateReferenceExtensionScopeConsistencyGuard(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(validatePackage), "scripts/macos/check-extension-scope-consistency.sh") {
+		t.Fatal("validate-package.sh missing extension scope consistency guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-extension-scope-consistency.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-extension-scope-consistency.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-extension-scope-consistency.sh",
+		},
+		filepath.Join("docs", "MACOS_INTEGRATION.md"): {
+			"## Shipped Extensions",
+			"scripts/macos/check-extension-scope-consistency.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	root := repoRoot(t)
 	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
@@ -1418,6 +1480,47 @@ func shareEncryptFile(args []string) error {
 		t.Fatal(err)
 	}
 	return root
+}
+
+func writeExtensionScopeFixture(t *testing.T, documented []string) (string, string) {
+	t.Helper()
+	root := t.TempDir()
+	scriptDir := filepath.Join(root, "scripts", "macos")
+	docsDir := filepath.Join(root, "docs")
+	if err := os.MkdirAll(scriptDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(docsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	manifestPath := filepath.Join(scriptDir, "entitlements-manifest.json")
+	manifest := `{
+  "targets": [
+    {"name": "PGPClient", "kind": "app"},
+    {"name": "FinderSyncExtension", "kind": "extension"},
+    {"name": "QuickLookExtension", "kind": "extension"},
+    {"name": "ThumbnailExtension", "kind": "extension"},
+    {"name": "ShareExtension", "kind": "extension"}
+  ]
+}
+`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	docPath := filepath.Join(docsDir, "MACOS_INTEGRATION.md")
+	var doc strings.Builder
+	doc.WriteString("# macOS Integration\n\n## Shipped Extensions\n\n")
+	for _, name := range documented {
+		doc.WriteString("- `" + name + "`\n")
+	}
+	doc.WriteString("\n## Runtime Notes\n\nThe next section must not be parsed as shipped scope.\n")
+	if err := os.WriteFile(docPath, []byte(doc.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	return manifestPath, docPath
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {

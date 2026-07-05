@@ -117,12 +117,20 @@ material owned by the main app.
 
 ## Native Extensions
 
-Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles loaded by macOS. Scaffold source, Info.plist files, privacy manifests and entitlement files live under `macos/extensions/` for the four extension surfaces:
+Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles loaded by macOS. Scaffold source, Info.plist files, privacy manifests and entitlement files live under `macos/extensions/`.
+
+## Shipped Extensions
 
 - `FinderSyncExtension`
 - `QuickLookExtension`
 - `ThumbnailExtension`
 - `ShareExtension`
+
+`scripts/macos/check-extension-scope-consistency.sh` compares this shipped list
+with the extension targets in `scripts/macos/entitlements-manifest.json`, so
+release-visible docs and the package manifest must change together.
+
+## Native Extension Runtime Notes
 
 The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shared` and custom content type identifiers for encrypted and armored OpenPGP files. Each extension includes localized `Localizable.strings` resources for English, Portuguese, German, Spanish, French and Simplified Chinese. `scripts/macos/build-extensions.sh` compiles unsigned executable `.appex` bundles under `build/macos-extensions` by default, using an `NSExtensionMain` wrapper so `codesign` can embed their entitlements, and copies those localized resources into each bundle. `scripts/package.sh` embeds those bundles into `PGP Client.app/Contents/PlugIns` when packaging on macOS and embeds `pgp-client-cli` under `Contents/Helpers` for Share Extension encryption. `scripts/macos/check-release-contents.sh` validates the packaged app inventory for the helper, all four embedded extensions, Info.plists, privacy manifests and localized resources. `make validate-macos` checks the extension manifests, Swift-typechecks the source stubs, builds the unsigned bundles and runs that packaged-content guard.
 

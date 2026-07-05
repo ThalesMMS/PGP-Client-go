@@ -31,6 +31,7 @@ scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh
 scripts/macos/check-sensitive-state-lock.sh
 scripts/check-streaming-file-paths.sh
+scripts/macos/check-extension-scope-consistency.sh
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   swiftc -typecheck macos/extensions/Shared/*.swift "macos/extensions/$target"/*.swift
