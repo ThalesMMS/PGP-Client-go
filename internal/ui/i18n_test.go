@@ -932,6 +932,95 @@ func TestNonEnglishKeyManagementDialogsUseLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishRevocationSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textRevocationReasonNone:    "Kein Grund",
+			textRevocationReasonSuper:   "Ersetzt",
+			textRevocationReasonComp:    "Kompromittiert",
+			textRevocationReasonRetired: "Außer Dienst",
+			textRevocationReason:        "Grund",
+			textRevocationDescription:   "Beschreibung",
+			textRevocationPassphrase:    "Passphrase",
+			textRevocationOptional:      "Optionaler Grund",
+			textRevocationWarning:       "Der Widerruf wird in den lokalen Schlüssel eingebettet und mit dem Zertifikat exportiert.",
+			textRevocationTitle:         "Schlüssel widerrufen",
+			textRevocationAction:        "Widerrufen",
+			textRevocationRunning:       "Schlüssel wird widerrufen...",
+			textRevocationStatus:        "Schlüssel wurde widerrufen",
+			textRevocationManageTitle:   "Widerruf verwalten",
+			textRevocationGenerateCert:  "Zertifikat erzeugen",
+			textRevocationApplyCert:     "Zertifikat anwenden",
+		},
+		"es": {
+			textRevocationReasonNone:    "Sin motivo",
+			textRevocationReasonSuper:   "Reemplazada",
+			textRevocationReasonComp:    "Comprometida",
+			textRevocationReasonRetired: "Retirada",
+			textRevocationReason:        "Motivo",
+			textRevocationDescription:   "Descripción",
+			textRevocationPassphrase:    "Contraseña",
+			textRevocationOptional:      "Motivo opcional",
+			textRevocationWarning:       "La revocación se incrustará en la clave local y se exportará con el certificado.",
+			textRevocationTitle:         "Revocar clave",
+			textRevocationAction:        "Revocar",
+			textRevocationRunning:       "Revocando clave...",
+			textRevocationStatus:        "Clave revocada",
+			textRevocationManageTitle:   "Gestionar revocación",
+			textRevocationGenerateCert:  "Generar certificado",
+			textRevocationApplyCert:     "Aplicar certificado",
+		},
+		"fr": {
+			textRevocationReasonNone:    "Aucun motif",
+			textRevocationReasonSuper:   "Remplacée",
+			textRevocationReasonComp:    "Compromise",
+			textRevocationReasonRetired: "Retirée",
+			textRevocationReason:        "Motif",
+			textRevocationDescription:   "Description",
+			textRevocationPassphrase:    "Phrase secrète",
+			textRevocationOptional:      "Motif facultatif",
+			textRevocationWarning:       "La révocation sera intégrée dans la clé locale et exportée avec le certificat.",
+			textRevocationTitle:         "Révoquer la clé",
+			textRevocationAction:        "Révoquer",
+			textRevocationRunning:       "Révocation de la clé...",
+			textRevocationStatus:        "Clé révoquée",
+			textRevocationManageTitle:   "Gérer la révocation",
+			textRevocationGenerateCert:  "Générer un certificat",
+			textRevocationApplyCert:     "Appliquer un certificat",
+		},
+		"zh-Hans": {
+			textRevocationReasonNone:    "无原因",
+			textRevocationReasonSuper:   "已替换",
+			textRevocationReasonComp:    "已泄露",
+			textRevocationReasonRetired: "已停用",
+			textRevocationReason:        "原因",
+			textRevocationDescription:   "描述",
+			textRevocationPassphrase:    "密码短语",
+			textRevocationOptional:      "可选原因",
+			textRevocationWarning:       "吊销将嵌入本地密钥，并随证书一起导出。",
+			textRevocationTitle:         "吊销密钥",
+			textRevocationAction:        "吊销",
+			textRevocationRunning:       "正在吊销密钥...",
+			textRevocationStatus:        "密钥已吊销",
+			textRevocationManageTitle:   "管理吊销",
+			textRevocationGenerateCert:  "生成证书",
+			textRevocationApplyCert:     "应用证书",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestNonEnglishEncryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	expectations := map[string]map[string]string{
 		"de": {
