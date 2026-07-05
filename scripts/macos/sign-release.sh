@@ -121,6 +121,18 @@ run() {
   fi
 }
 
+verify_signing_identity() {
+  if [ "$DRY_RUN" = "1" ]; then
+    return
+  fi
+  if ! security find-identity -v -p codesigning | grep -qF "$SIGN_IDENTITY"; then
+    echo "signing identity not found: $SIGN_IDENTITY" >&2
+    echo "Available code signing identities:" >&2
+    security find-identity -v -p codesigning >&2 || true
+    exit 1
+  fi
+}
+
 sign_bundle() {
   bundle=$1
   entitlements=$2
@@ -145,6 +157,8 @@ sign_executable() {
   fi
   run codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" "$executable"
 }
+
+verify_signing_identity
 
 sign_executable "$APP_BUNDLE/Contents/Helpers/pgp-client-cli"
 

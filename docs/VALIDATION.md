@@ -66,7 +66,9 @@ embedded Share encryption helper and four embedded `.appex` bundles with their
 target entitlements before signing the main app, and emits the expected
 notarytool, stapler and Gatekeeper assessment commands when a notary profile is
 configured. The dry-run coverage also checks the compressed DMG creation,
-notarization, stapling and Gatekeeper assessment branch.
+notarization, stapling and Gatekeeper assessment branch. The non-dry-run tests
+use fake signing tools to confirm a missing `MACOS_SIGN_IDENTITY` fails before
+any `codesign` invocation.
 
 `make validate-macos-runtime` must be run against a signed candidate on macOS.
 It verifies the app, embedded helper and embedded extensions with `codesign`,

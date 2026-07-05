@@ -69,6 +69,47 @@ func TestSignReleaseDryRunSignsShareEncryptHelperBeforeApp(t *testing.T) {
 	}
 }
 
+func TestSignReleaseFailsBeforeCodesignWhenIdentityIsMissing(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	binDir := t.TempDir()
+	codesignLog := filepath.Join(t.TempDir(), "codesign.log")
+	writeFakeTool(t, binDir, "uname", `#!/bin/sh
+echo Darwin
+`)
+	writeFakeTool(t, binDir, "security", `#!/bin/sh
+echo "  1) ABCDEF0123456789 \"Developer ID Application: Other Team (OTHERID)\""
+`)
+	writeFakeTool(t, binDir, "codesign", `#!/bin/sh
+echo "$@" >> "$CODESIGN_LOG"
+exit 0
+`)
+
+	script := filepath.Join(root, "scripts", "macos", "sign-release.sh")
+	cmd := exec.Command(
+		"sh",
+		script,
+		"--skip-notarization",
+		"--app",
+		app,
+		"--identity",
+		"Developer ID Application: Missing Team (MISSID)",
+	)
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "PATH="+binDir+string(os.PathListSeparator)+os.Getenv("PATH"), "CODESIGN_LOG="+codesignLog)
+	outputBytes, err := cmd.CombinedOutput()
+	if err == nil {
+		t.Fatalf("sign-release succeeded with missing identity; output:\n%s", outputBytes)
+	}
+	output := string(outputBytes)
+	if !strings.Contains(output, "signing identity not found: Developer ID Application: Missing Team (MISSID)") {
+		t.Fatalf("missing identity error not reported:\n%s", output)
+	}
+	if _, err := os.Stat(codesignLog); !os.IsNotExist(err) {
+		t.Fatalf("codesign was called before identity validation, stat err = %v", err)
+	}
+}
+
 func TestSignReleaseDryRunIncludesNotarizationWhenConfigured(t *testing.T) {
 	root := repoRoot(t)
 	app := fakeAppBundle(t)
@@ -315,4 +356,12 @@ func fakeAppBundle(t *testing.T) string {
 		}
 	}
 	return app
+}
+
+func writeFakeTool(t *testing.T, dir, name, script string) {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
 }

@@ -54,7 +54,10 @@ make validate-macos-release
 fake app bundle and checks that the embedded `.appex` bundles are signed before
 the containing app. It also checks that the notarytool, stapler and Gatekeeper
 assessment commands are emitted when a notary profile is configured, including
-the DMG creation and DMG assessment branch.
+the DMG creation and DMG assessment branch. The non-dry-run signing path first
+checks `security find-identity -v -p codesigning` for the requested
+`MACOS_SIGN_IDENTITY` so a missing certificate fails before any nested bundle is
+partially signed.
 
 After signing a candidate, run the runtime gate:
 
@@ -88,6 +91,12 @@ For a signed but not notarized local candidate:
 ```bash
 MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
   scripts/macos/sign-release.sh --skip-notarization
+```
+
+The identity string must match an installed code signing identity from:
+
+```bash
+security find-identity -v -p codesigning
 ```
 
 For a notarized app-bundle candidate using a stored notarytool keychain profile:
