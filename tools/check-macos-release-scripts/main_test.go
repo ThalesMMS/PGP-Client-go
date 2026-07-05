@@ -622,6 +622,57 @@ func TestValidationDocsAndPackageGateReferenceSensitiveStateLockGuard(t *testing
 	}
 }
 
+func TestCheckStreamingFilePathsRejectsWholeFilePayloadReads(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "check-streaming-file-paths.sh")
+
+	good := writeStreamingFilePathFixture(t, false)
+	runOK(t, root, "bash", script, "--root", good)
+
+	bad := writeStreamingFilePathFixture(t, true)
+	runFails(t, root, "bash", script, "--root", bad)
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndPackageGateReferenceStreamingFilePathGuard(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(validatePackage), "scripts/check-streaming-file-paths.sh") {
+		t.Fatal("validate-package.sh missing streaming file-path guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/check-streaming-file-paths.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/check-streaming-file-paths.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/check-streaming-file-paths.sh",
+		},
+		filepath.Join("docs", "ARCHITECTURE.md"): {
+			"scripts/check-streaming-file-paths.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	root := repoRoot(t)
 	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
@@ -1238,6 +1289,135 @@ func writeManualGuideFixture(t *testing.T, source string, mutate func(string) st
 		t.Fatal(err)
 	}
 	return path
+}
+
+func writeStreamingFilePathFixture(t *testing.T, wholeFileRead bool) string {
+	t.Helper()
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "internal", "pgp"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "internal", "ui"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "cmd", "pgp-client-cli"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	fileOps := `package pgp
+
+func (s *Service) EncryptFile(ctx context.Context, inputPath, outputPath string, req model.EncryptRequest) error {
+	input, err := os.Open(inputPath)
+	return atomicOutput(outputPath, 0o600, func(output *os.File) error {
+		writer, err := handle.EncryptingWriter(output, gcrypto.Bytes)
+		_, err = copyWithContext(ctx, writer, input)
+		return err
+	})
+}
+
+func EncryptFileWithPublicKeyBundle(ctx context.Context, inputPath, outputPath string, publicKeyBundle []byte, req model.EncryptRequest) error {
+	input, err := os.Open(inputPath)
+	return atomicOutput(outputPath, 0o600, func(output *os.File) error {
+		writer, err := handle.EncryptingWriter(output, gcrypto.Bytes)
+		_, err = copyWithContext(ctx, writer, input)
+		return err
+	})
+}
+
+func (s *Service) DecryptFile(ctx context.Context, inputPath, outputPath string, req model.DecryptRequest) (model.DecryptResult, error) {
+	input, err := os.Open(inputPath)
+	err = atomicOutput(outputPath, 0o600, func(output *os.File) error {
+		reader, err := handle.DecryptingReader(input, gcrypto.Auto)
+		_, err = copyWithContext(ctx, output, reader)
+		return err
+	})
+	return result, err
+}
+
+func inspectEncryptionFile(path string) (encryptionEnvelope, error) {
+	file, err := os.Open(path)
+	header := make([]byte, 128)
+	n, err := file.Read(header)
+	_ = n
+	return inspectEncryptionPackets(file)
+}
+
+func (s *Service) SignFile(ctx context.Context, inputPath, outputPath string, req model.SignRequest) error {
+	input, err := os.Open(inputPath)
+	return atomicOutput(outputPath, 0o644, func(output *os.File) error {
+		writer, err := clearsign.Encode(output, signingKey.PrivateKey, nil)
+		_, err = copyWithContext(ctx, writer, input)
+		writer, err = handle.SigningWriter(output, gcrypto.Bytes)
+		_, err = copyWithContext(ctx, writer, input)
+		return err
+	})
+}
+
+func (s *Service) VerifyFile(ctx context.Context, dataPath, signaturePath, outputPath string, req model.VerifyRequest) (model.VerifyResult, error) {
+	signature, err := os.Open(signaturePath)
+	dataFile, err := os.Open(dataPath)
+	reader, err := handle.VerifyingReader(dataFile, signature, gcrypto.Auto)
+	pending, err := fileutil.NewPending(outputPath, 0o644, 0o755)
+	_, err = copyWithContext(ctx, pending.File, reader)
+	return result, err
+}
+
+func (s *Service) verifyCleartextFile(ctx context.Context, signaturePath, outputPath string) (model.VerifyResult, error) {
+	input, err := os.Open(signaturePath)
+	err = streamCleartextSignedMessage(ctx, input, signed, plaintext, &armoredSignature)
+	reader, err := handle.VerifyingReader(signed, bytes.NewReader(armoredSignature.Bytes()), gcrypto.Auto)
+	_, err = copyWithContext(ctx, io.Discard, reader)
+	return result, err
+}
+
+func copyWithContext(ctx context.Context, dst io.Writer, src io.Reader) (int64, error) {
+	buffer := make([]byte, 128*1024)
+	select {
+	case <-ctx.Done():
+		return 0, ctx.Err()
+	default:
+	}
+	n, err := src.Read(buffer)
+	if n > 0 {
+		_, err = dst.Write(buffer[:n])
+	}
+	return int64(n), err
+}
+`
+	if wholeFileRead {
+		fileOps = strings.Replace(fileOps, "input, err := os.Open(inputPath)", "input, err := os.Open(inputPath)\n\tpayload, err := os.ReadFile(inputPath)\n\t_ = payload", 1)
+	}
+	if err := os.WriteFile(filepath.Join(root, "internal", "pgp", "file_ops.go"), []byte(fileOps), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	app := `package ui
+
+func (d *Desktop) openPath(path string) {
+	prefix, _ := readPrefix(path, 16*1024)
+	_ = prefix
+}
+
+func readPrefix(path string, limit int64) ([]byte, error) {
+	file, err := os.Open(path)
+	return io.ReadAll(io.LimitReader(file, limit))
+}
+`
+	if err := os.WriteFile(filepath.Join(root, "internal", "ui", "app.go"), []byte(app), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	cli := `package main
+
+func shareEncryptFile(args []string) error {
+	keyBundle, err := os.ReadFile(*keysPath)
+	return pgpcore.EncryptFileWithPublicKeyBundle(context.Background(), fs.Arg(0), fs.Arg(1), keyBundle, model.EncryptRequest{})
+}
+`
+	if err := os.WriteFile(filepath.Join(root, "cmd", "pgp-client-cli", "main.go"), []byte(cli), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {
