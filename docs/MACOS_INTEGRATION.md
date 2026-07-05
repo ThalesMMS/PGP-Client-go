@@ -136,7 +136,9 @@ being mislabeled as encrypted.
 Quick Look remains metadata-only and does not decrypt. Its preview reads a
 bounded OpenPGP header prefix, unwraps ASCII armor when present and lists public
 recipient key IDs found in PKESK packets alongside format, size and creation
-metadata.
+metadata. `scripts/macos/check-quicklook-scope.sh` keeps that scope explicit by
+failing if the extension regains a decryption UI/path or release-visible docs
+claim positive in-preview decryption support.
 
 The Share Extension reads the public-only App Group `keys.pgp` projection to show selectable recipients, offers a localized recipient search field, accepts direct file URLs plus provider file/data representations copied into temporary files through asynchronous item-provider loading and shows localized loading, empty-key, unsupported-file, missing-helper and encryption-failure states instead of silently completing those failures. When recipients are selected, it stages shared files inside the App Group container, runs the bundled `Contents/Helpers/pgp-client-cli share-encrypt` helper against that public key bundle, then copies each `.gpg` output next to the shared source file with collision-safe names. The helper path does not open the canonical app key store and does not support password mode or signing.
 

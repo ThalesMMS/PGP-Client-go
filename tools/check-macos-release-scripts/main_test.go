@@ -518,6 +518,59 @@ func TestValidationDocsAndPackageGateReferenceEntitlementManifest(t *testing.T) 
 	}
 }
 
+func TestCheckQuickLookScopeRejectsInPreviewDecryptionDrift(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-quicklook-scope.sh")
+	goodQuickLook := writeQuickLookScopeFixture(t, true, `Quick Look remains metadata-only and does not decrypt in-preview.`)
+	runOK(t, root, "bash", script, "--quicklook-dir", filepath.Join(goodQuickLook, "QuickLookExtension"), "--doc", filepath.Join(goodQuickLook, "scope.md"))
+
+	badCode := writeQuickLookScopeFixture(t, false, `Quick Look remains metadata-only and does not decrypt in-preview.`)
+	runFails(t, root, "bash", script, "--quicklook-dir", filepath.Join(badCode, "QuickLookExtension"), "--doc", filepath.Join(badCode, "scope.md"))
+
+	badDocs := writeQuickLookScopeFixture(t, true, `Quick Look supports in-preview decryption when keys are available.`)
+	runFails(t, root, "bash", script, "--quicklook-dir", filepath.Join(badDocs, "QuickLookExtension"), "--doc", filepath.Join(badDocs, "scope.md"))
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndPackageGateReferenceQuickLookScopeGuard(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(validatePackage), "scripts/macos/check-quicklook-scope.sh") {
+		t.Fatal("validate-package.sh missing Quick Look scope guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-quicklook-scope.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-quicklook-scope.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-quicklook-scope.sh",
+		},
+		filepath.Join("docs", "MACOS_INTEGRATION.md"): {
+			"scripts/macos/check-quicklook-scope.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	root := repoRoot(t)
 	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
@@ -976,6 +1029,47 @@ func writeEntitlementPlist(t *testing.T, path string, keys []string, appGroup st
 	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func writeQuickLookScopeFixture(t *testing.T, metadataOnly bool, docText string) string {
+	t.Helper()
+	root := t.TempDir()
+	quickLook := filepath.Join(root, "QuickLookExtension")
+	resources := filepath.Join(quickLook, "Resources", "en.lproj")
+	if err := os.MkdirAll(resources, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	source := `import Cocoa
+
+final class PreviewViewController {
+    func render() {
+        Text("quicklook_open_in_app_to_decrypt")
+    }
+}
+`
+	if !metadataOnly {
+		source = `import Cocoa
+
+final class PreviewViewController {
+    var showPassphrasePrompt = false
+    func render() {
+        Button("Decrypt Preview") { showPassphrasePrompt = true }
+    }
+}
+`
+	}
+	if err := os.WriteFile(filepath.Join(quickLook, "PreviewViewController.swift"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stringsFile := `"quicklook_open_in_app_to_decrypt" = "To decrypt this file, open it in PGP Client.";
+`
+	if err := os.WriteFile(filepath.Join(resources, "Localizable.strings"), []byte(stringsFile), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "scope.md"), []byte(docText+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {
