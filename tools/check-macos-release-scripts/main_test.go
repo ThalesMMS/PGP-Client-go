@@ -571,6 +571,57 @@ func TestValidationDocsAndPackageGateReferenceQuickLookScopeGuard(t *testing.T) 
 	}
 }
 
+func TestCheckSensitiveStateLockRejectsUnregisteredPasswordEntries(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-sensitive-state-lock.sh")
+
+	good := writeSensitiveStateLockFixture(t, true)
+	runOK(t, root, "bash", script, "--ui-dir", good)
+
+	bad := writeSensitiveStateLockFixture(t, false)
+	runFails(t, root, "bash", script, "--ui-dir", bad)
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndPackageGateReferenceSensitiveStateLockGuard(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(validatePackage), "scripts/macos/check-sensitive-state-lock.sh") {
+		t.Fatal("validate-package.sh missing sensitive-state lock guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-sensitive-state-lock.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-sensitive-state-lock.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-sensitive-state-lock.sh",
+		},
+		filepath.Join("docs", "ARCHITECTURE.md"): {
+			"scripts/macos/check-sensitive-state-lock.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	root := repoRoot(t)
 	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
@@ -1070,6 +1121,53 @@ final class PreviewViewController {
 		t.Fatal(err)
 	}
 	return root
+}
+
+func writeSensitiveStateLockFixture(t *testing.T, registered bool) string {
+	t.Helper()
+	uiDir := filepath.Join(t.TempDir(), "internal", "ui")
+	if err := os.MkdirAll(uiDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	app := `package ui
+
+import "fyne.io/fyne/v2/widget"
+
+type Desktop struct{}
+
+func (d *Desktop) newSensitivePasswordEntry() *widget.Entry {
+	entry := widget.NewPasswordEntry()
+	d.registerSensitiveEntry(entry)
+	return entry
+}
+
+func (d *Desktop) registerSensitiveEntry(entry *widget.Entry) {}
+`
+	if err := os.WriteFile(filepath.Join(uiDir, "app.go"), []byte(app), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	operation := `package ui
+
+import "fyne.io/fyne/v2/widget"
+
+func (d *Desktop) buildPasswordField() *widget.Entry {
+	return d.newSensitivePasswordEntry()
+}
+`
+	if !registered {
+		operation = `package ui
+
+import "fyne.io/fyne/v2/widget"
+
+func (d *Desktop) buildPasswordField() *widget.Entry {
+	return widget.NewPasswordEntry()
+}
+`
+	}
+	if err := os.WriteFile(filepath.Join(uiDir, "operations.go"), []byte(operation), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return uiDir
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {

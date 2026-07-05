@@ -29,6 +29,7 @@ go build -trimpath -o "$TMP_BIN" ./cmd/pgp-client
 go run ./tools/check-macos-extension-scaffold "$ROOT"
 scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh
+scripts/macos/check-sensitive-state-lock.sh
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   swiftc -typecheck macos/extensions/Shared/*.swift "macos/extensions/$target"/*.swift

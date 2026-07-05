@@ -207,7 +207,7 @@ func (d *Desktop) buildEncryptText() fyne.CanvasObject {
 	bindCheckGroupFingerprints(recipients, recipientLookup, &d.workflow.Encrypt.TextRecipientKeys)
 	bindSelectFingerprint(signer, signerLookup, &d.workflow.Encrypt.TextSignerKey)
 	symmetric := widget.NewCheck(d.tr(textEncryptPasswordMode), nil)
-	password := widget.NewPasswordEntry()
+	password := d.newSensitivePasswordEntry()
 	password.SetPlaceHolder(d.tr(textEncryptMessagePassword))
 	password.Disable()
 	bindCheckValue(symmetric, &d.workflow.Encrypt.TextUsePassword, func(checked bool) {
@@ -305,7 +305,7 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	compress := widget.NewCheck(d.tr(textEncryptFileCompress), nil)
 	bindCheckValue(compress, &d.workflow.Encrypt.FileCompress, nil)
 	symmetric := widget.NewCheck(d.tr(textEncryptFilePasswordMode), nil)
-	password := widget.NewPasswordEntry()
+	password := d.newSensitivePasswordEntry()
 	password.Disable()
 	bindCheckValue(symmetric, &d.workflow.Encrypt.FileUsePassword, func(checked bool) {
 		if checked {
@@ -450,7 +450,7 @@ func batchFileLabels(paths []string, destinationNote string) []fyne.CanvasObject
 func (d *Desktop) buildDecryptText() fyne.CanvasObject {
 	input := textEditor(d.tr(textDecryptInputHelp))
 	bindEntryText(input, &d.workflow.Decrypt.TextInput)
-	password := widget.NewPasswordEntry()
+	password := d.newSensitivePasswordEntry()
 	password.SetPlaceHolder(d.tr(textDecryptPasswordHelp))
 	output := textEditor(d.tr(textDecryptOutput))
 	bindEntryText(output, &d.workflow.Decrypt.TextOutput)
@@ -530,7 +530,7 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 			outputPath.SetText(suggestedDecryptedPath(value))
 		}
 	}
-	password := widget.NewPasswordEntry()
+	password := d.newSensitivePasswordEntry()
 	password.SetPlaceHolder(d.tr(textDecryptFilePasswordHelp))
 	status := container.NewMax(muted(d.tr(textDecryptFileVerifyHint)))
 	var decrypted model.DecryptResult

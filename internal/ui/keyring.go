@@ -364,9 +364,9 @@ func (d *Desktop) showGenerateKey() {
 	setKeySizeOptions(bits, defaultAlgorithm, settings.DefaultKeyBits)
 	expiry := widget.NewEntry()
 	expiry.SetText(strconv.Itoa(settings.DefaultExpiryDays))
-	passphrase := widget.NewPasswordEntry()
+	passphrase := d.newSensitivePasswordEntry()
 	passphrase.SetPlaceHolder(d.tr(textKeygenRecommended))
-	confirm := widget.NewPasswordEntry()
+	confirm := d.newSensitivePasswordEntry()
 	confirm.SetPlaceHolder(d.tr(textKeygenRepeat))
 	remember := widget.NewCheck(d.tr(textKeygenStoreVault), nil)
 	remember.SetChecked(settings.RememberPassphrases)
@@ -592,7 +592,7 @@ func (d *Desktop) showRevokeKey(info model.KeyInfo) {
 	reason.SetSelected(reasonOptions[0])
 	details := widget.NewMultiLineEntry()
 	details.SetPlaceHolder(d.tr(textRevocationOptional))
-	passphrase := widget.NewPasswordEntry()
+	passphrase := d.newSensitivePasswordEntry()
 	content := container.NewVBox(
 		widget.NewLabel(d.tr(textRevocationWarning)),
 		widget.NewForm(
@@ -649,7 +649,7 @@ func (d *Desktop) showManageRevocation(info model.KeyInfo) {
 	reason.SetSelected(reasonOptions[0])
 	details := widget.NewMultiLineEntry()
 	details.SetPlaceHolder(d.tr(textRevocationOptional))
-	passphrase := widget.NewPasswordEntry()
+	passphrase := d.newSensitivePasswordEntry()
 	passphrase.SetPlaceHolder(d.tr(textRevocationPassphrase))
 
 	generateButton := widget.NewButtonWithIcon(d.tr(textRevocationGenerateCert), theme.DocumentCreateIcon(), nil)
@@ -781,8 +781,8 @@ func (d *Desktop) showEditExpiration(info model.KeyInfo) {
 
 func (d *Desktop) showBackup() {
 	encryptBackup := widget.NewCheck(d.tr(textBackupEncrypt), nil)
-	password := widget.NewPasswordEntry()
-	confirm := widget.NewPasswordEntry()
+	password := d.newSensitivePasswordEntry()
+	confirm := d.newSensitivePasswordEntry()
 	plainWarning := muted(d.tr(textBackupPlainWarning))
 	updateEncryptionFields := func(encrypted bool) {
 		if encrypted {
@@ -866,7 +866,7 @@ func (d *Desktop) showRestore() {
 			dialog.ShowError(err, d.window)
 			return
 		}
-		password := widget.NewPasswordEntry()
+		password := d.newSensitivePasswordEntry()
 		restoreSettings := widget.NewCheck("Also restore preferences", nil)
 		content := container.NewVBox(password, restoreSettings)
 		prompt := dialog.NewCustomConfirm("Restore backup", "Restore", "Cancel", content, func(ok bool) {

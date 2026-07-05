@@ -133,7 +133,7 @@ func (p fyneTextServiceSelectionProvider) selectPrivateKeyPassphrase(keys []mode
 		}
 		keySelect.SetSelected(selected)
 
-		passphrase := widget.NewPasswordEntry()
+		passphrase := p.desktop.newSensitivePasswordEntry()
 		passphrase.SetPlaceHolder(p.desktop.tr(textPassphrasePlaceholder))
 		var picker dialog.Dialog
 		var once sync.Once

@@ -57,6 +57,8 @@ type Desktop struct {
 	workflow     workflowSessionState
 	activeMu     sync.Mutex
 	activeCancel context.CancelFunc
+	sensitiveMu  sync.Mutex
+	sensitive    map[*widget.Entry]struct{}
 	stopSystem   func()
 	stopValidity func()
 	stopServices func()
@@ -109,6 +111,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		workflow:   newWorkflowSessionState(settings),
 		reminders:  options.backupReminders,
 		speaker:    options.speaker,
+		sensitive:  make(map[*widget.Entry]struct{}),
 		navButtons: make(map[pageID]*widget.Button),
 	}
 	if options.textServices == nil {
@@ -436,8 +439,42 @@ func (d *Desktop) installTextServicesProvider() {
 
 func (d *Desktop) lockSensitiveSession(status string) {
 	d.cancelActiveOperation()
+	d.clearSensitiveEntries()
 	d.service.LockNow()
 	d.setStatus(status)
+}
+
+func (d *Desktop) newSensitivePasswordEntry() *widget.Entry {
+	entry := widget.NewPasswordEntry()
+	d.registerSensitiveEntry(entry)
+	return entry
+}
+
+func (d *Desktop) registerSensitiveEntry(entry *widget.Entry) {
+	if d == nil || entry == nil {
+		return
+	}
+	d.sensitiveMu.Lock()
+	if d.sensitive == nil {
+		d.sensitive = make(map[*widget.Entry]struct{})
+	}
+	d.sensitive[entry] = struct{}{}
+	d.sensitiveMu.Unlock()
+}
+
+func (d *Desktop) clearSensitiveEntries() {
+	if d == nil {
+		return
+	}
+	d.sensitiveMu.Lock()
+	entries := make([]*widget.Entry, 0, len(d.sensitive))
+	for entry := range d.sensitive {
+		entries = append(entries, entry)
+	}
+	d.sensitiveMu.Unlock()
+	for _, entry := range entries {
+		entry.SetText("")
+	}
 }
 
 func (d *Desktop) stopSystemLifecycleLocks() {
@@ -647,7 +684,7 @@ func (d *Desktop) cancelActiveOperation() {
 }
 
 func (d *Desktop) promptPassphrase(required *model.PassphraseRequiredError, retry func([]byte, bool)) {
-	entry := widget.NewPasswordEntry()
+	entry := d.newSensitivePasswordEntry()
 	entry.SetPlaceHolder(d.tr(textPassphrasePlaceholder))
 	remember := widget.NewCheck(d.tr(textPassphraseRemember), nil)
 	content := container.NewVBox(

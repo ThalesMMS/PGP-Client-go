@@ -42,6 +42,7 @@ scripts/check-hardcoded-ui-strings.sh
 make build-ci
 scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh
+scripts/macos/check-sensitive-state-lock.sh
 make validate-macos
 scripts/macos/check-release-contents.sh --app "PGP Client.app"
 make validate-macos-release

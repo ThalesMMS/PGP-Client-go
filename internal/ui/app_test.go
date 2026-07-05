@@ -2312,6 +2312,44 @@ func TestLockSensitiveSessionCancelsActiveOperation(t *testing.T) {
 	}
 }
 
+func TestLockSensitiveSessionClearsVisiblePasswordEntries(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.showPage(pageEncrypt)
+	password := findEntryByPlaceholder(desktop.content, desktop.tr(textEncryptMessagePassword))
+	if password == nil {
+		t.Fatal("encrypt message password entry not found")
+	}
+	password.SetText("visible-session-secret")
+
+	desktop.lockSensitiveSession("locked")
+
+	if password.Text != "" {
+		t.Fatalf("visible password entry retained %q after lock", password.Text)
+	}
+}
+
 func TestSystemLifecycleEventLocksSensitiveSession(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

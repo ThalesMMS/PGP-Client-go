@@ -69,7 +69,7 @@ cmd/pgp-client-cli -> internal/pgp
 - `SecretCache` protects its map and overwrites removed buffers.
 - The UI runs use cases in goroutines and performs visual mutations on the Fyne thread.
 - File operations observe `context.Context` in 128 KiB blocks.
-- On macOS, AppKit/NSWorkspace sleep, display sleep, session-switch and termination notifications feed the same sensitive-session lock path as **Lock now**, clearing in-memory passphrases and cancelling active file work.
+- On macOS, AppKit/NSWorkspace sleep, display sleep, session-switch and termination notifications feed the same sensitive-session lock path as **Lock now**, clearing in-memory passphrases, clearing registered visible password fields and cancelling active file work. `scripts/macos/check-sensitive-state-lock.sh` prevents new UI password fields from bypassing that lock-clearing registry.
 - Key validity is refreshed from the service when the app enters the foreground and, on macOS, when system clock or calendar-day notifications fire, so cached UI selectors re-evaluate expiration without relaunching.
 - Backup reminder scheduling is abstracted behind a platform scheduler: macOS uses UserNotifications for a pending local reminder, while other platforms keep the in-app reminder behavior.
 
