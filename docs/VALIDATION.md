@@ -31,6 +31,19 @@ from a public-only key bundle without opening the app's canonical key store.
 
 The native Linux GUI link was not run in this container because OpenGL/X11 development headers were unavailable. Fyne's `ci` tag validates all UI composition with the in-memory driver, including rendering the five pages. For distribution, run `make build` and `make package` on a system with the native dependencies described in the README.
 
+Before pushing release-sensitive work, run the local quality gate:
+
+```bash
+scripts/pre-push
+```
+
+It checks Go formatting/vet, hard-coded UI strings, screenshot manifest
+structure, release entitlement source, Quick Look scope, sensitive-state lock
+registration, streaming file paths, shipped extension scope and the manual
+testing guide. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
+`go test -count=1 -tags ci ./...`, and set
+`PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1` to include `make validate-macos`.
+
 On macOS, run the native package gate before distribution:
 
 ```bash

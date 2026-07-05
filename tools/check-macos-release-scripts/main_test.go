@@ -843,6 +843,79 @@ func TestValidationDocsAndReleaseTargetReferenceManualTestingGuideChecker(t *tes
 	}
 }
 
+func TestPrePushScriptRunsQualityGateAndDocumentsOptions(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "pre-push")
+	data, err := os.ReadFile(script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, want := range []string{
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_GO_TOOLS",
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_GUARDRAILS",
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_SCREENSHOTS",
+		"PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS",
+		"PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE",
+		"gofmt -l",
+		"go vet -tags ci ./...",
+		"scripts/check-hardcoded-ui-strings.sh",
+		"scripts/check-screenshots.sh app-store-assets/screenshots",
+		"scripts/macos/check-release-entitlements.sh --source",
+		"scripts/macos/check-quicklook-scope.sh",
+		"scripts/macos/check-sensitive-state-lock.sh",
+		"scripts/check-streaming-file-paths.sh",
+		"scripts/macos/check-extension-scope-consistency.sh",
+		"scripts/check-manual-testing-guide.sh",
+		"make validate-macos",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("scripts/pre-push missing %q", want)
+		}
+	}
+
+	cmd := exec.Command("bash", script)
+	cmd.Dir = root
+	cmd.Env = append(
+		os.Environ(),
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_GO_TOOLS=1",
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_GUARDRAILS=1",
+		"PGP_CLIENT_GO_PRE_PUSH_SKIP_SCREENSHOTS=1",
+		"PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=0",
+		"PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=0",
+	)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("skipped pre-push run failed: %v\n%s", err, output)
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/pre-push",
+			"PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS",
+			"PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/pre-push",
+			"PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/pre-push",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.T) {
 	root := repoRoot(t)
 	requiredDocs := map[string][]string{

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+info() { printf '==> %s\n' "$*"; }
+die() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+run() {
+  info "$*"
+  "$@"
+}
+
+skip_go_tools="${PGP_CLIENT_GO_PRE_PUSH_SKIP_GO_TOOLS:-0}"
+skip_guardrails="${PGP_CLIENT_GO_PRE_PUSH_SKIP_GUARDRAILS:-0}"
+skip_screenshots="${PGP_CLIENT_GO_PRE_PUSH_SKIP_SCREENSHOTS:-0}"
+run_tests="${PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS:-0}"
+run_package="${PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE:-0}"
+
+if [[ "$skip_go_tools" == "1" ]]; then
+  info "Skipping Go formatting and vet because PGP_CLIENT_GO_PRE_PUSH_SKIP_GO_TOOLS=1"
+else
+  go_files=()
+  while IFS= read -r -d '' file; do
+    go_files+=("$file")
+  done < <(find . -name '*.go' -not -path './vendor/*' -print0)
+
+  if [[ "${#go_files[@]}" -gt 0 ]]; then
+    info "gofmt -l"
+    unformatted="$(gofmt -l "${go_files[@]}")"
+    if [[ -n "$unformatted" ]]; then
+      printf '%s\n' "$unformatted" >&2
+      die "Go files need gofmt"
+    fi
+  fi
+  run go vet -tags ci ./...
+fi
+
+if [[ "$skip_guardrails" == "1" ]]; then
+  info "Skipping guardrail scripts because PGP_CLIENT_GO_PRE_PUSH_SKIP_GUARDRAILS=1"
+else
+  run scripts/check-hardcoded-ui-strings.sh
+  run scripts/macos/check-release-entitlements.sh --source
+  run scripts/macos/check-quicklook-scope.sh
+  run scripts/macos/check-sensitive-state-lock.sh
+  run scripts/check-streaming-file-paths.sh
+  run scripts/macos/check-extension-scope-consistency.sh
+  run scripts/check-manual-testing-guide.sh
+fi
+
+if [[ "$skip_screenshots" == "1" ]]; then
+  info "Skipping screenshot manifest check because PGP_CLIENT_GO_PRE_PUSH_SKIP_SCREENSHOTS=1"
+else
+  run scripts/check-screenshots.sh app-store-assets/screenshots
+fi
+
+if [[ "$run_tests" == "1" ]]; then
+  run go test -count=1 -tags ci ./...
+else
+  info "Skipping tests by default. Set PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1 to run go test -count=1 -tags ci ./..."
+fi
+
+if [[ "$run_package" == "1" ]]; then
+  run make validate-macos
+else
+  info "Skipping macOS package validation by default. Set PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1 to run make validate-macos."
+fi
+
+info "PGP Client Go pre-push checks passed."

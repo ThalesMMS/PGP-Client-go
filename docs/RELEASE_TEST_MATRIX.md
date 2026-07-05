@@ -36,6 +36,7 @@ Status values:
 Run these before manual release sign-off:
 
 ```bash
+scripts/pre-push
 go test -count=1 -tags ci ./...
 go vet -tags ci ./...
 scripts/check-hardcoded-ui-strings.sh
@@ -53,6 +54,11 @@ go test ./tools/check-macos-release-scripts -count=1
 scripts/check-screenshots.sh app-store-assets/screenshots
 git diff --check
 ```
+
+`scripts/pre-push` mirrors the fast local guardrails used before release work is
+pushed. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` when the push should include
+the full Go test suite, and `PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1` when the push
+should also run `make validate-macos`.
 
 Run this against the signed candidate on macOS:
 
