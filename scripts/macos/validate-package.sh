@@ -24,6 +24,11 @@ trap cleanup EXIT
 go test -count=1 ./internal/ui
 go test -count=1 -tags ci ./internal/pgp -run TestSharedPublicKeyProjection
 go build -trimpath -o "$TMP_BIN" ./cmd/pgp-client
+go run ./tools/check-macos-extension-scaffold "$ROOT"
+
+for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
+  swiftc -typecheck macos/extensions/Shared/*.swift "macos/extensions/$target"/*.swift
+done
 
 scripts/package.sh
 

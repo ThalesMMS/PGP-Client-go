@@ -17,13 +17,15 @@ This app currently ships as:
 
 It does not currently ship:
 
-- Apple App Extension targets;
-- an App Group container;
+- embedded Apple App Extension targets;
+- a signed App Group container;
 - App Store Connect metadata;
-- Apple `PrivacyInfo.xcprivacy` manifests.
+- submitted Apple `PrivacyInfo.xcprivacy` manifests.
 
-If an App Store target or native extension bundle is added later, create
-target-specific privacy manifests and rerun this audit before submission.
+Native extension scaffold files under `macos/extensions/` include draft
+`PrivacyInfo.xcprivacy` manifests. If an App Store target or embedded native
+extension bundle is added later, review those target-specific manifests and rerun
+this audit before submission.
 
 ## Data Flow Audit
 
@@ -62,11 +64,13 @@ server configuration and the store's collection definition.
 
 ## Privacy Manifests
 
-No Apple `PrivacyInfo.xcprivacy` files are currently required by this repo's
-shipping shape because there is no App Store target or extension bundle here.
+Apple `PrivacyInfo.xcprivacy` scaffold files exist for the native extension
+surfaces under `macos/extensions/`, but no submitted App Store bundle is produced
+by the current build scripts.
 
-If the project adds a native macOS App Store target, privacy manifests should be
-created for every submitted bundle. At minimum, reassess:
+If the project adds a native macOS App Store target or embeds the scaffolded
+extension bundles, privacy manifests should be reviewed for every submitted
+bundle. At minimum, reassess:
 
 - file metadata access in GUI file pickers, reveal actions and any future preview
   surfaces;
@@ -106,7 +110,6 @@ For any store listing, screenshot, website or release-note asset:
 - [ ] Review this document against the current source tree.
 - [ ] Review keyserver retention/publication behavior for the shipped default server.
 - [ ] Confirm export-compliance answers and territory availability.
-- [ ] Confirm whether privacy manifests are not applicable or create them for every submitted native bundle.
+- [ ] Review every submitted native bundle's privacy manifest against the final signed artifact.
 - [ ] Capture store screenshots only from synthetic data.
 - [ ] Archive build logs, validation output, compliance decisions and asset provenance.
-

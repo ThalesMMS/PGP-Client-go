@@ -79,6 +79,13 @@ For an encryption Quick Action without secret-key use, configure `PGP_CLIENT_REC
 
 ## Native Extensions
 
-Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles loaded by macOS. They require App Extension targets, specific Info.plist files, sandbox/entitlements, signing and, in some cases, App Groups. The Fyne GUI and a Go binary do not generate those targets automatically.
+Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles loaded by macOS. Scaffold source, Info.plist files, privacy manifests and entitlement files live under `macos/extensions/` for the four extension surfaces:
 
-A future expansion could keep the OpenPGP engine in Go and add a minimal Xcode workspace that invokes the CLI or a shared C library. This considerably increases the distribution surface and should include sandbox tests, path review and protection against plaintext leaks in previews.
+- `FinderSyncExtension`
+- `QuickLookExtension`
+- `ThumbnailExtension`
+- `ShareExtension`
+
+The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shared` and custom content type identifiers for encrypted and armored OpenPGP files. `make validate-macos` checks the extension manifests and Swift typechecks the source stubs.
+
+The remaining work is to add real Xcode extension targets, embed and sign them inside the app bundle, and validate runtime behavior under macOS sandboxing. The Fyne GUI and Go binary do not generate those targets automatically.
