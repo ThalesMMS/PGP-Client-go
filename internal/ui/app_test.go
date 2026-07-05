@@ -309,6 +309,99 @@ func TestTextServicesUseWorkflowConfiguration(t *testing.T) {
 	}
 }
 
+func TestTextServicesCanUseExplicitRecipientSelection(t *testing.T) {
+	aliceStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliceService, err := pgpcore.NewService(aliceStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := aliceService.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alicePublic, err := aliceService.ExportPublic(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bobStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobService, err := pgpcore.NewService(bobStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := bobService.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Bob",
+		Email:      "bob@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("bob-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobPublic, err := bobService.ExportPublic(bob.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encryptStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	encryptService, err := pgpcore.NewService(encryptStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := encryptService.Import(alicePublic); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := encryptService.Import(bobPublic); err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(encryptService)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.workflow.Encrypt.TextRecipientKeys = []string{alice.Fingerprint}
+	encrypted, err := desktop.performTextServiceWithSelection(textServiceEncrypt, "service secret", textServiceSelection{
+		RecipientFingerprints: []string{bob.Fingerprint},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := aliceService.Decrypt(model.DecryptRequest{
+		Ciphertext: []byte(encrypted),
+		UTF8:       true,
+	}); err == nil {
+		t.Fatal("Alice decrypted Services text, expected explicit Bob recipient selection")
+	}
+	decrypted, err := bobService.Decrypt(model.DecryptRequest{
+		Ciphertext: []byte(encrypted),
+		UTF8:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(decrypted.Plaintext) != "service secret" {
+		t.Fatalf("decrypted explicit-recipient service text = %q", decrypted.Plaintext)
+	}
+}
+
 func TestKeyringPageUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

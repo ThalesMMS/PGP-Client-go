@@ -240,7 +240,7 @@ func (s *Service) publicKeyRing(fingerprints []string, requireEncryption bool) (
 		if err != nil {
 			return nil, err
 		}
-		public, err := key.ToPublic()
+		public, err := publicKeyMaterial(key)
 		if err != nil {
 			return nil, fmt.Errorf("extract public key: %w", err)
 		}
@@ -264,7 +264,7 @@ func (s *Service) allPublicKeyRing() (*gcrypto.KeyRing, error) {
 	}
 	ring, _ := gcrypto.NewKeyRing(nil)
 	for _, key := range keys {
-		public, err := key.ToPublic()
+		public, err := publicKeyMaterial(key)
 		if err != nil {
 			continue
 		}
@@ -273,6 +273,16 @@ func (s *Service) allPublicKeyRing() (*gcrypto.KeyRing, error) {
 		}
 	}
 	return ring, nil
+}
+
+func publicKeyMaterial(key *gcrypto.Key) (*gcrypto.Key, error) {
+	if key == nil {
+		return nil, errors.New("nil key")
+	}
+	if !key.IsPrivate() {
+		return key, nil
+	}
+	return key.ToPublic()
 }
 
 func (s *Service) decryptionKeyRing(recipientIDs []string, passphrases map[string][]byte) (*gcrypto.KeyRing, *model.PassphraseRequiredError, error) {

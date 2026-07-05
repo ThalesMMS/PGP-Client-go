@@ -18,12 +18,12 @@ Packaged macOS builds declare Services menu actions for selected text:
 - **Decrypt with PGP Client**
 - **Sign with PGP Client**
 
-The app registers an AppKit services provider at runtime. Encryption uses the
-current message recipient/signer selections from the Encrypt page, decryption
-uses local private keys and cached or vault passphrases, and signing uses the
-current message signing key from the Sign page. If a required key, recipient or
-passphrase is not already available, the app reports the error and leaves the
-selected text unchanged.
+The app registers an AppKit services provider at runtime. The shared Services
+operation path can consume explicit recipient, signer and passphrase selections
+for picker-driven calls. The current native callback still falls back to the
+configured message recipient/signer selections from the Encrypt and Sign pages,
+uses local private keys plus cached or vault passphrases for decryption, reports
+missing requirements as errors, and leaves the selected text unchanged.
 
 ## Shared Public Key Projection
 
