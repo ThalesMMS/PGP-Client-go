@@ -594,6 +594,119 @@ func TestNonEnglishKeyringSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishEncryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textEncryptSubtitle:         "Schützen Sie eine Nachricht oder Datei für einen oder mehrere Empfänger",
+			textRecipientsNoKeys:        "Keine für Verschlüsselung geeigneten Schlüssel",
+			textRecipientsImportFirst:   "Importieren Sie den öffentlichen Schlüssel des Empfängers oder verwenden Sie Passwortverschlüsselung.",
+			textOperationNoSignature:    "Keine Signatur",
+			textOperationFile:           "Datei",
+			textOperationDestination:    "Ziel",
+			textEncryptPasswordMode:     "Mit Passwort statt Schlüsseln verschlüsseln",
+			textEncryptMessagePassword:  "Nachrichtenpasswort",
+			textEncryptTextArmor:        "ASCII-Armor (für Text erforderlich)",
+			textEncryptCompress:         "Vor dem Verschlüsseln komprimieren",
+			textEncryptPlaintext:        "Klartextnachricht",
+			textEncryptOutput:           "Die verschlüsselte Nachricht erscheint hier",
+			textEncryptButton:           "Verschlüsseln",
+			textEncryptRunning:          "Wird verschlüsselt...",
+			textEncryptDone:             "Nachricht verschlüsselt",
+			textEncryptSignWith:         "Signieren mit",
+			textEncryptFileArmor:        "ASCII-Armor",
+			textEncryptFileCompress:     "Komprimieren",
+			textEncryptFilePasswordMode: "Passwort statt Empfänger verwenden",
+			textEncryptFileButton:       "Datei verschlüsseln",
+			textEncryptFileRunning:      "Datei wird verschlüsselt...",
+			textEncryptFileDone:         "Datei verschlüsselt: ",
+		},
+		"es": {
+			textEncryptSubtitle:         "Protege un mensaje o archivo para uno o más destinatarios",
+			textRecipientsNoKeys:        "No hay claves adecuadas para cifrar",
+			textRecipientsImportFirst:   "Importa la clave pública del destinatario o usa cifrado con contraseña.",
+			textOperationNoSignature:    "Sin firma",
+			textOperationFile:           "Archivo",
+			textOperationDestination:    "Destino",
+			textEncryptPasswordMode:     "Cifrar con contraseña en lugar de claves",
+			textEncryptMessagePassword:  "Contraseña del mensaje",
+			textEncryptTextArmor:        "ASCII armor (obligatorio para texto)",
+			textEncryptCompress:         "Comprimir antes de cifrar",
+			textEncryptPlaintext:        "Mensaje en claro",
+			textEncryptOutput:           "El mensaje cifrado aparecerá aquí",
+			textEncryptButton:           "Cifrar",
+			textEncryptRunning:          "Cifrando...",
+			textEncryptDone:             "Mensaje cifrado",
+			textEncryptSignWith:         "Firmar con",
+			textEncryptFileArmor:        "ASCII armor",
+			textEncryptFileCompress:     "Comprimir",
+			textEncryptFilePasswordMode: "Usar contraseña en lugar de destinatarios",
+			textEncryptFileButton:       "Cifrar archivo",
+			textEncryptFileRunning:      "Cifrando archivo...",
+			textEncryptFileDone:         "Archivo cifrado: ",
+		},
+		"fr": {
+			textEncryptSubtitle:         "Protéger un message ou un fichier pour un ou plusieurs destinataires",
+			textRecipientsNoKeys:        "Aucune clé adaptée au chiffrement",
+			textRecipientsImportFirst:   "Importez la clé publique du destinataire ou utilisez le chiffrement par mot de passe.",
+			textOperationNoSignature:    "Aucune signature",
+			textOperationFile:           "Fichier",
+			textOperationDestination:    "Destination",
+			textEncryptPasswordMode:     "Chiffrer avec un mot de passe au lieu de clés",
+			textEncryptMessagePassword:  "Mot de passe du message",
+			textEncryptTextArmor:        "Armure ASCII (requise pour le texte)",
+			textEncryptCompress:         "Compresser avant le chiffrement",
+			textEncryptPlaintext:        "Message en clair",
+			textEncryptOutput:           "Le message chiffré apparaîtra ici",
+			textEncryptButton:           "Chiffrer",
+			textEncryptRunning:          "Chiffrement...",
+			textEncryptDone:             "Message chiffré",
+			textEncryptSignWith:         "Signer avec",
+			textEncryptFileArmor:        "Armure ASCII",
+			textEncryptFileCompress:     "Compresser",
+			textEncryptFilePasswordMode: "Utiliser un mot de passe au lieu de destinataires",
+			textEncryptFileButton:       "Chiffrer le fichier",
+			textEncryptFileRunning:      "Chiffrement du fichier...",
+			textEncryptFileDone:         "Fichier chiffré: ",
+		},
+		"zh-Hans": {
+			textEncryptSubtitle:         "为一个或多个收件人保护消息或文件",
+			textRecipientsNoKeys:        "没有适合加密的密钥",
+			textRecipientsImportFirst:   "导入收件人的公钥或使用密码加密。",
+			textOperationNoSignature:    "无签名",
+			textOperationFile:           "文件",
+			textOperationDestination:    "目标",
+			textEncryptPasswordMode:     "使用密码而不是密钥加密",
+			textEncryptMessagePassword:  "消息密码",
+			textEncryptTextArmor:        "ASCII 装甲（文本必需）",
+			textEncryptCompress:         "加密前压缩",
+			textEncryptPlaintext:        "明文消息",
+			textEncryptOutput:           "加密后的消息将显示在这里",
+			textEncryptButton:           "加密",
+			textEncryptRunning:          "正在加密...",
+			textEncryptDone:             "消息已加密",
+			textEncryptSignWith:         "签名者",
+			textEncryptFileArmor:        "ASCII 装甲",
+			textEncryptFileCompress:     "压缩",
+			textEncryptFilePasswordMode: "使用密码而不是收件人",
+			textEncryptFileButton:       "加密文件",
+			textEncryptFileRunning:      "正在加密文件...",
+			textEncryptFileDone:         "文件已加密：",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
