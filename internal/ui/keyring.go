@@ -775,27 +775,49 @@ func (d *Desktop) showEditExpiration(info model.KeyInfo) {
 }
 
 func (d *Desktop) showBackup() {
+	encryptBackup := widget.NewCheck(d.tr(textBackupEncrypt), nil)
 	password := widget.NewPasswordEntry()
 	confirm := widget.NewPasswordEntry()
-	content := widget.NewForm(
+	plainWarning := muted(d.tr(textBackupPlainWarning))
+	updateEncryptionFields := func(encrypted bool) {
+		if encrypted {
+			password.Enable()
+			confirm.Enable()
+			plainWarning.Hide()
+			return
+		}
+		password.Disable()
+		confirm.Disable()
+		plainWarning.Show()
+	}
+	encryptBackup.OnChanged = updateEncryptionFields
+	encryptBackup.SetChecked(true)
+	updateEncryptionFields(true)
+	form := widget.NewForm(
 		widget.NewFormItem(d.tr(textBackupPassword), password),
 		widget.NewFormItem(d.tr(textBackupConfirm), confirm),
 	)
+	content := container.NewVBox(encryptBackup, form, plainWarning)
 	prompt := dialog.NewCustomConfirm(d.tr(textBackupTitle), d.tr(textBackupContinue), d.tr(textActionCancel), content, func(ok bool) {
 		if !ok {
 			return
 		}
-		if password.Text != confirm.Text {
+		useEncryption := encryptBackup.Checked
+		if useEncryption && password.Text != confirm.Text {
 			dialog.ShowError(errors.New(d.tr(textBackupMismatch)), d.window)
 			return
 		}
-		secret := []byte(password.Text)
+		secret := append([]byte(nil), []byte(password.Text)...)
 		password.SetText("")
 		confirm.SetText("")
 		var archive []byte
 		d.runAsync(d.tr(textBackupCreating), func() error {
 			var err error
-			archive, err = d.service.CreateBackup(secret)
+			if useEncryption {
+				archive, err = d.service.CreateBackup(secret)
+			} else {
+				archive, err = d.service.CreateUnencryptedBackup()
+			}
 			return err
 		}, func() {
 			save := dialog.NewFileSave(func(writer fyne.URIWriteCloser, err error) {

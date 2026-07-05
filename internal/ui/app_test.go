@@ -1438,10 +1438,15 @@ func TestBackupDialogUsesConfiguredLanguage(t *testing.T) {
 	defer desktop.window.Canvas().Overlays().Remove(popup)
 
 	texts := textLabels(popup.Content)
-	for _, want := range []string{"Backup criptografado", "Senha do backup", "Confirmar"} {
+	for _, want := range []string{"Backup", "Senha do backup", "Confirmar"} {
 		if !texts[want] {
 			t.Fatalf("localized backup dialog text %q not found in %v", want, texts)
 		}
+	}
+
+	checks := checkLabels(popup.Content)
+	if !checks["Criptografar backup com senha"] {
+		t.Fatalf("localized backup encryption toggle not found in %v", checks)
 	}
 
 	buttons := buttonLabels(popup.Content)

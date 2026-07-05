@@ -110,7 +110,7 @@ Usage:
   pgp-client-cli decrypt INPUT OUTPUT
   pgp-client-cli sign --key FINGERPRINT [--mode detached|inline|cleartext] INPUT OUTPUT
   pgp-client-cli verify --mode detached|inline|cleartext --signature SIGNATURE [--data DATA] [--out OUTPUT]
-  pgp-client-cli backup OUTPUT.pgpbackup
+  pgp-client-cli backup [--unencrypted] OUTPUT.pgpbackup
   pgp-client-cli restore [--settings] BACKUP.pgpbackup
   pgp-client-cli keyserver-search QUERY
   pgp-client-cli keyserver-import FINGERPRINT_OR_KEYID
@@ -491,18 +491,30 @@ func verifyFile(service *pgpcore.Service, args []string) error {
 }
 
 func backup(service *pgpcore.Service, args []string) error {
-	if len(args) != 1 {
-		return errors.New("usage: backup OUTPUT.pgpbackup")
+	fs := flag.NewFlagSet("backup", flag.ContinueOnError)
+	unencrypted := fs.Bool("unencrypted", false, "create an unencrypted backup archive")
+	if err := fs.Parse(args); err != nil {
+		return err
 	}
-	password, err := secretFromEnvOrPrompt("PGP_CLIENT_PASSWORD", "Backup password: ")
+	if fs.NArg() != 1 {
+		return errors.New("usage: backup [--unencrypted] OUTPUT.pgpbackup")
+	}
+	var archive []byte
+	var err error
+	if *unencrypted {
+		archive, err = service.CreateUnencryptedBackup()
+	} else {
+		var password []byte
+		password, err = secretFromEnvOrPrompt("PGP_CLIENT_PASSWORD", "Backup password: ")
+		if err != nil {
+			return err
+		}
+		archive, err = service.CreateBackup(password)
+	}
 	if err != nil {
 		return err
 	}
-	archive, err := service.CreateBackup(password)
-	if err != nil {
-		return err
-	}
-	if err := writeAtomic(args[0], archive, 0o600); err != nil {
+	if err := writeAtomic(fs.Arg(0), archive, 0o600); err != nil {
 		return err
 	}
 	return service.MarkBackupCreated()

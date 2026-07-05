@@ -515,6 +515,49 @@ func TestEncryptedBackupRoundTripAndAuthentication(t *testing.T) {
 	}
 }
 
+func TestUnencryptedBackupRoundTrip(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+	if err := service.SetTrust(alice.Fingerprint, model.TrustUltimate); err != nil {
+		t.Fatal(err)
+	}
+	settings := service.Settings()
+	settings.Language = "pt-BR"
+	if err := service.SaveSettings(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	archive, err := service.CreateUnencryptedBackup()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.HasPrefix(archive, []byte(backupPlainMagic)) {
+		t.Fatal("plain backup magic missing")
+	}
+	if !bytes.Contains(archive, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatal("plain backup does not expose armored key material")
+	}
+
+	restored := newTestService(t)
+	infos, err := restored.RestoreBackup(archive, nil, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("restored %d keys", len(infos))
+	}
+	info, err := restored.KeyInfo(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.IsPrivate || info.Metadata.Trust != model.TrustUltimate {
+		t.Fatalf("restored key mismatch: %+v", info)
+	}
+	if restored.Settings().Language != "pt-BR" {
+		t.Fatalf("restored language = %q", restored.Settings().Language)
+	}
+}
+
 func TestStreamingFileRoundTrip(t *testing.T) {
 	service := newTestService(t)
 	bob := generateTestKey(t, service, "Bob", "bob@example.test", "bob-long-passphrase")

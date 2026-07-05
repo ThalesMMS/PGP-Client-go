@@ -1,6 +1,7 @@
 package pgp
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/rand"
@@ -17,6 +18,7 @@ import (
 )
 
 const backupMagic = "PGPCLIENTBACKUP1\n"
+const backupPlainMagic = "PGPCLIENTBACKUP1-PLAIN\n"
 
 const maxBackupArchiveSize = 256 << 20
 
@@ -52,36 +54,9 @@ func (s *Service) CreateBackup(password []byte) ([]byte, error) {
 	if len(password) < 8 {
 		return nil, errors.New("backup password must be at least 8 characters")
 	}
-	keys, err := s.store.LoadAllKeys()
+	payloadBytes, err := s.backupPayloadBytes()
 	if err != nil {
 		return nil, err
-	}
-	armoredKeys := make([]string, 0, len(keys))
-	for _, key := range keys {
-		var armored string
-		if key.IsPrivate() {
-			armored, err = key.Armor()
-		} else {
-			armored, err = key.GetArmoredPublicKey()
-		}
-		if err != nil {
-			return nil, fmt.Errorf("serialize key for backup: %w", err)
-		}
-		armoredKeys = append(armoredKeys, armored)
-	}
-	metadata, err := s.store.Metadata()
-	if err != nil {
-		return nil, err
-	}
-	payloadBytes, err := json.Marshal(backupPayload{
-		Version:   1,
-		CreatedAt: time.Now().UTC(),
-		Keys:      armoredKeys,
-		Metadata:  metadata,
-		Settings:  s.Settings(),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("serialize backup: %w", err)
 	}
 	defer wipe(payloadBytes)
 
@@ -121,10 +96,36 @@ func (s *Service) CreateBackup(password []byte) ([]byte, error) {
 	return append([]byte(backupMagic), append(encoded, '\n')...), nil
 }
 
+// CreateUnencryptedBackup serializes all key material, metadata and settings
+// without password encryption. The returned archive contains secret keys in
+// cleartext ASCII armor and must be stored with equivalent care.
+func (s *Service) CreateUnencryptedBackup() ([]byte, error) {
+	payloadBytes, err := s.backupPayloadBytes()
+	if err != nil {
+		return nil, err
+	}
+	defer wipe(payloadBytes)
+	archive := make([]byte, 0, len(backupPlainMagic)+len(payloadBytes)+1)
+	archive = append(archive, backupPlainMagic...)
+	archive = append(archive, payloadBytes...)
+	archive = append(archive, '\n')
+	return archive, nil
+}
+
 // RestoreBackup decrypts and imports an archive. Existing private keys are not
 // downgraded by public-only records. Local metadata is merged by fingerprint.
 func (s *Service) RestoreBackup(archive, password []byte, restoreSettings bool) ([]model.KeyInfo, error) {
-	if len(archive) < len(backupMagic) || len(archive) > maxBackupArchiveSize || string(archive[:len(backupMagic)]) != backupMagic {
+	if len(archive) > maxBackupArchiveSize {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	if bytes.HasPrefix(archive, []byte(backupPlainMagic)) {
+		var payload backupPayload
+		if err := json.Unmarshal(archive[len(backupPlainMagic):], &payload); err != nil || payload.Version != 1 {
+			return nil, model.ErrInvalidBackupFormat
+		}
+		return s.restoreBackupPayload(payload, restoreSettings)
+	}
+	if len(archive) < len(backupMagic) || string(archive[:len(backupMagic)]) != backupMagic {
 		return nil, model.ErrInvalidBackupFormat
 	}
 	var envelope backupEnvelope
@@ -165,7 +166,45 @@ func (s *Service) RestoreBackup(archive, password []byte, restoreSettings bool) 
 	if err := json.Unmarshal(plaintext, &payload); err != nil || payload.Version != 1 {
 		return nil, model.ErrInvalidBackupFormat
 	}
+	return s.restoreBackupPayload(payload, restoreSettings)
+}
 
+func (s *Service) backupPayloadBytes() ([]byte, error) {
+	keys, err := s.store.LoadAllKeys()
+	if err != nil {
+		return nil, err
+	}
+	armoredKeys := make([]string, 0, len(keys))
+	for _, key := range keys {
+		var armored string
+		if key.IsPrivate() {
+			armored, err = key.Armor()
+		} else {
+			armored, err = key.GetArmoredPublicKey()
+		}
+		if err != nil {
+			return nil, fmt.Errorf("serialize key for backup: %w", err)
+		}
+		armoredKeys = append(armoredKeys, armored)
+	}
+	metadata, err := s.store.Metadata()
+	if err != nil {
+		return nil, err
+	}
+	payloadBytes, err := json.Marshal(backupPayload{
+		Version:   1,
+		CreatedAt: time.Now().UTC(),
+		Keys:      armoredKeys,
+		Metadata:  metadata,
+		Settings:  s.Settings(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("serialize backup: %w", err)
+	}
+	return payloadBytes, nil
+}
+
+func (s *Service) restoreBackupPayload(payload backupPayload, restoreSettings bool) ([]model.KeyInfo, error) {
 	var restored []model.KeyInfo
 	for _, armored := range payload.Keys {
 		infos, err := s.Import([]byte(armored))

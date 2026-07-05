@@ -186,6 +186,8 @@ const (
 	textRevocationGenerateCert  = "revocation.generate_certificate"
 	textRevocationApplyCert     = "revocation.apply_certificate"
 	textBackupTitle             = "backup.title"
+	textBackupEncrypt           = "backup.encrypt"
+	textBackupPlainWarning      = "backup.plain_warning"
 	textBackupPassword          = "backup.password"
 	textBackupConfirm           = "backup.confirm"
 	textBackupContinue          = "backup.continue"
@@ -343,7 +345,7 @@ var englishText = map[string]string{
 	textMenuHelp:                "Help",
 	textMenuNewKey:              "Generate new key...",
 	textMenuImportKey:           "Import key...",
-	textMenuBackup:              "Create encrypted backup...",
+	textMenuBackup:              "Create backup...",
 	textMenuRestore:             "Restore backup...",
 	textMenuEncryptClipboard:    "Encrypt clipboard",
 	textMenuDecryptClipboard:    "Decrypt clipboard",
@@ -519,7 +521,9 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textRevocationManageTitle:   "Manage revocation",
 	textRevocationGenerateCert:  "Generate certificate",
 	textRevocationApplyCert:     "Apply certificate",
-	textBackupTitle:             "Encrypted backup",
+	textBackupTitle:             "Backup",
+	textBackupEncrypt:           "Encrypt backup with password",
+	textBackupPlainWarning:      "Unencrypted backups contain private keys in cleartext.",
 	textBackupPassword:          "Backup password",
 	textBackupConfirm:           "Confirm",
 	textBackupContinue:          "Continue",
@@ -677,7 +681,7 @@ var portugueseText = map[string]string{
 	textMenuHelp:                "Ajuda",
 	textMenuNewKey:              "Gerar nova chave...",
 	textMenuImportKey:           "Importar chave...",
-	textMenuBackup:              "Criar backup criptografado...",
+	textMenuBackup:              "Criar backup...",
 	textMenuRestore:             "Restaurar backup...",
 	textMenuEncryptClipboard:    "Criptografar área de transferência",
 	textMenuDecryptClipboard:    "Descriptografar área de transferência",
@@ -853,7 +857,9 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textRevocationManageTitle:   "Gerenciar revogação",
 	textRevocationGenerateCert:  "Gerar certificado",
 	textRevocationApplyCert:     "Aplicar certificado",
-	textBackupTitle:             "Backup criptografado",
+	textBackupTitle:             "Backup",
+	textBackupEncrypt:           "Criptografar backup com senha",
+	textBackupPlainWarning:      "Backups sem criptografia contêm chaves privadas em texto claro.",
 	textBackupPassword:          "Senha do backup",
 	textBackupConfirm:           "Confirmar",
 	textBackupContinue:          "Continuar",
