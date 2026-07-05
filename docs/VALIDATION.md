@@ -45,8 +45,8 @@ manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
 scaffold sources, validates that Finder Sync forwards open failures through the
 shared App Group error queue and filters Decrypt actions to encrypted Finder
 selections, validates that Quick Look uses the localized
-metadata-preview surface, validates that Thumbnail renders only encrypted
-OpenPGP files and validates that Share uses the App Group
+metadata-preview surface with bounded recipient key ID extraction, validates
+that Thumbnail renders only encrypted OpenPGP files and validates that Share uses the App Group
 recipient-picker handoff surface plus provider file/data fallback loading,
 builds unsigned executable `.appex` bundles for those four surfaces, verifies
 their Mach-O executable type, packages

@@ -35,9 +35,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         addSection(localized("quicklook_encryption_information_section"), rows: [
             (localized("quicklook_algorithm_label"), metadata.format),
         ])
-        addSection(localized("quicklook_recipients_section"), rows: [
-            ("", localized("quicklook_no_recipient_information")),
-        ])
+        addSection(localized("quicklook_recipients_section"), rows: recipientRows(for: metadata))
 
         var fileRows = [
             (localized("quicklook_file_size_label"), metadata.fileSize),
@@ -115,23 +113,43 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
         let byteCount = Int64(values?.fileSize ?? 0)
+        let analyzed = PGPFileAnalyzer.metadata(for: url)
         return PreviewMetadata(
-            encrypted: PGPFileAnalyzer.isEncryptedFile(url),
-            format: formatDescription(for: url),
+            encrypted: analyzed.isEncrypted,
+            format: formatDescription(for: analyzed),
+            recipientKeyIDs: analyzed.recipientKeyIDs,
             fileSize: formatter.string(fromByteCount: byteCount),
             creationDate: values?.creationDate.map { DateFormatter.localizedString(from: $0, dateStyle: .medium, timeStyle: .short) }
         )
     }
 
-    private static func formatDescription(for url: URL) -> String {
-        guard let data = try? Data(contentsOf: url, options: [.mappedIfSafe]),
-              let prefix = String(data: data.prefix(96), encoding: .utf8) else {
-            return NSLocalizedString("quicklook_format_openpgp", comment: "Quick Look generic OpenPGP format")
+    private func recipientRows(for metadata: PreviewMetadata) -> [(String, String)] {
+        if metadata.recipientKeyIDs.isEmpty {
+            return [("", localized("quicklook_no_recipient_information"))]
         }
-        if prefix.contains("-----BEGIN PGP") {
+        return metadata.recipientKeyIDs.map { ("", Self.formatKeyID($0)) }
+    }
+
+    private static func formatDescription(for metadata: PGPFileMetadata) -> String {
+        if metadata.isASCIIArmored {
             return NSLocalizedString("quicklook_format_ascii_armored", comment: "Quick Look ASCII-armored OpenPGP format")
         }
-        return NSLocalizedString("quicklook_format_binary", comment: "Quick Look binary OpenPGP format")
+        if metadata.isPGPFile {
+            return NSLocalizedString("quicklook_format_binary", comment: "Quick Look binary OpenPGP format")
+        }
+        return NSLocalizedString("quicklook_format_openpgp", comment: "Quick Look generic OpenPGP format")
+    }
+
+    private static func formatKeyID(_ keyID: String) -> String {
+        let compact = keyID.replacingOccurrences(of: " ", with: "").uppercased()
+        var groups: [String] = []
+        var index = compact.startIndex
+        while index < compact.endIndex {
+            let next = compact.index(index, offsetBy: 4, limitedBy: compact.endIndex) ?? compact.endIndex
+            groups.append(String(compact[index..<next]))
+            index = next
+        }
+        return groups.joined(separator: " ")
     }
 
     private func localized(_ key: String) -> String {
@@ -142,6 +160,7 @@ final class PreviewViewController: NSViewController, QLPreviewingController {
 private struct PreviewMetadata {
     let encrypted: Bool
     let format: String
+    let recipientKeyIDs: [String]
     let fileSize: String
     let creationDate: String?
 }

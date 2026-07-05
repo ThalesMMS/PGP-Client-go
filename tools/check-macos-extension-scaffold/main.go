@@ -199,6 +199,9 @@ func checkQuickLookMetadataPreviewSource(path string) error {
 		"quicklook_format_ascii_armored",
 		"quicklook_format_binary",
 		"quicklook_format_openpgp",
+		"recipientKeyIDs",
+		"PGPFileAnalyzer.metadata",
+		"recipientRows",
 		"ByteCountFormatter",
 		"resourceValues",
 	} {
