@@ -707,6 +707,103 @@ func TestNonEnglishEncryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishDecryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textDecryptSubtitle:         "Stellen Sie Klartext aus einer verschlüsselten Nachricht oder Datei wieder her",
+			textDecryptPGPMessage:       "Verschlüsselte Nachricht",
+			textDecryptInputHelp:        "ASCII-armored PGP-Nachricht einfügen",
+			textDecryptPassword:         "Symmetrisches Passwort (optional)",
+			textDecryptPasswordHelp:     "Symmetrisches Passwort, falls zutreffend",
+			textDecryptOutput:           "Der entschlüsselte Text erscheint hier",
+			textDecryptButton:           "Entschlüsseln",
+			textDecryptRunning:          "Wird entschlüsselt...",
+			textDecryptDone:             "Nachricht entschlüsselt",
+			textDecryptNoSignature:      "Nachricht hat keine eingebettete Signatur",
+			textDecryptFilePGP:          "PGP-Datei",
+			textDecryptFilePassword:     "Symmetrisches Passwort",
+			textDecryptFilePasswordHelp: "Nur für passwortverschlüsselte Nachrichten",
+			textDecryptFileVerifyHint:   "Die Signatur wird geprüft, wenn vorhanden.",
+			textDecryptFileButton:       "Datei entschlüsseln",
+			textDecryptFileRunning:      "Datei wird entschlüsselt...",
+			textDecryptFileDone:         "Datei entschlüsselt: ",
+			textOperationNoVerification: "Keine Prüfung durchgeführt",
+		},
+		"es": {
+			textDecryptSubtitle:         "Recupera texto claro de un mensaje o archivo cifrado",
+			textDecryptPGPMessage:       "Mensaje cifrado",
+			textDecryptInputHelp:        "Pega un mensaje PGP con ASCII armor",
+			textDecryptPassword:         "Contraseña simétrica (opcional)",
+			textDecryptPasswordHelp:     "Contraseña simétrica, si corresponde",
+			textDecryptOutput:           "El texto descifrado aparecerá aquí",
+			textDecryptButton:           "Descifrar",
+			textDecryptRunning:          "Descifrando...",
+			textDecryptDone:             "Mensaje descifrado",
+			textDecryptNoSignature:      "El mensaje no tiene firma incrustada",
+			textDecryptFilePGP:          "Archivo PGP",
+			textDecryptFilePassword:     "Contraseña simétrica",
+			textDecryptFilePasswordHelp: "Solo para mensajes cifrados con contraseña",
+			textDecryptFileVerifyHint:   "La firma se verificará cuando esté presente.",
+			textDecryptFileButton:       "Descifrar archivo",
+			textDecryptFileRunning:      "Descifrando archivo...",
+			textDecryptFileDone:         "Archivo descifrado: ",
+			textOperationNoVerification: "No se realizó verificación",
+		},
+		"fr": {
+			textDecryptSubtitle:         "Récupérer le texte en clair d'un message ou fichier chiffré",
+			textDecryptPGPMessage:       "Message chiffré",
+			textDecryptInputHelp:        "Collez un message PGP en armure ASCII",
+			textDecryptPassword:         "Mot de passe symétrique (facultatif)",
+			textDecryptPasswordHelp:     "Mot de passe symétrique, le cas échéant",
+			textDecryptOutput:           "Le texte déchiffré apparaîtra ici",
+			textDecryptButton:           "Déchiffrer",
+			textDecryptRunning:          "Déchiffrement...",
+			textDecryptDone:             "Message déchiffré",
+			textDecryptNoSignature:      "Le message n'a pas de signature intégrée",
+			textDecryptFilePGP:          "Fichier PGP",
+			textDecryptFilePassword:     "Mot de passe symétrique",
+			textDecryptFilePasswordHelp: "Uniquement pour les messages chiffrés par mot de passe",
+			textDecryptFileVerifyHint:   "La signature sera vérifiée si elle est présente.",
+			textDecryptFileButton:       "Déchiffrer le fichier",
+			textDecryptFileRunning:      "Déchiffrement du fichier...",
+			textDecryptFileDone:         "Fichier déchiffré: ",
+			textOperationNoVerification: "Aucune vérification effectuée",
+		},
+		"zh-Hans": {
+			textDecryptSubtitle:         "从加密消息或文件恢复明文",
+			textDecryptPGPMessage:       "加密消息",
+			textDecryptInputHelp:        "粘贴 ASCII 装甲的 PGP 消息",
+			textDecryptPassword:         "对称密码（可选）",
+			textDecryptPasswordHelp:     "对称密码（如适用）",
+			textDecryptOutput:           "解密后的文本将显示在这里",
+			textDecryptButton:           "解密",
+			textDecryptRunning:          "正在解密...",
+			textDecryptDone:             "消息已解密",
+			textDecryptNoSignature:      "消息没有嵌入签名",
+			textDecryptFilePGP:          "PGP 文件",
+			textDecryptFilePassword:     "对称密码",
+			textDecryptFilePasswordHelp: "仅用于密码加密的消息",
+			textDecryptFileVerifyHint:   "如果存在签名，将进行验证。",
+			textDecryptFileButton:       "解密文件",
+			textDecryptFileRunning:      "正在解密文件...",
+			textDecryptFileDone:         "文件已解密：",
+			textOperationNoVerification: "未执行验证",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
