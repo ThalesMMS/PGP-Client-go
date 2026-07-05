@@ -70,6 +70,8 @@ required = [
     ("github.com/cloudflare/circl", "BSD 3-Clause License", "X25519/ECC support"),
     ("github.com/zalando/go-keyring", "MIT License", "platform credential vault integration"),
     ("golang.org/x/crypto", "BSD 3-Clause License", "Argon2id and PBKDF2"),
+    ("golang.org/x/image", "BSD 3-Clause License", "image decoding and rendering support"),
+    ("golang.org/x/net", "BSD 3-Clause License", "networking support"),
 ]
 
 errors = []

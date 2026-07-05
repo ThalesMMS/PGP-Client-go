@@ -1,6 +1,7 @@
 # Delivery Validation
 
-Environment used on 2026-06-24: Linux x86_64, Go 1.23.2.
+Current module directive: Go 1.25.0. Latest local validation in this parity
+pass used macOS arm64 with Go 1.26.4.
 
 Completed successfully:
 

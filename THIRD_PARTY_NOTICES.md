@@ -15,9 +15,11 @@ enforces the recorded module versions.
 | `fyne.io/fyne/v2` | `v2.7.4` | BSD 3-Clause License | Desktop GUI toolkit |
 | `github.com/ProtonMail/go-crypto` | `v1.4.1` | BSD 3-Clause License | OpenPGP packet handling |
 | `github.com/ProtonMail/gopenpgp/v3` | `v3.4.1` | MIT License | High-level OpenPGP operations |
-| `github.com/cloudflare/circl` | `v1.6.2` | BSD 3-Clause License | X25519/ECC support |
+| `github.com/cloudflare/circl` | `v1.6.3` | BSD 3-Clause License | X25519/ECC support |
 | `github.com/zalando/go-keyring` | `v0.2.8` | MIT License | Platform credential vault integration |
-| `golang.org/x/crypto` | `v0.41.0` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| `golang.org/x/crypto` | `v0.45.0` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| `golang.org/x/image` | `v0.41.0` | BSD 3-Clause License | Image decoding and rendering support |
+| `golang.org/x/net` | `v0.47.0` | BSD 3-Clause License | Networking support |
 
 ## Redistribution
 

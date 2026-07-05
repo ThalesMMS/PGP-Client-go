@@ -20,7 +20,7 @@ Cross-platform desktop OpenPGP client written in Go and Fyne. The project is an 
 
 General requirements:
 
-- Go 1.23 or newer.
+- Go 1.25 or newer.
 - C compiler and native libraries required by Fyne for the operating system.
 - macOS: Xcode Command Line Tools.
 - Linux: OpenGL, X11 and the related development packages.

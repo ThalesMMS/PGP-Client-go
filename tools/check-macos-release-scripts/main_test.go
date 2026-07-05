@@ -853,7 +853,7 @@ func TestCheckCryptoDependencyMetadataRejectsNoticeVersionDrift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(string(data), "github.com/cloudflare/circl v1.6.2 h1:test\n", "", 1)
+	text := strings.Replace(string(data), "github.com/cloudflare/circl v1.6.3 h1:test\n", "", 1)
 	if err := os.WriteFile(goSum, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -888,6 +888,8 @@ func TestValidationDocsAndReleaseGateReferenceCryptoDependencyMetadataGuard(t *t
 			"`github.com/ProtonMail/gopenpgp/v3`",
 			"`github.com/cloudflare/circl`",
 			"`golang.org/x/crypto`",
+			"`golang.org/x/image`",
+			"`golang.org/x/net`",
 		},
 		filepath.Join("docs", "VALIDATION.md"): {
 			"scripts/check-crypto-dependency-metadata.sh",
@@ -1881,15 +1883,17 @@ func writeCryptoDependencyMetadataFixture(t *testing.T, mutateNotice func(string
 
 	goMod := `module example.test/pgp-client
 
-go 1.23.0
+go 1.25.0
 
 require (
 	fyne.io/fyne/v2 v2.7.4
 	github.com/ProtonMail/go-crypto v1.4.1
 	github.com/ProtonMail/gopenpgp/v3 v3.4.1
-	github.com/cloudflare/circl v1.6.2 // indirect
+	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/crypto v0.41.0
+	golang.org/x/crypto v0.45.0
+	golang.org/x/image v0.41.0
+	golang.org/x/net v0.47.0
 )
 `
 	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte(goMod), 0o644); err != nil {
@@ -1899,9 +1903,11 @@ require (
 	goSum := `fyne.io/fyne/v2 v2.7.4 h1:test
 github.com/ProtonMail/go-crypto v1.4.1 h1:test
 github.com/ProtonMail/gopenpgp/v3 v3.4.1 h1:test
-github.com/cloudflare/circl v1.6.2 h1:test
+github.com/cloudflare/circl v1.6.3 h1:test
 github.com/zalando/go-keyring v0.2.8 h1:test
-golang.org/x/crypto v0.41.0 h1:test
+golang.org/x/crypto v0.45.0 h1:test
+golang.org/x/image v0.41.0 h1:test
+golang.org/x/net v0.47.0 h1:test
 `
 	if err := os.WriteFile(filepath.Join(root, "go.sum"), []byte(goSum), 0o644); err != nil {
 		t.Fatal(err)
@@ -1916,9 +1922,11 @@ golang.org/x/crypto v0.41.0 h1:test
 | ` + "`fyne.io/fyne/v2`" + ` | ` + "`v2.7.4`" + ` | BSD 3-Clause License | Desktop GUI toolkit |
 | ` + "`github.com/ProtonMail/go-crypto`" + ` | ` + "`v1.4.1`" + ` | BSD 3-Clause License | OpenPGP packet handling |
 | ` + "`github.com/ProtonMail/gopenpgp/v3`" + ` | ` + "`v3.4.1`" + ` | MIT License | High-level OpenPGP operations |
-| ` + "`github.com/cloudflare/circl`" + ` | ` + "`v1.6.2`" + ` | BSD 3-Clause License | X25519/ECC support |
+| ` + "`github.com/cloudflare/circl`" + ` | ` + "`v1.6.3`" + ` | BSD 3-Clause License | X25519/ECC support |
 | ` + "`github.com/zalando/go-keyring`" + ` | ` + "`v0.2.8`" + ` | MIT License | Platform credential vault integration |
-| ` + "`golang.org/x/crypto`" + ` | ` + "`v0.41.0`" + ` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| ` + "`golang.org/x/crypto`" + ` | ` + "`v0.45.0`" + ` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| ` + "`golang.org/x/image`" + ` | ` + "`v0.41.0`" + ` | BSD 3-Clause License | Image decoding and rendering support |
+| ` + "`golang.org/x/net`" + ` | ` + "`v0.47.0`" + ` | BSD 3-Clause License | Networking support |
 `
 	if mutateNotice != nil {
 		notice = mutateNotice(notice)
