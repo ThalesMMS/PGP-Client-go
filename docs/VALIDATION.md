@@ -40,9 +40,10 @@ make validate-macos-runtime
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
 public-key projection regression tests, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
-scaffold sources, builds unsigned `.appex` bundles for those four surfaces,
-packages `PGP Client.app`, verifies the main app privacy manifest, verifies
-those bundles and their localized resources are embedded under
+scaffold sources, builds unsigned executable `.appex` bundles for those four
+surfaces, verifies their Mach-O executable type, packages `PGP Client.app`,
+verifies the main app privacy manifest, verifies those bundles and their
+localized resources are embedded under
 `Contents/PlugIns`, and verifies the generated `NSServices` entries for
 selected-text Encrypt, Decrypt and Sign.
 
@@ -62,3 +63,9 @@ Sync, Share, Quick Look and Thumbnail surfaces, and checks that the App Group
 container contains a non-empty `keys.pgp` projection. Use
 `PGP_CLIENT_GO_APP_GROUP_CONTAINER` or `--shared-container PATH` when validating
 an isolated test container.
+
+Local Apple Development signing can prove that the executable extension bundles
+retain the expected entitlements, but Gatekeeper still rejects that identity for
+release runtime validation. Full distribution parity requires a Developer ID or
+App Store signed candidate that passes Gatekeeper and host-app extension
+discovery.

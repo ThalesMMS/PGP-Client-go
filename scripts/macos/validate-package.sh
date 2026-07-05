@@ -41,6 +41,11 @@ assert_extension_bundle() {
     echo "missing unsigned extension executable for $target" >&2
     exit 1
   fi
+  if ! file "$bundle/Contents/MacOS/$target" | grep -Fq "Mach-O 64-bit executable"; then
+    echo "extension binary for $target is not a Mach-O executable" >&2
+    file "$bundle/Contents/MacOS/$target" >&2
+    exit 1
+  fi
   for language in en pt de es fr zh-Hans; do
     if [ ! -f "$bundle/Contents/Resources/$language.lproj/Localizable.strings" ]; then
       echo "missing localized resources for $target locale $language" >&2

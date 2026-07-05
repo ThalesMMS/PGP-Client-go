@@ -6,8 +6,8 @@ This project does not use an Xcode archive as its primary package path. The
 current macOS flow is:
 
 1. build the Fyne app bundle with `scripts/package.sh`;
-2. embed the unsigned Finder Sync, Quick Look, Thumbnail and Share Extension
-   bundles under `PGP Client.app/Contents/PlugIns`;
+2. build executable Finder Sync, Quick Look, Thumbnail and Share Extension
+   bundles and embed them under `PGP Client.app/Contents/PlugIns`;
 3. sign the four embedded extensions with their target entitlements;
 4. sign the containing app with `macos/entitlements/PGPClient.entitlements`;
 5. optionally create a compressed DMG;
@@ -34,6 +34,11 @@ Extension entitlements live next to each extension scaffold:
 Finder Sync, Quick Look and Share Extension include the shared App Group.
 Thumbnail Extension is sandbox-only. Share Extension also has user-selected
 read-write file access.
+
+The extension binaries must be Mach-O executables, not dynamic libraries.
+`scripts/macos/build-extensions.sh` generates a small `NSExtensionMain` wrapper
+for each target so `codesign` can embed the extension entitlements and the
+runtime validator can assert them.
 
 ## Local Validation
 

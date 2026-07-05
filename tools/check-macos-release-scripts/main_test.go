@@ -138,6 +138,28 @@ func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T)
 	}
 }
 
+func TestBuildExtensionsCreatesExecutableExtensionBinaries(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "build-extensions.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	for _, want := range []string{
+		"extern int NSExtensionMain(int argc, char **argv);",
+		"swiftc -emit-executable",
+		"-application-extension",
+		"\"$EXTENSION_MAIN\"",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("build-extensions.sh missing %q", want)
+		}
+	}
+	if strings.Contains(script, "swiftc -emit-library") {
+		t.Fatal("build-extensions.sh must not build .appex binaries as dynamic libraries; codesign cannot embed extension entitlements there")
+	}
+}
+
 func TestMakefileExposesSignedRuntimeValidationTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))

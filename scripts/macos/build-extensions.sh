@@ -12,6 +12,13 @@ cd "$ROOT"
 OUTPUT_DIR=${1:-build/macos-extensions}
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR"
+EXTENSION_MAIN="$OUTPUT_DIR/ExtensionMain.m"
+
+cat > "$EXTENSION_MAIN" <<'EOF'
+#import <Foundation/Foundation.h>
+extern int NSExtensionMain(int argc, char **argv);
+int main(int argc, char **argv) { return NSExtensionMain(argc, argv); }
+EOF
 
 render_plist() {
   source=$1
@@ -45,9 +52,11 @@ build_extension() {
   fi
   cp "macos/extensions/$target/PrivacyInfo.xcprivacy" "$bundle/Contents/Resources/PrivacyInfo.xcprivacy"
 
-  swiftc -emit-library \
+  swiftc -emit-executable \
+    -application-extension \
     -module-name "$target" \
     -o "$bundle/Contents/MacOS/$target" \
+    "$EXTENSION_MAIN" \
     macos/extensions/Shared/*.swift \
     "macos/extensions/$target"/*.swift \
     "$@"
