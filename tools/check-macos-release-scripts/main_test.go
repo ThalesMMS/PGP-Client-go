@@ -677,6 +677,59 @@ func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	}
 }
 
+func TestManualTestingGuideCheckerValidatesGuideAndFixtures(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "check-manual-testing-guide.sh")
+	guide := filepath.Join(root, "docs", "MANUAL_TESTING_GUIDE.md")
+
+	runOK(t, root, "bash", script, guide)
+
+	prechecked := writeManualGuideFixture(t, guide, func(text string) string {
+		return strings.Replace(text, "- [ ] QA lead reviewed", "- [x] QA lead reviewed", 1)
+	})
+	runFails(t, root, "bash", script, prechecked)
+
+	missingGate := writeManualGuideFixture(t, guide, func(text string) string {
+		return strings.Replace(text, "### EXT-SHARE-1.3: Share Failure States", "### EXT-SHARE-9.9: Share Failure States", 1)
+	})
+	runFails(t, root, "bash", script, missingGate)
+}
+
+func TestValidationDocsAndReleaseTargetReferenceManualTestingGuideChecker(t *testing.T) {
+	root := repoRoot(t)
+	makefile, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(makefile), "scripts/check-manual-testing-guide.sh") {
+		t.Fatal("Makefile missing manual testing guide checker in release validation")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/check-manual-testing-guide.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/check-manual-testing-guide.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/check-manual-testing-guide.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.T) {
 	root := repoRoot(t)
 	requiredDocs := map[string][]string{
@@ -1168,6 +1221,23 @@ func (d *Desktop) buildPasswordField() *widget.Entry {
 		t.Fatal(err)
 	}
 	return uiDir
+}
+
+func writeManualGuideFixture(t *testing.T, source string, mutate func(string) string) string {
+	t.Helper()
+	data, err := os.ReadFile(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "MANUAL_TESTING_GUIDE.md")
+	text := string(data)
+	if mutate != nil {
+		text = mutate(text)
+	}
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {

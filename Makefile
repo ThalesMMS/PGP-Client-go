@@ -43,6 +43,7 @@ validate-macos:
 	scripts/macos/validate-package.sh
 
 validate-macos-release:
+	scripts/check-manual-testing-guide.sh
 	go test ./tools/check-macos-release-scripts
 
 validate-macos-runtime:

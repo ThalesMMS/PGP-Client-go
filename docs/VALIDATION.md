@@ -37,6 +37,7 @@ On macOS, run the native package gate before distribution:
 scripts/macos/check-release-entitlements.sh --source
 scripts/macos/check-quicklook-scope.sh
 scripts/macos/check-sensitive-state-lock.sh
+scripts/check-manual-testing-guide.sh
 make validate-macos
 make validate-macos-release
 make validate-macos-runtime
@@ -75,17 +76,20 @@ all four extension bundles under `Contents/PlugIns`, their executable payloads,
 Info.plists, privacy manifests and localized resources, and verifies the
 generated `NSServices` entries for selected-text Encrypt, Decrypt and Sign.
 
-`make validate-macos-release` runs the release-script dry-run tests. Those tests
-create a fake app bundle and confirm `scripts/macos/sign-release.sh` signs the
-embedded Share encryption helper and four embedded `.appex` bundles with their
-target entitlements before signing the main app, and emits the expected
-notarytool, stapler and Gatekeeper assessment commands when a notary profile is
-configured. The dry-run coverage also checks the compressed DMG creation,
-notarization, stapling and Gatekeeper assessment branch. The non-dry-run tests
-use fake signing tools to confirm a missing `MACOS_SIGN_IDENTITY` fails before
-any `codesign` invocation. The same release-script test package also checks that
-the manual release test matrix and guide keep the signed-runtime, extension,
-App Group and final QA sign-off gates documented.
+`make validate-macos-release` runs `scripts/check-manual-testing-guide.sh` and
+the release-script dry-run tests. The manual-guide checker keeps QA sign-off,
+execution tracking and required manual gate blocks aligned with the release
+matrix. The dry-run tests create a fake app bundle and confirm
+`scripts/macos/sign-release.sh` signs the embedded Share encryption helper and
+four embedded `.appex` bundles with their target entitlements before signing the
+main app, and emits the expected notarytool, stapler and Gatekeeper assessment
+commands when a notary profile is configured. The dry-run coverage also checks
+the compressed DMG creation, notarization, stapling and Gatekeeper assessment
+branch. The non-dry-run tests use fake signing tools to confirm a missing
+`MACOS_SIGN_IDENTITY` fails before any `codesign` invocation. The same
+release-script test package also checks that the manual release test matrix and
+guide keep the signed-runtime, extension, App Group and final QA sign-off gates
+documented.
 
 `make validate-macos-runtime` must be run against a signed candidate on macOS.
 It verifies the app, embedded helper and embedded extensions with `codesign`,
