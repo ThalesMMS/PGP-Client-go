@@ -756,6 +756,85 @@ func TestCheckExtensionScopeConsistencyRejectsDocumentationDrift(t *testing.T) {
 	runOK(t, root, "bash", script)
 }
 
+func TestCheckDarwinBridgeBoundariesRejectsUngatedNativeCgo(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-darwin-bridge-boundaries.sh")
+
+	good := writeDarwinBridgeBoundaryFixture(t, darwinBridgeFixture{
+		fileName:  "native_bridge_darwin.go",
+		buildTag:  "darwin && cgo",
+		defaultCI: false,
+	})
+	runOK(t, root, "bash", script, "--root", good)
+
+	goodCIExcluded := writeDarwinBridgeBoundaryFixture(t, darwinBridgeFixture{
+		fileName:  "native_bridge_darwin.go",
+		buildTag:  "darwin && cgo && !ci",
+		defaultCI: true,
+	})
+	runOK(t, root, "bash", script, "--root", goodCIExcluded)
+
+	ungated := writeDarwinBridgeBoundaryFixture(t, darwinBridgeFixture{
+		fileName: "native_bridge.go",
+	})
+	runFails(t, root, "bash", script, "--root", ungated)
+
+	missingCIDefault := writeDarwinBridgeBoundaryFixture(t, darwinBridgeFixture{
+		fileName:  "native_bridge_darwin.go",
+		buildTag:  "darwin && cgo && !ci",
+		defaultCI: false,
+	})
+	runFails(t, root, "bash", script, "--root", missingCIDefault)
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndPackageGateReferenceDarwinBridgeBoundaryGuard(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(validatePackage), "scripts/macos/check-darwin-bridge-boundaries.sh") {
+		t.Fatal("validate-package.sh missing Darwin bridge boundary guard")
+	}
+
+	prePush, err := os.ReadFile(filepath.Join(root, "scripts", "pre-push"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(prePush), "scripts/macos/check-darwin-bridge-boundaries.sh") {
+		t.Fatal("scripts/pre-push missing Darwin bridge boundary guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-darwin-bridge-boundaries.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-darwin-bridge-boundaries.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-darwin-bridge-boundaries.sh",
+		},
+		filepath.Join("docs", "ARCHITECTURE.md"): {
+			"scripts/macos/check-darwin-bridge-boundaries.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestValidationDocsAndPackageGateReferenceExtensionScopeConsistencyGuard(t *testing.T) {
 	root := repoRoot(t)
 	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
@@ -925,6 +1004,7 @@ func TestPrePushScriptRunsQualityGateAndDocumentsOptions(t *testing.T) {
 		"scripts/macos/check-quicklook-scope.sh",
 		"scripts/macos/check-sensitive-state-lock.sh",
 		"scripts/check-streaming-file-paths.sh",
+		"scripts/macos/check-darwin-bridge-boundaries.sh",
 		"scripts/macos/check-extension-scope-consistency.sh",
 		"scripts/check-manual-testing-guide.sh",
 		"make validate-macos",
@@ -1664,6 +1744,53 @@ func shareEncryptFile(args []string) error {
 }
 `
 	if err := os.WriteFile(filepath.Join(root, "cmd", "pgp-client-cli", "main.go"), []byte(cli), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+type darwinBridgeFixture struct {
+	fileName  string
+	buildTag  string
+	defaultCI bool
+}
+
+func writeDarwinBridgeBoundaryFixture(t *testing.T, fixture darwinBridgeFixture) string {
+	t.Helper()
+	root := t.TempDir()
+	uiDir := filepath.Join(root, "internal", "ui")
+	if err := os.MkdirAll(uiDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	var source strings.Builder
+	if fixture.buildTag != "" {
+		source.WriteString("//go:build " + fixture.buildTag + "\n\n")
+	}
+	source.WriteString(`package ui
+
+/*
+#cgo CFLAGS: -x objective-c
+#cgo LDFLAGS: -framework Foundation
+
+#import <Foundation/Foundation.h>
+*/
+import "C"
+
+func nativeBridgeProbe() {
+	_ = C.int(0)
+}
+`)
+	if err := os.WriteFile(filepath.Join(uiDir, fixture.fileName), []byte(source.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	defaultTag := "!darwin || !cgo"
+	if fixture.defaultCI {
+		defaultTag += " || ci"
+	}
+	defaultSource := "//go:build " + defaultTag + "\n\npackage ui\n"
+	if err := os.WriteFile(filepath.Join(uiDir, "native_bridge_default.go"), []byte(defaultSource), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return root

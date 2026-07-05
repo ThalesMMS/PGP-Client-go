@@ -46,6 +46,7 @@ else
   run scripts/macos/check-quicklook-scope.sh
   run scripts/macos/check-sensitive-state-lock.sh
   run scripts/check-streaming-file-paths.sh
+  run scripts/macos/check-darwin-bridge-boundaries.sh
   run scripts/macos/check-extension-scope-consistency.sh
   run scripts/macos/check-shareextension-in-release.sh
   run scripts/check-manual-testing-guide.sh

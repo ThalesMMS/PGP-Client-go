@@ -39,8 +39,9 @@ scripts/pre-push
 
 It checks Go formatting/vet, hard-coded UI strings, localization catalog parity,
 screenshot manifest structure, release entitlement source, Quick Look scope,
-sensitive-state lock registration, streaming file paths, shipped extension scope
-and the manual testing guide. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
+sensitive-state lock registration, streaming file paths, Darwin bridge
+boundaries, shipped extension scope and the manual testing guide. Set
+`PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
 `go test -count=1 -tags ci ./...`, and set
 `PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1` to include `make validate-macos`.
 
@@ -52,6 +53,7 @@ scripts/macos/check-quicklook-scope.sh
 scripts/macos/check-sensitive-state-lock.sh
 scripts/check-localization-parity.sh
 scripts/check-streaming-file-paths.sh
+scripts/macos/check-darwin-bridge-boundaries.sh
 scripts/macos/check-extension-scope-consistency.sh
 scripts/macos/check-shareextension-in-release.sh
 scripts/check-manual-testing-guide.sh
@@ -87,6 +89,8 @@ docs free of positive in-preview decryption claims, runs
 `scripts/macos/check-sensitive-state-lock.sh` to ensure visible password fields
 are registered for lock clearing, runs `scripts/check-streaming-file-paths.sh`
 to keep file-mode crypto on bounded path streaming, runs
+`scripts/macos/check-darwin-bridge-boundaries.sh` to keep Objective-C/cgo
+bridges constrained to Darwin+cgo files with CI fallbacks where needed, runs
 `scripts/macos/check-extension-scope-consistency.sh` to keep the shipped
 extension docs aligned with the entitlement manifest, runs
 `scripts/macos/check-shareextension-in-release.sh` to keep the Share Extension
