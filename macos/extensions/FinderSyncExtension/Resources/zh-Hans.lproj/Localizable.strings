@@ -1,0 +1,3 @@
+"findersync.badge_encrypted" = "已加密";
+"findersync.decrypt_with_app" = "使用 PGP Client 解密";
+"findersync.encrypt_with_app" = "使用 PGP Client 加密";

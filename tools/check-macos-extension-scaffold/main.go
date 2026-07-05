@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const (
@@ -25,6 +26,7 @@ type extensionContract struct {
 	shareMaxFiles  *int
 	appGroup       bool
 	readWrite      bool
+	localizedKeys  []string
 }
 
 func main() {
@@ -58,6 +60,11 @@ func extensionContracts() []extensionContract {
 			pointID:        "com.apple.FinderSync",
 			principalClass: "$(PRODUCT_MODULE_NAME).FinderSync",
 			appGroup:       true,
+			localizedKeys: []string{
+				"findersync.badge_encrypted",
+				"findersync.decrypt_with_app",
+				"findersync.encrypt_with_app",
+			},
 		},
 		{
 			name:           "Quick Look",
@@ -68,6 +75,10 @@ func extensionContracts() []extensionContract {
 			supportedTypes: []string{encryptedTypeID, armoredTypeID},
 			searchable:     &searchable,
 			appGroup:       true,
+			localizedKeys: []string{
+				"quicklook_encryption_pgp_encrypted_file",
+				"quicklook_pgp_file",
+			},
 		},
 		{
 			name:           "Thumbnail",
@@ -76,6 +87,7 @@ func extensionContracts() []extensionContract {
 			pointID:        "com.apple.quicklook.thumbnail",
 			principalClass: "$(PRODUCT_MODULE_NAME).ThumbnailProvider",
 			supportedTypes: []string{encryptedTypeID, armoredTypeID},
+			localizedKeys:  []string{"thumbnail.encrypted_accessibility"},
 		},
 		{
 			name:           "Share",
@@ -86,6 +98,15 @@ func extensionContracts() []extensionContract {
 			shareMaxFiles:  &shareMaxFiles,
 			appGroup:       true,
 			readWrite:      true,
+			localizedKeys: []string{
+				"shareext.cancel",
+				"shareext.encrypt",
+				"shareext.encrypt_files",
+				"shareext.files_to_encrypt",
+				"shareext.recipients",
+				"shareext.select_recipients",
+				"shareext.selected_count",
+			},
 		},
 	}
 }
@@ -109,7 +130,50 @@ func checkExtension(root string, contract extensionContract) error {
 	if _, err := os.Stat(filepath.Join(base, "PrivacyInfo.xcprivacy")); err != nil {
 		return fmt.Errorf("%s privacy manifest: %w", contract.name, err)
 	}
+	if err := checkLocalizedResources(base, contract); err != nil {
+		return fmt.Errorf("%s localized resources: %w", contract.name, err)
+	}
 	return nil
+}
+
+func checkLocalizedResources(base string, contract extensionContract) error {
+	for _, language := range extensionLocales() {
+		path := filepath.Join(base, "Resources", language+".lproj", "Localizable.strings")
+		keys, err := parseStringsKeys(path)
+		if err != nil {
+			return fmt.Errorf("%s: %w", path, err)
+		}
+		for _, key := range contract.localizedKeys {
+			if !keys[key] {
+				return fmt.Errorf("%s missing key %q", path, key)
+			}
+		}
+	}
+	return nil
+}
+
+func extensionLocales() []string {
+	return []string{"en", "pt", "de", "es", "fr", "zh-Hans"}
+}
+
+func parseStringsKeys(path string) (map[string]bool, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	keys := map[string]bool{}
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "\"") {
+			continue
+		}
+		rest := strings.TrimPrefix(line, "\"")
+		key, _, ok := strings.Cut(rest, "\"")
+		if ok && key != "" {
+			keys[key] = true
+		}
+	}
+	return keys, nil
 }
 
 func checkInfoPlist(info map[string]any, contract extensionContract) error {

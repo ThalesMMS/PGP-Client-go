@@ -124,7 +124,7 @@ See [SECURITY.md](SECURITY.md) for the threat model and limitations.
 
 ## MacPGP Parity
 
-The OpenPGP flows and main visual structure were reproduced in Go/Fyne. Native macOS extensions - Finder Sync, Quick Look, Thumbnail and Share Extension - require App Extension targets, signing and packaging from the Xcode ecosystem. They cannot be implemented as pure Fyne components. The project provides file opening, drag and drop, MIME metadata, CLI and Automator instructions as a practical alternative.
+The OpenPGP flows and main visual structure were reproduced in Go/Fyne. The project also carries unsigned macOS Finder Sync, Quick Look, Thumbnail and Share Extension scaffolds with localized resources, privacy manifests and App Group entitlements, and macOS packaging embeds those `.appex` bundles under `PGP Client.app/Contents/PlugIns`. Release parity still requires signing, notarization and runtime validation under macOS sandboxing.
 
 The detailed matrix is in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), macOS integration is in [docs/MACOS_INTEGRATION.md](docs/MACOS_INTEGRATION.md), and release privacy/compliance guardrails are in [docs/PRIVACY_COMPLIANCE.md](docs/PRIVACY_COMPLIANCE.md).
 

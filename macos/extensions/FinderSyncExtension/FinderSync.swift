@@ -9,8 +9,9 @@ final class FinderSync: FIFinderSync {
         if let mountedVolumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) {
             FIFinderSyncController.default().directoryURLs = Set(mountedVolumes)
         }
-        if let image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Encrypted") {
-            FIFinderSyncController.default().setBadgeImage(image, label: "Encrypted", forBadgeIdentifier: encryptedBadgeIdentifier)
+        let encryptedLabel = NSLocalizedString("findersync.badge_encrypted", comment: "Finder badge label for encrypted files")
+        if let image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: encryptedLabel) {
+            FIFinderSyncController.default().setBadgeImage(image, label: encryptedLabel, forBadgeIdentifier: encryptedBadgeIdentifier)
         }
     }
 
@@ -27,11 +28,13 @@ final class FinderSync: FIFinderSync {
         }
         let menu = NSMenu(title: "")
         if selected.contains(where: PGPFileAnalyzer.isEncryptedFile) {
-            let decrypt = NSMenuItem(title: "Decrypt with PGP Client", action: #selector(openSelectedItems(_:)), keyEquivalent: "")
+            let title = NSLocalizedString("findersync.decrypt_with_app", comment: "Finder context menu item for decrypting selected files")
+            let decrypt = NSMenuItem(title: title, action: #selector(openSelectedItems(_:)), keyEquivalent: "")
             decrypt.target = self
             menu.addItem(decrypt)
         }
-        let encrypt = NSMenuItem(title: "Encrypt with PGP Client", action: #selector(openSelectedItems(_:)), keyEquivalent: "")
+        let title = NSLocalizedString("findersync.encrypt_with_app", comment: "Finder context menu item for encrypting selected files")
+        let encrypt = NSMenuItem(title: title, action: #selector(openSelectedItems(_:)), keyEquivalent: "")
         encrypt.target = self
         menu.addItem(encrypt)
         return menu

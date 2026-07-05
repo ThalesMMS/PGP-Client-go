@@ -33,11 +33,24 @@ for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExt
 done
 
 scripts/macos/build-extensions.sh "$EXT_BUILD_DIR"
-for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
-  if [ ! -f "$EXT_BUILD_DIR/$target.appex/Contents/MacOS/$target" ]; then
+assert_extension_bundle() {
+  bundle=$1
+  target=$2
+
+  if [ ! -f "$bundle/Contents/MacOS/$target" ]; then
     echo "missing unsigned extension executable for $target" >&2
     exit 1
   fi
+  for language in en pt de es fr zh-Hans; do
+    if [ ! -f "$bundle/Contents/Resources/$language.lproj/Localizable.strings" ]; then
+      echo "missing localized resources for $target locale $language" >&2
+      exit 1
+    fi
+  done
+}
+
+for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
+  assert_extension_bundle "$EXT_BUILD_DIR/$target.appex" "$target"
 done
 
 scripts/package.sh
@@ -56,10 +69,11 @@ if [ ! -x "$PLISTBUDDY" ]; then
 fi
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
-  if [ ! -f "$APP_BUNDLE/Contents/PlugIns/$target.appex/Contents/MacOS/$target" ]; then
+  if [ ! -d "$APP_BUNDLE/Contents/PlugIns/$target.appex" ]; then
     echo "packaged app is missing embedded extension $target" >&2
     exit 1
   fi
+  assert_extension_bundle "$APP_BUNDLE/Contents/PlugIns/$target.appex" "$target"
 done
 
 assert_service() {

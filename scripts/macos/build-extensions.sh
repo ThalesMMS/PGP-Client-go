@@ -40,6 +40,9 @@ build_extension() {
   bundle="$OUTPUT_DIR/$target.appex"
   mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
   render_plist "macos/extensions/$target/Info.plist" "$bundle/Contents/Info.plist" "$target" "$bundle_id"
+  if [ -d "macos/extensions/$target/Resources" ]; then
+    cp -R "macos/extensions/$target/Resources"/. "$bundle/Contents/Resources/"
+  fi
   cp "macos/extensions/$target/PrivacyInfo.xcprivacy" "$bundle/Contents/Resources/PrivacyInfo.xcprivacy"
 
   swiftc -emit-library \
