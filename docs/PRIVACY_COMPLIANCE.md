@@ -15,6 +15,8 @@ This app currently ships as:
 - a `pgp-client-cli` command-line tool;
 - optional platform packaging produced by the local build scripts;
 - unsigned embedded macOS extension bundles when packaging on macOS;
+- draft Apple privacy manifests copied into the packaged macOS app and
+  extension bundles;
 - a dry-run-validated macOS signing/notarization script for release owners with
   Developer ID credentials.
 
@@ -23,12 +25,14 @@ It does not currently ship:
 - signed Apple App Extension targets;
 - a signed App Group container;
 - App Store Connect metadata;
-- submitted Apple `PrivacyInfo.xcprivacy` manifests.
+- App Store-submitted Apple `PrivacyInfo.xcprivacy` manifests.
 
-Native extension scaffold files under `macos/extensions/` include draft
-`PrivacyInfo.xcprivacy` manifests that are copied into the unsigned bundles. If
-an App Store target or signed native extension bundle is added later, review
-those target-specific manifests and rerun this audit before submission.
+The main app manifest lives at `macos/PrivacyInfo.xcprivacy`. Native extension
+scaffold files under `macos/extensions/` include target-specific draft
+`PrivacyInfo.xcprivacy` manifests. Packaging copies those manifests into the
+app and unsigned extension bundles. If an App Store target or signed native
+extension bundle is added later, review every target-specific manifest and rerun
+this audit before submission.
 
 ## Data Flow Audit
 
@@ -67,10 +71,11 @@ server configuration and the store's collection definition.
 
 ## Privacy Manifests
 
-Apple `PrivacyInfo.xcprivacy` scaffold files exist for the native extension
-surfaces under `macos/extensions/` and are copied into unsigned extension bundles
-during macOS packaging, but no submitted App Store bundle is produced by the
-current build scripts.
+Apple `PrivacyInfo.xcprivacy` scaffold files exist for the main app and native
+extension surfaces. macOS packaging copies the main manifest into
+`PGP Client.app/Contents/Resources` and each extension manifest into its `.appex`
+resources, but no submitted App Store bundle is produced by the current build
+scripts.
 
 If the project adds a native macOS App Store target or signed extension release,
 privacy manifests should be reviewed for every submitted bundle. At minimum,

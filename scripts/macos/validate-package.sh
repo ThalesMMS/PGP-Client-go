@@ -58,6 +58,7 @@ scripts/package.sh
 APP_BUNDLE=${APP_BUNDLE:-PGP Client.app}
 PLIST="$APP_BUNDLE/Contents/Info.plist"
 PLISTBUDDY=/usr/libexec/PlistBuddy
+PLUTIL=/usr/bin/plutil
 
 if [ ! -f "$PLIST" ]; then
   echo "missing packaged Info.plist at $PLIST" >&2
@@ -67,6 +68,15 @@ if [ ! -x "$PLISTBUDDY" ]; then
   echo "missing PlistBuddy at $PLISTBUDDY" >&2
   exit 1
 fi
+if [ ! -x "$PLUTIL" ]; then
+  echo "missing plutil at $PLUTIL" >&2
+  exit 1
+fi
+if [ ! -f "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" ]; then
+  echo "packaged app is missing main privacy manifest" >&2
+  exit 1
+fi
+"$PLUTIL" -lint "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" >/dev/null
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   if [ ! -d "$APP_BUNDLE/Contents/PlugIns/$target.appex" ]; then
