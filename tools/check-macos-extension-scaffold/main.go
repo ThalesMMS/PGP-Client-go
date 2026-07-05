@@ -77,6 +77,9 @@ func extensionContracts() []extensionContract {
 			appGroup:       true,
 			localizedKeys: []string{
 				"quicklook_encryption_pgp_encrypted_file",
+				"quicklook_format_ascii_armored",
+				"quicklook_format_binary",
+				"quicklook_format_openpgp",
 				"quicklook_pgp_file",
 			},
 		},
@@ -132,6 +135,42 @@ func checkExtension(root string, contract extensionContract) error {
 	}
 	if err := checkLocalizedResources(base, contract); err != nil {
 		return fmt.Errorf("%s localized resources: %w", contract.name, err)
+	}
+	if err := checkSourceContract(base, contract); err != nil {
+		return fmt.Errorf("%s source contract: %w", contract.name, err)
+	}
+	return nil
+}
+
+func checkSourceContract(base string, contract extensionContract) error {
+	switch contract.extensionPath {
+	case "QuickLookExtension":
+		return checkQuickLookMetadataPreviewSource(filepath.Join(base, "PreviewViewController.swift"))
+	default:
+		return nil
+	}
+}
+
+func checkQuickLookMetadataPreviewSource(path string) error {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	source := string(content)
+	for _, want := range []string{
+		"quicklook_encryption_information_section",
+		"quicklook_file_information_section",
+		"quicklook_recipients_section",
+		"quicklook_open_in_app_to_decrypt",
+		"quicklook_format_ascii_armored",
+		"quicklook_format_binary",
+		"quicklook_format_openpgp",
+		"ByteCountFormatter",
+		"resourceValues",
+	} {
+		if !strings.Contains(source, want) {
+			return fmt.Errorf("%s missing %q", path, want)
+		}
 	}
 	return nil
 }

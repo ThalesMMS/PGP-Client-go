@@ -5,6 +5,9 @@
 "quicklook_encryption_pgp_encrypted_file" = "Archivo cifrado con PGP";
 "quicklook_file_information_section" = "Información del archivo";
 "quicklook_file_size_label" = "Tamaño del archivo";
+"quicklook_format_ascii_armored" = "OpenPGP con armadura ASCII";
+"quicklook_format_binary" = "OpenPGP binario";
+"quicklook_format_openpgp" = "OpenPGP";
 "quicklook_integrity_protection_label" = "Protección de integridad";
 "quicklook_integrity_protection_yes_mdc" = "Sí (MDC)";
 "quicklook_no" = "No";

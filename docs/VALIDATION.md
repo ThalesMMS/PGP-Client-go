@@ -40,10 +40,11 @@ make validate-macos-runtime
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
 public-key projection regression tests, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
-scaffold sources, builds unsigned executable `.appex` bundles for those four
-surfaces, verifies their Mach-O executable type, packages `PGP Client.app`,
-verifies the main app privacy manifest, verifies those bundles and their
-localized resources are embedded under
+scaffold sources, validates that Quick Look uses the localized metadata-preview
+surface, builds unsigned executable `.appex` bundles for those four surfaces,
+verifies their Mach-O executable type, packages `PGP Client.app`, verifies the
+main app privacy manifest, verifies those bundles and their localized resources
+are embedded under
 `Contents/PlugIns`, and verifies the generated `NSServices` entries for
 selected-text Encrypt, Decrypt and Sign.
 
