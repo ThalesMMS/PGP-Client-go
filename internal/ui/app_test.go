@@ -2647,6 +2647,80 @@ func TestOpenPathAppliesShareExtensionRecipientHandoff(t *testing.T) {
 	}
 }
 
+func TestOpenPathAppliesShareExtensionMultiFileHandoff(t *testing.T) {
+	appGroupDir := filepath.Join(t.TempDir(), "group.com.thalesmms.pgpclientgo.shared")
+	t.Setenv("PGP_CLIENT_GO_APP_GROUP_CONTAINER", appGroupDir)
+	if err := os.MkdirAll(appGroupDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Bob",
+		Email:      "bob@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("bob-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sharedDir := t.TempDir()
+	first := filepath.Join(sharedDir, "first.txt")
+	second := filepath.Join(sharedDir, "second.txt")
+	for _, path := range []string{first, second} {
+		if err := os.WriteFile(path, []byte("shared plaintext"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	handoff := struct {
+		Files      []string `json:"files"`
+		Recipients []string `json:"recipients"`
+	}{
+		Files:      []string{first, second},
+		Recipients: []string{bob.Fingerprint},
+	}
+	data, err := json.Marshal(handoff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handoffPath := filepath.Join(appGroupDir, "share-handoff.json")
+	if err := os.WriteFile(handoffPath, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.openPath(first)
+
+	if desktop.page != pageEncrypt {
+		t.Fatalf("page = %q, want encrypt", desktop.page)
+	}
+	if desktop.workflow.Encrypt.FileInputPath != first {
+		t.Fatalf("file input = %q, want %q", desktop.workflow.Encrypt.FileInputPath, first)
+	}
+	if got := desktop.workflow.Encrypt.FileInputPaths; len(got) != 2 || got[0] != first || got[1] != second {
+		t.Fatalf("file inputs = %v, want [%s %s]", got, first, second)
+	}
+	if got := desktop.workflow.Encrypt.FileRecipientKeys; len(got) != 1 || got[0] != bob.Fingerprint {
+		t.Fatalf("file recipients = %v, want Bob %s", got, bob.Fingerprint)
+	}
+	if _, err := os.Stat(handoffPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("share handoff was not consumed, stat err = %v", err)
+	}
+}
+
 func TestWorkflowDraftSurvivesPageNavigation(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

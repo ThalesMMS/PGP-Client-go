@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -291,8 +292,13 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	if d.pendingFile != "" {
 		d.workflow.Encrypt.FileInputPath = d.pendingFile
 		d.workflow.Encrypt.FileOutputPath = ""
+		if len(d.workflow.Encrypt.FileInputPaths) == 0 || !containsPath(d.workflow.Encrypt.FileInputPaths, d.pendingFile) {
+			d.workflow.Encrypt.FileInputPaths = []string{d.pendingFile}
+		}
 		d.pendingFile = ""
 	}
+	batchFiles := encryptBatchFiles(d.workflow.Encrypt.FileInputPaths)
+	isBatch := len(batchFiles) > 1
 	bindEntryText(inputPath, &d.workflow.Encrypt.FileInputPath)
 	bindEntryText(outputPath, &d.workflow.Encrypt.FileOutputPath)
 	armor := widget.NewCheck(d.tr(textEncryptFileArmor), nil)
@@ -318,6 +324,9 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	}
 	inputPath.OnChanged = func(string) {
 		d.workflow.Encrypt.FileInputPath = inputPath.Text
+		if !isBatch {
+			d.workflow.Encrypt.FileInputPaths = []string{inputPath.Text}
+		}
 		if strings.TrimSpace(outputPath.Text) == "" {
 			updateOutput()
 		}
@@ -328,9 +337,17 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 	}
 	inputRow := filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))
 	outputRow := filePickerRow(d.window, outputPath, true, "encrypted.gpg", d.tr(textFilePickerChoose))
-	button := widget.NewButtonWithIcon(d.tr(textEncryptFileButton), theme.LoginIcon(), func() {
+	buttonLabel := d.tr(textEncryptFileButton)
+	if isBatch {
+		buttonLabel = d.tr(textEncryptBatchButton)
+	}
+	button := widget.NewButtonWithIcon(buttonLabel, theme.LoginIcon(), func() {
 		inputFile := inputPath.Text
 		outputFile := outputPath.Text
+		inputFiles := []string{inputFile}
+		if isBatch {
+			inputFiles = batchFiles
+		}
 		req := model.EncryptRequest{
 			RecipientFingerprints: selectedFingerprints(recipients, recipientLookup),
 			SignerFingerprint:     signerLookup[signer.Selected],
@@ -341,13 +358,31 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 			req.RecipientFingerprints = nil
 			req.Password = []byte(password.Text)
 		}
+		var outputFiles []string
 		start := func() {
 			d.runPassphraseAwareCancelable(d.tr(textEncryptFileRunning), func(ctx context.Context, fingerprint string, passphrase []byte) error {
 				if fingerprint == req.SignerFingerprint {
 					req.SignerPassphrase = passphrase
 				}
+				if len(inputFiles) > 1 {
+					outputFiles = make([]string, 0, len(inputFiles))
+					for _, input := range inputFiles {
+						output := input + extensionForEncrypted(armor.Checked)
+						if err := d.service.EncryptFile(ctx, input, output, req); err != nil {
+							return err
+						}
+						outputFiles = append(outputFiles, output)
+					}
+					return nil
+				}
 				return d.service.EncryptFile(ctx, inputFile, outputFile, req)
-			}, func() { d.setOutputStatus(d.tr(textEncryptFileDone)+outputFile, outputFile) })
+			}, func() {
+				if len(outputFiles) > 1 {
+					d.setOutputStatus(fmt.Sprintf(d.tr(textEncryptBatchDone), len(outputFiles)), outputFiles[len(outputFiles)-1])
+					return
+				}
+				d.setOutputStatus(d.tr(textEncryptFileDone)+outputFile, outputFile)
+			})
 		}
 		if symmetric.Checked {
 			start()
@@ -356,17 +391,60 @@ func (d *Desktop) buildEncryptFile() fyne.CanvasObject {
 		}
 	})
 	button.Importance = widget.HighImportance
-	content := container.NewVBox(
-		card(widget.NewForm(
-			widget.NewFormItem(d.tr(textOperationFile), inputRow),
-			widget.NewFormItem(d.tr(textOperationDestination), outputRow),
-		)),
+	formItems := []*widget.FormItem{widget.NewFormItem(d.tr(textOperationFile), inputRow)}
+	if !isBatch {
+		formItems = append(formItems, widget.NewFormItem(d.tr(textOperationDestination), outputRow))
+	}
+	contentItems := []fyne.CanvasObject{
+		card(widget.NewForm(formItems...)),
+	}
+	if isBatch {
+		contentItems = append(contentItems, section(d.tr(textEncryptBatchFiles), batchFileLabels(batchFiles, d.tr(textEncryptBatchDestination))...))
+	}
+	contentItems = append(contentItems,
 		d.recipientPanel(recipients),
 		card(symmetric, password),
 		card(widget.NewForm(widget.NewFormItem(d.tr(textEncryptSignWith), signer)), armor, compress),
 		button,
 	)
+	content := container.NewVBox(contentItems...)
 	return container.NewVScroll(container.NewPadded(content))
+}
+
+func encryptBatchFiles(paths []string) []string {
+	result := make([]string, 0, len(paths))
+	seen := make(map[string]struct{}, len(paths))
+	for _, path := range paths {
+		cleaned := filepath.Clean(strings.TrimSpace(path))
+		if cleaned == "." {
+			continue
+		}
+		if _, ok := seen[cleaned]; ok {
+			continue
+		}
+		seen[cleaned] = struct{}{}
+		result = append(result, cleaned)
+	}
+	return result
+}
+
+func containsPath(paths []string, path string) bool {
+	target := filepath.Clean(strings.TrimSpace(path))
+	for _, candidate := range paths {
+		if filepath.Clean(strings.TrimSpace(candidate)) == target {
+			return true
+		}
+	}
+	return false
+}
+
+func batchFileLabels(paths []string, destinationNote string) []fyne.CanvasObject {
+	labels := make([]fyne.CanvasObject, 0, len(paths)+1)
+	labels = append(labels, muted(destinationNote))
+	for _, path := range paths {
+		labels = append(labels, widget.NewLabel(filepath.Base(path)))
+	}
+	return labels
 }
 
 func (d *Desktop) buildDecryptText() fyne.CanvasObject {

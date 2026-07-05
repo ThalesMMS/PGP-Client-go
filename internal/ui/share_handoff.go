@@ -16,24 +16,26 @@ type shareExtensionHandoff struct {
 	Recipients []string `json:"recipients"`
 }
 
-func (d *Desktop) applyShareExtensionHandoff(path string) {
+func (d *Desktop) applyShareExtensionHandoff(path string) bool {
 	handoffPath := shareExtensionHandoffPath()
 	if handoffPath == "" {
-		return
+		return false
 	}
 	data, err := os.ReadFile(handoffPath)
 	if err != nil {
-		return
+		return false
 	}
 	var handoff shareExtensionHandoff
 	if err := json.Unmarshal(data, &handoff); err != nil {
-		return
+		return false
 	}
 	if !handoffMatchesPath(handoff.Files, path) {
-		return
+		return false
 	}
+	d.workflow.Encrypt.FileInputPaths = shareHandoffExistingFiles(handoff.Files)
 	d.workflow.Encrypt.FileRecipientKeys = d.knownRecipientFingerprints(handoff.Recipients)
 	_ = os.Remove(handoffPath)
+	return true
 }
 
 func shareExtensionHandoffPath() string {
@@ -52,6 +54,27 @@ func handoffMatchesPath(files []string, path string) bool {
 		}
 	}
 	return false
+}
+
+func shareHandoffExistingFiles(files []string) []string {
+	result := make([]string, 0, len(files))
+	seen := make(map[string]struct{}, len(files))
+	for _, file := range files {
+		path := filepath.Clean(strings.TrimSpace(file))
+		if path == "." {
+			continue
+		}
+		if _, ok := seen[path]; ok {
+			continue
+		}
+		info, err := os.Stat(path)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		seen[path] = struct{}{}
+		result = append(result, path)
+	}
+	return result
 }
 
 func (d *Desktop) knownRecipientFingerprints(fingerprints []string) []string {

@@ -42,6 +42,7 @@ type encryptWorkflowState struct {
 	TextUsePassword   bool
 	TextCompress      bool
 	FileInputPath     string
+	FileInputPaths    []string
 	FileOutputPath    string
 	FileRecipientKeys []string
 	FileSignerKey     string
