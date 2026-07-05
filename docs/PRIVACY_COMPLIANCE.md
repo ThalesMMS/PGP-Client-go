@@ -14,7 +14,9 @@ This app currently ships as:
 - a Fyne desktop GUI;
 - a `pgp-client-cli` command-line tool;
 - optional platform packaging produced by the local build scripts;
-- unsigned embedded macOS extension bundles when packaging on macOS.
+- unsigned embedded macOS extension bundles when packaging on macOS;
+- a dry-run-validated macOS signing/notarization script for release owners with
+  Developer ID credentials.
 
 It does not currently ship:
 
@@ -112,6 +114,7 @@ For any store listing, screenshot, website or release-note asset:
 - [ ] Review this document against the current source tree.
 - [ ] Review keyserver retention/publication behavior for the shipped default server.
 - [ ] Confirm export-compliance answers and territory availability.
+- [ ] For macOS distribution, sign and notarize with `scripts/macos/sign-release.sh`.
 - [ ] Review every submitted native bundle's privacy manifest against the final signed artifact.
 - [ ] Capture store screenshots only from synthetic data.
 - [ ] Archive build logs, validation output, compliance decisions and asset provenance.

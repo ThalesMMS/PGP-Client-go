@@ -33,12 +33,19 @@ On macOS, run the native package gate before distribution:
 
 ```bash
 make validate-macos
+make validate-macos-release
 ```
 
-That command compiles the non-`ci` AppKit bridge, runs the shared public-key
-projection regression tests, checks the native extension scaffold manifests,
-Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share scaffold
-sources, builds unsigned `.appex` bundles for those four surfaces, packages
-`PGP Client.app`, verifies those bundles and their localized resources are
-embedded under `Contents/PlugIns`, and verifies the generated `NSServices`
+`make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
+public-key projection regression tests, checks the native extension scaffold
+manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
+scaffold sources, builds unsigned `.appex` bundles for those four surfaces,
+packages `PGP Client.app`, verifies those bundles and their localized resources
+are embedded under `Contents/PlugIns`, and verifies the generated `NSServices`
 entries for selected-text Encrypt, Decrypt and Sign.
+
+`make validate-macos-release` runs the release-script dry-run tests. Those tests
+create a fake app bundle and confirm `scripts/macos/sign-release.sh` signs the
+four embedded `.appex` bundles with their target entitlements before signing the
+main app, and emits the expected notarytool, stapler and Gatekeeper assessment
+commands when a notary profile is configured.

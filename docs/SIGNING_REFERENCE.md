@@ -1,0 +1,87 @@
+# macOS Signing Reference
+
+Snapshot date: 2026-07-04.
+
+This project does not use an Xcode archive as its primary package path. The
+current macOS flow is:
+
+1. build the Fyne app bundle with `scripts/package.sh`;
+2. embed the unsigned Finder Sync, Quick Look, Thumbnail and Share Extension
+   bundles under `PGP Client.app/Contents/PlugIns`;
+3. sign the four embedded extensions with their target entitlements;
+4. sign the containing app with `macos/entitlements/PGPClient.entitlements`;
+5. optionally submit the app ZIP to Apple notarization, staple the ticket and
+   run Gatekeeper assessment.
+
+## Entitlements
+
+The main app signing entitlements live in
+`macos/entitlements/PGPClient.entitlements` and include:
+
+- App Sandbox;
+- App Group `group.com.thalesmms.pgpclientgo.shared`;
+- user-selected files read-write;
+- network client access for keyserver operations.
+
+Extension entitlements live next to each extension scaffold:
+
+- `macos/extensions/FinderSyncExtension/FinderSyncExtension.entitlements`
+- `macos/extensions/QuickLookExtension/QuickLookExtension.entitlements`
+- `macos/extensions/ThumbnailExtension/ThumbnailExtension.entitlements`
+- `macos/extensions/ShareExtension/ShareExtension.entitlements`
+
+Finder Sync, Quick Look and Share Extension include the shared App Group.
+Thumbnail Extension is sandbox-only. Share Extension also has user-selected
+read-write file access.
+
+## Local Validation
+
+Run these before signing:
+
+```bash
+make validate-macos
+make validate-macos-release
+```
+
+`make validate-macos-release` dry-runs `scripts/macos/sign-release.sh` against a
+fake app bundle and checks that the embedded `.appex` bundles are signed before
+the containing app. It also checks that the notarytool, stapler and Gatekeeper
+assessment commands are emitted when a notary profile is configured.
+
+## Signing
+
+Create the package:
+
+```bash
+scripts/package.sh
+```
+
+For a signed but not notarized local candidate:
+
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
+  scripts/macos/sign-release.sh --skip-notarization
+```
+
+For a notarized candidate using a stored notarytool keychain profile:
+
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
+MACOS_NOTARY_PROFILE="pgp-client-notary" \
+  scripts/macos/sign-release.sh
+```
+
+Use `--dry-run` to inspect commands without requiring a certificate:
+
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
+  scripts/macos/sign-release.sh --dry-run --skip-notarization
+```
+
+## Remaining Release Work
+
+This script is a Developer ID app-bundle path. It does not yet create a DMG,
+produce App Store Connect metadata, validate provisioning profiles, upload an
+App Store archive, or prove extension/App Group behavior in a signed runtime
+session. Those remain release-blocking checks before claiming full MacPGP
+distribution parity.
