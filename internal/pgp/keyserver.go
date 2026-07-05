@@ -300,6 +300,9 @@ func (s *Service) importKeyserverData(data []byte, expectedFingerprint string) (
 		}
 		infos = append(infos, info)
 	}
+	if err := s.syncSharedPublicKeyProjection(); err != nil {
+		return nil, err
+	}
 	return infos, nil
 }
 

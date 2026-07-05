@@ -25,6 +25,19 @@ current message signing key from the Sign page. If a required key, recipient or
 passphrase is not already available, the app reports the error and leaves the
 selected text unchanged.
 
+## Shared Public Key Projection
+
+The service maintains a public-key-only bundle at:
+
+```text
+<PGP Client config root>/shared/keys.pgp
+```
+
+The file is rewritten atomically after key generation, import, keyserver import,
+revocation, expiration edits and deletion. Private keys are exported into this
+bundle as public certificates, so the projection is safe for future metadata
+previews or extension processes that must not receive secret key material.
+
 ## Open Files In PGP Client
 
 The graphical executable interprets paths received on the command line:

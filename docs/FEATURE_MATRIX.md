@@ -65,14 +65,14 @@ Status values:
 | Quick Look extension | Metadata-only encrypted-file preview | Gap | Go has no Quick Look extension or encrypted-file metadata preview outside the app. |
 | Thumbnail extension | Custom thumbnails for encrypted files | Gap | Go has no Thumbnail Extension target. |
 | Share extension | macOS share-sheet encryption UI | Gap | Go has no Share Extension. The closest substitutes are drag-and-drop, file open routing, CLI and Automator. |
-| Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Gap | Go has no App Group container because it has no extension targets. |
+| Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Partial | Go now maintains an atomically rewritten public-key-only `shared/keys.pgp` projection under its config root after key generation, import, keyserver import, revocation, expiration edits and deletion. It does not yet have a signed App Group entitlement or extension bundle consuming that projection. |
 | Reveal output in Finder | Native reveal selected output files | Parity | Go enables a Reveal action after successful file encrypt, decrypt, sign and verified-output workflows; on macOS it calls Finder selection through `open -R`, with Explorer and `xdg-open` fallbacks on other platforms. |
 | Localization | Localized app and extension strings for multiple locales | Partial | Go now honors the persisted language setting for the main app chrome, menus, shared status/file-handoff/passphrase prompts, shared file pickers, Keyring top-level surface, key details, key export options, delete confirmation, edit expiration, fingerprint comparison, revoke-key confirmation, manage-revocation controls, backup creation, keyserver dialog, key generation, operation page headers/tabs, the Encrypt, Decrypt, Sign and Verify file views, the Encrypt, Decrypt, Sign and Verify message views, Preferences dialog and language preference, with English and Portuguese full catalogs plus German, Spanish, French and Simplified Chinese fallback catalogs for MacPGP's six-locale set. CI checks catalog key parity and hard-coded UI strings. It does not yet have full-view translation coverage for every non-English locale. |
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Partial | Go has localized preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, clear-vault action, delete confirmation, key ID display, enabled keyserver presets, default/custom keyserver URL, keyserver timeout, per-server HTTP keyserver opt-ins, backup reminder opt-in/interval, contextual notification permission copy and trust warnings. The language selector now exposes English, Portuguese, German, Spanish, French and Simplified Chinese, but MacPGP still has more complete translated resources. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
-| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. It has no native-extension or macOS App Store release-gate coverage. |
+| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. It has no native-extension or macOS App Store release-gate coverage. |
 
 ## Highest-Value Parity Gaps
 
@@ -99,6 +99,7 @@ Go/Fyne app:
 - `internal/pgp/file_ops.go`
 - `internal/pgp/backup.go`
 - `internal/pgp/keyserver.go`
+- `internal/pgp/shared_projection.go`
 - `internal/ui/app.go`
 - `internal/ui/backup_reminder_scheduler.go`
 - `internal/ui/backup_reminder_scheduler_darwin.go`

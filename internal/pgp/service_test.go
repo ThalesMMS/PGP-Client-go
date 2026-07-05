@@ -234,6 +234,66 @@ func TestGenerateEdDSAKeySupportsEncryptAndSign(t *testing.T) {
 	}
 }
 
+func TestSharedPublicKeyProjectionContainsPublicMaterialOnly(t *testing.T) {
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	projection, err := os.ReadFile(service.SharedPublicKeyProjectionPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(projection, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatalf("projection missing public key armor: %q", projection[:min(len(projection), 80)])
+	}
+	if bytes.Contains(projection, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("projection contains private key material")
+	}
+
+	restored := newTestService(t)
+	infos, err := restored.Import(projection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("imported %d projected keys", len(infos))
+	}
+	if info, err := restored.KeyInfo(alice.Fingerprint); err != nil || info.IsPrivate {
+		t.Fatalf("projected key restored as private or missing: info=%+v err=%v", info, err)
+	}
+}
+
+func TestSharedPublicKeyProjectionUpdatesAfterImportAndDelete(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	publicKey, err := source.ExportPublic(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	target := newTestService(t)
+	if _, err := target.Import(publicKey); err != nil {
+		t.Fatal(err)
+	}
+	projection, err := os.ReadFile(target.SharedPublicKeyProjectionPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(projection, []byte("BEGIN PGP PUBLIC KEY BLOCK")) || bytes.Contains(projection, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("unexpected projected public key material: %q", projection[:min(len(projection), 80)])
+	}
+
+	if err := target.DeleteKey(alice.Fingerprint); err != nil {
+		t.Fatal(err)
+	}
+	projection, err = os.ReadFile(target.SharedPublicKeyProjectionPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(bytes.TrimSpace(projection)) != 0 {
+		t.Fatalf("projection was not cleared after delete: %q", projection)
+	}
+}
+
 func TestGenerateECDSAKeysSupportNISTCurves(t *testing.T) {
 	for _, tt := range []struct {
 		name string

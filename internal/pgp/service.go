@@ -205,6 +205,9 @@ func (s *Service) GenerateKey(req model.KeyGenerationRequest) (model.KeyInfo, er
 			}
 		}
 	}
+	if err := s.syncSharedPublicKeyProjection(); err != nil {
+		return model.KeyInfo{}, err
+	}
 	return s.KeyInfo(fingerprint)
 }
 
@@ -303,6 +306,9 @@ func (s *Service) Import(data []byte) ([]model.KeyInfo, error) {
 		}
 		infos = append(infos, info)
 	}
+	if err := s.syncSharedPublicKeyProjection(); err != nil {
+		return nil, err
+	}
 	return infos, nil
 }
 
@@ -353,7 +359,7 @@ func (s *Service) DeleteKey(fingerprint string) error {
 	}
 	s.cache.Delete(fingerprint)
 	_ = s.secrets.Delete(fingerprint)
-	return nil
+	return s.syncSharedPublicKeyProjection()
 }
 
 func (s *Service) ExportPublic(fingerprint string) ([]byte, error) {
@@ -480,7 +486,10 @@ func (s *Service) RevokeKey(fingerprint string, passphrase []byte, reason packet
 			return fmt.Errorf("re-protect revoked key: %w", err)
 		}
 	}
-	return s.store.SaveKey(key)
+	if err := s.store.SaveKey(key); err != nil {
+		return err
+	}
+	return s.syncSharedPublicKeyProjection()
 }
 
 func (s *Service) GenerateRevocationCertificate(fingerprint string, passphrase []byte, reason packet.ReasonForRevocation, reasonText string) ([]byte, error) {
@@ -565,6 +574,9 @@ func (s *Service) ApplyRevocationCertificate(fingerprint string, certificate []b
 		return model.KeyInfo{}, err
 	}
 	if err := s.store.SaveKey(updated); err != nil {
+		return model.KeyInfo{}, err
+	}
+	if err := s.syncSharedPublicKeyProjection(); err != nil {
 		return model.KeyInfo{}, err
 	}
 	info, err := s.KeyInfo(fingerprint)
@@ -691,6 +703,9 @@ func (s *Service) SetKeyExpiration(fingerprint string, passphrase []byte, expire
 		}
 	}
 	if err := s.store.SaveKey(updated); err != nil {
+		return model.KeyInfo{}, err
+	}
+	if err := s.syncSharedPublicKeyProjection(); err != nil {
 		return model.KeyInfo{}, err
 	}
 	return s.KeyInfo(fingerprint)
