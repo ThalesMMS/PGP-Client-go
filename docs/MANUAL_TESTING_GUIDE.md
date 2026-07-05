@@ -443,13 +443,17 @@ Expected:
 ### STORE-1.2: Privacy And Export Compliance
 
 1. Review `docs/PRIVACY_COMPLIANCE.md`.
-2. Review `docs/APP_PRIVACY_ANSWERS.md`.
-3. Review `docs/EXPORT_COMPLIANCE.md`.
-4. Confirm keyserver behavior and export-compliance answers for target territories.
+2. Review `docs/DATA_FLOW_AUDIT.md`.
+3. Review `docs/APP_PRIVACY_DISCLOSURE.md`.
+4. Review `docs/APP_PRIVACY_ANSWERS.md`.
+5. Review `docs/PRIVACY_POLICY_VERIFICATION.md`.
+6. Review `docs/EXPORT_COMPLIANCE.md`.
+7. Confirm keyserver behavior and export-compliance answers for target territories.
 
 Expected:
 
 - [ ] Privacy answers match shipped behavior.
+- [ ] Public privacy policy matches the source-backed audit.
 - [ ] Export-compliance decision is archived with release artifacts.
 - [ ] France availability decision is recorded before App Store availability includes France.
 

@@ -9,7 +9,10 @@ answers, territory availability and any required filings before distribution.
 
 Submission answer sheets derived from this audit:
 
+- `docs/DATA_FLOW_AUDIT.md`
+- `docs/APP_PRIVACY_DISCLOSURE.md`
 - `docs/APP_PRIVACY_ANSWERS.md`
+- `docs/PRIVACY_POLICY_VERIFICATION.md`
 - `docs/EXPORT_COMPLIANCE.md`
 - `docs/APP_STORE_ASSETS.md`
 
@@ -123,6 +126,8 @@ For any store listing, screenshot, website or release-note asset:
 - [ ] Run the validation commands in `docs/VALIDATION.md` on the release platform.
 - [ ] Confirm `SECURITY.md` still matches shipped behavior.
 - [ ] Review this document against the current source tree.
+- [ ] Review `docs/DATA_FLOW_AUDIT.md`, `docs/APP_PRIVACY_DISCLOSURE.md` and
+      `docs/PRIVACY_POLICY_VERIFICATION.md`.
 - [ ] Review `docs/APP_PRIVACY_ANSWERS.md` and `docs/EXPORT_COMPLIANCE.md`.
 - [ ] Review keyserver retention/publication behavior for the shipped default server.
 - [ ] Confirm export-compliance answers and territory availability.

@@ -9,8 +9,13 @@ compliance decision, privacy review, and runtime extension validation.
 
 Submission-adjacent artifacts:
 
+- `docs/DATA_FLOW_AUDIT.md` records source-backed storage, network, clipboard,
+  notification and privacy-manifest evidence.
+- `docs/APP_PRIVACY_DISCLOSURE.md` converts that audit into submission guidance.
 - `docs/APP_PRIVACY_ANSWERS.md` records the App Store Connect App Privacy
   questionnaire position.
+- `docs/PRIVACY_POLICY_VERIFICATION.md` verifies the public privacy page against
+  the source-backed audit.
 - `docs/EXPORT_COMPLIANCE.md` records the export-compliance answer set and
   cryptography inventory.
 - `docs/APP_STORE_ASSETS.md` records screenshot, icon and asset guardrails.
@@ -150,13 +155,15 @@ Support URL:
 `https://github.com/ThalesMMS/PGP-Client-go/issues`
 
 Privacy Policy URL:
-`https://github.com/ThalesMMS/PGP-Client-go/blob/main/docs/PRIVACY_COMPLIANCE.md`
+`https://github.com/ThalesMMS/PGP-Client-go/blob/main/website/privacy.html`
 
 Website URL:
 `https://github.com/ThalesMMS/PGP-Client-go`
 
 Before submission, replace these with stable public support/privacy pages if
-GitHub project pages are not acceptable for the target release.
+GitHub project pages are not acceptable for the target release. Keep the privacy
+URL aligned with `website/privacy.html`, `docs/DATA_FLOW_AUDIT.md` and
+`docs/PRIVACY_POLICY_VERIFICATION.md`.
 
 ## Screenshot Guardrails
 

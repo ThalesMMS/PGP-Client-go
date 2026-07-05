@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PGP Client Go Privacy Policy</title>
+    <style>
+      body {
+        color: #1f2933;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.55;
+        margin: 0 auto;
+        max-width: 860px;
+        padding: 32px 20px 48px;
+      }
+      h1, h2 {
+        line-height: 1.2;
+      }
+      code {
+        background: #f2f4f7;
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PGP Client Go Privacy Policy</h1>
+    <p>Last updated: July 5, 2026.</p>
+
+    <h2>No analytics or tracking</h2>
+    <p>
+      PGP Client Go does not use analytics SDKs, advertising SDKs, tracking
+      technologies, crash-report upload services, telemetry upload services, or
+      a developer-operated backend.
+    </p>
+
+    <h2>Local storage</h2>
+    <p>
+      The app stores OpenPGP keys, local trust metadata, verification metadata
+      and settings locally on your device. On macOS, the default application
+      support location is <code>~/Library/Application Support/pgp-client-go</code>.
+    </p>
+    <p>
+      Signed macOS builds can also maintain a public-only key projection for
+      extensions at
+      <code>~/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared/keys.pgp</code>.
+      The App Group identifier is
+      <code>group.com.thalesmms.pgpclientgo.shared</code>.
+    </p>
+
+    <h2>Passphrases</h2>
+    <p>
+      Passphrases stay on your device. If you choose to remember a passphrase,
+      PGP Client Go stores it in the system credential vault through the
+      platform keyring. The app also has an in-memory passphrase cache that is
+      cleared by lock, lifecycle and macOS sleep or session events.
+    </p>
+
+    <h2>Clipboard access</h2>
+    <p>
+      Clipboard access is user-initiated. The app reads or writes the clipboard
+      only when you use explicit copy, encryption, decryption, signing,
+      verification, or macOS Services actions. Clipboard contents are not sent
+      to a developer service.
+    </p>
+
+    <h2>Keyserver network access</h2>
+    <p>
+      Keyserver network access happens only when you use keyserver features such
+      as search, fetch, refresh, import, or public-key upload. These requests may
+      send search text, key IDs, fingerprints, downloaded public keys, uploaded
+      public keys, and public user IDs to the selected keyserver.
+    </p>
+    <p>
+      Secret keys and passphrases are not uploaded by keyserver flows. HTTPS
+      keyservers are the default. HTTP keyserver lookup requires explicit opt-in,
+      and public-key upload over HTTP is rejected before sending a request.
+    </p>
+
+    <h2>Files and backups</h2>
+    <p>
+      File encryption, decryption, signing, verification, import, export,
+      backup, and restore operations use files that you select. Backup files are
+      created locally and are not uploaded to a developer service.
+    </p>
+
+    <h2>Notifications</h2>
+    <p>
+      Notifications are local-only. PGP Client Go does not use remote
+      notifications, push tokens, or a developer notification service.
+    </p>
+
+    <h2>Questions</h2>
+    <p>
+      For support or privacy questions, use the project issue tracker at
+      <a href="https://github.com/ThalesMMS/PGP-Client-go/issues">github.com/ThalesMMS/PGP-Client-go/issues</a>.
+    </p>
+  </body>
+</html>

@@ -580,6 +580,94 @@ func TestAppStoreScreenshotToolingValidatesManifestAndProvenance(t *testing.T) {
 	}
 }
 
+func TestPrivacyPolicyArtifactsCoverSourceBackedDataFlows(t *testing.T) {
+	root := repoRoot(t)
+	requiredFiles := map[string][]string{
+		filepath.Join("docs", "DATA_FLOW_AUDIT.md"): {
+			"PGP Client Go Data Flow Audit",
+			"~/Library/Application Support/pgp-client-go",
+			"group.com.thalesmms.pgpclientgo.shared",
+			"PGP_CLIENT_GO_APP_GROUP_CONTAINER",
+			"go-keyring",
+			"Keyserver requests are user-initiated",
+			"secret keys",
+			"passphrases",
+			"PrivacyInfo.xcprivacy",
+			"internal/pgp/keyserver.go",
+		},
+		filepath.Join("docs", "APP_PRIVACY_DISCLOSURE.md"): {
+			"PGP Client Go App Privacy Disclosure",
+			"Do not rely on a blanket `No, we do not collect data from this app.` answer",
+			"DATA_FLOW_AUDIT.md",
+			"website/privacy.html",
+			"keyserver",
+			"Privacy Manifest Coverage",
+			"Remaining privacy blocker",
+		},
+		filepath.Join("docs", "PRIVACY_POLICY_VERIFICATION.md"): {
+			"PGP Client Go Privacy Policy Verification",
+			"website/privacy.html",
+			"DATA_FLOW_AUDIT.md",
+			"Overall status: `Verified`",
+			"No analytics / tracking",
+			"Local storage paths",
+			"Keyserver network access",
+			"Notification behavior",
+		},
+		filepath.Join("website", "privacy.html"): {
+			"PGP Client Go Privacy Policy",
+			"No analytics or tracking",
+			"Local storage",
+			"~/Library/Application Support/pgp-client-go",
+			"group.com.thalesmms.pgpclientgo.shared",
+			"Keyserver network access",
+			"Secret keys and passphrases are not uploaded",
+		},
+	}
+	for relative, wants := range requiredFiles {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "APP_STORE_LISTING.md"): {
+			"website/privacy.html",
+			"docs/DATA_FLOW_AUDIT.md",
+			"docs/PRIVACY_POLICY_VERIFICATION.md",
+		},
+		filepath.Join("docs", "PRIVACY_COMPLIANCE.md"): {
+			"docs/DATA_FLOW_AUDIT.md",
+			"docs/APP_PRIVACY_DISCLOSURE.md",
+			"docs/PRIVACY_POLICY_VERIFICATION.md",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"docs/DATA_FLOW_AUDIT.md",
+			"docs/APP_PRIVACY_DISCLOSURE.md",
+			"docs/PRIVACY_POLICY_VERIFICATION.md",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing reference to %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestMakefileExposesReleaseEvidenceCaptureTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))
