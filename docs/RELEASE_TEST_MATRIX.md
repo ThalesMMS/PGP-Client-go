@@ -28,7 +28,7 @@ Status values:
 | Thumbnail Extension | Encrypted-file thumbnail rendering and non-encrypted OpenPGP fallback behavior | Automated source/package contract + Manual Gate | `make validate-macos`; `docs/MANUAL_TESTING_GUIDE.md` IDs `EXT-THUMB-1.1` through `EXT-THUMB-1.2` | Partial |
 | Share Extension | Share-sheet discovery, recipient search, helper encryption and collision-safe `.gpg` output | Automated source/package contract + Manual Gate | `make validate-macos`; `docs/MANUAL_TESTING_GUIDE.md` IDs `EXT-SHARE-1.1` through `EXT-SHARE-1.3` | Partial |
 | Shared App Group | Public-only `keys.pgp` projection under the signed App Group container | Automated + Signed Runtime Gate | `go test -tags ci ./internal/pgp`; `make validate-macos-runtime`; `docs/MANUAL_TESTING_GUIDE.md` ID `EXT-CROSS-1.1` | Partial |
-| Signed Runtime | Codesign, entitlements, Gatekeeper, plug-in discovery and Share helper smoke | Signed Runtime Gate + Manual Sign-Off | `scripts/macos/validate-signed-runtime.sh`; `docs/MANUAL_TESTING_GUIDE.md` IDs `RUNTIME-1.1` through `RUNTIME-1.3` | Partial |
+| Signed Runtime | Codesign, entitlements, Gatekeeper, plug-in discovery and Share helper smoke | Signed Runtime Gate + Evidence Capture + Manual Sign-Off | `scripts/macos/validate-signed-runtime.sh`; `scripts/macos/capture-release-evidence.sh`; `docs/MANUAL_TESTING_GUIDE.md` IDs `RUNTIME-1.1` through `RUNTIME-1.3` | Partial |
 | App Store Readiness | Privacy/export answers, screenshots, listing copy and extension-copy gate | Manual Gate | `docs/APP_STORE_LISTING.md`; `docs/PRIVACY_COMPLIANCE.md`; `docs/MANUAL_TESTING_GUIDE.md` IDs `STORE-1.1` through `QA-SIGNOFF` | Partial |
 
 ## Automated Release Signal
@@ -50,14 +50,17 @@ Run this against the signed candidate on macOS:
 
 ```bash
 make validate-macos-runtime
+make capture-macos-release-evidence
 ```
 
-For Share Extension helper execution evidence, call the runtime validator with
-a disposable plaintext file and a known recipient fingerprint:
+For archived Share Extension helper execution and Gatekeeper evidence, capture a
+release evidence bundle with a disposable plaintext file and a known recipient
+fingerprint:
 
 ```bash
-scripts/macos/validate-signed-runtime.sh \
+scripts/macos/capture-release-evidence.sh \
   --app "PGP Client.app" \
+  --output-dir build/release-evidence/PGP-Client-Go-CANDIDATE \
   --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared" \
   --share-smoke-recipient RECIPIENT_FINGERPRINT \
   --share-smoke-input /path/to/disposable-smoke-input.txt

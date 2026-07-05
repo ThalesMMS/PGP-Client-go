@@ -14,7 +14,7 @@ decisions.
 - [ ] QA lead reviewed `docs/FEATURE_MATRIX.md` and `docs/RELEASE_TEST_MATRIX.md`.
 - [ ] QA lead confirmed all required install states were tested.
 - [ ] QA lead confirmed all required keyring states were tested.
-- [ ] QA lead confirmed signed runtime validation output is archived.
+- [ ] QA lead confirmed signed runtime validation output and release evidence bundle are archived.
 - [ ] QA lead confirmed critical findings are linked as GitHub issues.
 - [ ] QA lead approved this run for release consideration.
 
@@ -370,11 +370,13 @@ Expected:
 
 ### EXT-CROSS-1.1: Shared App Group Runtime
 
-1. Run:
+1. Run and archive the evidence capture, which wraps
+   `scripts/macos/validate-signed-runtime.sh`:
 
 ```bash
-scripts/macos/validate-signed-runtime.sh \
+scripts/macos/capture-release-evidence.sh \
   --app "PGP Client.app" \
+  --output-dir build/release-evidence/PGP-Client-Go-CANDIDATE \
   --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared" \
   --share-smoke-recipient RECIPIENT_FINGERPRINT \
   --share-smoke-input /path/to/disposable-smoke-input.txt
@@ -394,7 +396,7 @@ Expected:
 
 1. Sign and notarize using `scripts/macos/sign-release.sh`.
 2. Staple the ticket.
-3. Run `spctl -a -t exec -vv "PGP Client.app"`.
+3. Capture release evidence with `scripts/macos/capture-release-evidence.sh`.
 
 Expected:
 
@@ -406,6 +408,7 @@ Expected:
 
 1. Build a DMG using `scripts/macos/sign-release.sh --dmg`.
 2. Submit, staple and assess the DMG.
+3. Include `--dmg PATH` when running `scripts/macos/capture-release-evidence.sh`.
 
 Expected:
 
@@ -454,7 +457,7 @@ Before release:
 - [ ] All automated release commands completed successfully.
 - [ ] Empty, populated and restored keyring states were exercised.
 - [ ] Finder Sync, Quick Look, Thumbnail and Share Extension manual gates passed or have linked release-blocking issues.
-- [ ] Signed runtime validation output is archived.
+- [ ] Signed runtime validation output and the `scripts/macos/capture-release-evidence.sh` bundle are archived.
 - [ ] App Store listing, privacy, export and screenshot guardrails are reviewed.
 - [ ] Critical bugs are linked and triaged.
 - [ ] QA lead approved this release candidate.

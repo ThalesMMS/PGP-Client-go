@@ -247,6 +247,63 @@ func TestValidateSignedRuntimeDryRunCanExerciseShareHelper(t *testing.T) {
 	}
 }
 
+func TestCaptureReleaseEvidenceDryRunRecordsSignedRuntimeArtifacts(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	tempDir := t.TempDir()
+	evidenceDir := filepath.Join(tempDir, "Release Evidence")
+	container := filepath.Join(tempDir, "Group Containers", "group.com.thalesmms.pgpclientgo.shared")
+	input := filepath.Join(tempDir, "Shared Document.txt")
+	dmg := filepath.Join(tempDir, "PGP Client.dmg")
+	recipient := "0123456789ABCDEF0123456789ABCDEF01234567"
+	script := filepath.Join(root, "scripts", "macos", "capture-release-evidence.sh")
+	cmd := exec.Command(
+		"sh",
+		script,
+		"--dry-run",
+		"--app",
+		app,
+		"--output-dir",
+		evidenceDir,
+		"--shared-container",
+		container,
+		"--dmg",
+		dmg,
+		"--notary-profile",
+		"pgp-client-notary",
+		"--share-smoke-recipient",
+		recipient,
+		"--share-smoke-input",
+		input,
+	)
+	cmd.Dir = root
+	outputBytes, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("dry-run failed: %v\n%s", err, outputBytes)
+	}
+	output := string(outputBytes)
+
+	for _, want := range []string{
+		"mkdir -p '" + evidenceDir + "'",
+		"git rev-parse HEAD > '" + filepath.Join(evidenceDir, "git-head.txt") + "' 2>&1",
+		"git status --short > '" + filepath.Join(evidenceDir, "git-status.txt") + "' 2>&1",
+		"security find-identity -v -p codesigning > '" + filepath.Join(evidenceDir, "signing-identities.txt") + "' 2>&1",
+		"codesign -dv --verbose=4 '" + app + "' > '" + filepath.Join(evidenceDir, "codesign-app.txt") + "' 2>&1",
+		"xcrun stapler validate '" + app + "' > '" + filepath.Join(evidenceDir, "stapler-app.txt") + "' 2>&1",
+		"spctl -a -t exec -vv '" + app + "' > '" + filepath.Join(evidenceDir, "gatekeeper-app.txt") + "' 2>&1",
+		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.findersync > '" + filepath.Join(evidenceDir, "pluginkit-findersync.txt") + "' 2>&1",
+		"qlmanage -m plugins > '" + filepath.Join(evidenceDir, "qlmanage-plugins.txt") + "' 2>&1",
+		"scripts/macos/validate-signed-runtime.sh --app '" + app + "' --shared-container '" + container + "' --share-smoke-recipient " + recipient + " --share-smoke-input '" + input + "' > '" + filepath.Join(evidenceDir, "validate-signed-runtime.log") + "' 2>&1",
+		"xcrun notarytool history --keychain-profile pgp-client-notary > '" + filepath.Join(evidenceDir, "notary-history.txt") + "' 2>&1",
+		"xcrun stapler validate '" + dmg + "' > '" + filepath.Join(evidenceDir, "stapler-dmg.txt") + "' 2>&1",
+		"spctl -a -t open --context context:primary-signature -vv '" + dmg + "' > '" + filepath.Join(evidenceDir, "gatekeeper-dmg.txt") + "' 2>&1",
+	} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing %q:\n%s", want, output)
+		}
+	}
+}
+
 func TestBuildExtensionsCreatesExecutableExtensionBinaries(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "build-extensions.sh"))
@@ -332,6 +389,7 @@ func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 		"make validate-macos",
 		"make validate-macos-release",
 		"make validate-macos-runtime",
+		"scripts/macos/capture-release-evidence.sh",
 		"EXT-FINDER-1.1",
 		"EXT-QL-1.1",
 		"EXT-THUMB-1.1",
@@ -347,6 +405,7 @@ func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 		"QA lead approved this run for release consideration",
 		"PGP_CLIENT_GO_APP_GROUP_CONTAINER",
 		"scripts/macos/validate-signed-runtime.sh",
+		"scripts/macos/capture-release-evidence.sh",
 		"--share-smoke-recipient",
 		"CORE-KEY-1.1",
 		"CORE-ENCDEC-1.1",
@@ -362,6 +421,21 @@ func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 		if !strings.Contains(guide, want) {
 			t.Fatalf("%s missing %q", guidePath, want)
 		}
+	}
+}
+
+func TestMakefileExposesReleaseEvidenceCaptureTarget(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	makefile := string(data)
+	if !strings.Contains(makefile, "capture-macos-release-evidence") {
+		t.Fatalf("Makefile missing capture-macos-release-evidence target")
+	}
+	if !strings.Contains(makefile, "scripts/macos/capture-release-evidence.sh") {
+		t.Fatalf("Makefile target does not run release evidence capture script")
 	}
 }
 

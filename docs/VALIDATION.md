@@ -37,6 +37,7 @@ On macOS, run the native package gate before distribution:
 make validate-macos
 make validate-macos-release
 make validate-macos-runtime
+make capture-macos-release-evidence
 ```
 
 The full release test specification is in
@@ -90,6 +91,13 @@ packaged app, pass `--share-smoke-recipient FINGERPRINT` and
 `--share-smoke-input PATH`; the validator then runs
 `Contents/Helpers/pgp-client-cli share-encrypt` against the App Group
 `keys.pgp` and writes `PATH.gpg` unless `--share-smoke-output PATH` is supplied.
+
+`make capture-macos-release-evidence` wraps the signed-runtime validator with an
+archival evidence bundle. It records git state, signing identities, app
+codesign details, stapler validation, Gatekeeper assessment, plug-in discovery,
+the full signed-runtime validator log, optional notary history and optional DMG
+assessment output. Use `scripts/macos/capture-release-evidence.sh --dry-run` to
+inspect the bundle commands without requiring a signing certificate.
 
 Local Apple Development signing can prove that the executable extension bundles
 retain the expected entitlements, but Gatekeeper still rejects that identity for

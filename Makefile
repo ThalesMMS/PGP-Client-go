@@ -2,7 +2,7 @@ APP := pgp-client
 CLI := pgp-client-cli
 FYNE := go run fyne.io/tools/cmd/fyne@v1.7.2
 
-.PHONY: all fmt test test-race vet build build-desktop build-cli build-ci run package validate-macos validate-macos-release validate-macos-runtime clean
+.PHONY: all fmt test test-race vet build build-desktop build-cli build-ci run package validate-macos validate-macos-release validate-macos-runtime capture-macos-release-evidence clean
 
 all: test vet build
 
@@ -47,6 +47,9 @@ validate-macos-release:
 
 validate-macos-runtime:
 	scripts/macos/validate-signed-runtime.sh
+
+capture-macos-release-evidence:
+	scripts/macos/capture-release-evidence.sh
 
 clean:
 	rm -rf bin dist build coverage.out

@@ -78,6 +78,24 @@ scripts/macos/validate-signed-runtime.sh \
   --share-smoke-input /path/to/disposable-smoke-input.txt
 ```
 
+To archive release evidence for QA sign-off, capture a bundle after signing and
+notarization. The command records git state, local signing identities, app
+codesign details, stapler validation, Gatekeeper assessment, plug-in discovery,
+the signed runtime validator log, optional notary history and optional DMG
+assessment:
+
+```bash
+MACOS_NOTARY_PROFILE="pgp-client-notary" \
+  scripts/macos/capture-release-evidence.sh \
+    --app "PGP Client.app" \
+    --output-dir build/release-evidence/PGP-Client-Go-CANDIDATE \
+    --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared" \
+    --notary-profile "$MACOS_NOTARY_PROFILE" \
+    --dmg "build/dmg/PGP-Client.dmg" \
+    --share-smoke-recipient RECIPIENT_FINGERPRINT \
+    --share-smoke-input /path/to/disposable-smoke-input.txt
+```
+
 ## Signing
 
 Create the package:
@@ -125,13 +143,20 @@ scripts/macos/validate-signed-runtime.sh \
   --app "PGP Client.app" \
   --share-smoke-recipient RECIPIENT_FINGERPRINT \
   --share-smoke-input /tmp/pgp-client-share-smoke.txt
+scripts/macos/capture-release-evidence.sh \
+  --dry-run \
+  --app "PGP Client.app" \
+  --output-dir build/release-evidence/dry-run \
+  --share-smoke-recipient RECIPIENT_FINGERPRINT \
+  --share-smoke-input /tmp/pgp-client-share-smoke.txt
 ```
 
 ## Remaining Release Work
 
-The scripts cover the Developer ID app and DMG handoff path plus a signed
-runtime validation gate that can optionally execute the embedded Share helper
-against the App Group `keys.pgp` projection. They do not yet produce App Store
-Connect metadata, validate provisioning profiles, upload an App Store archive,
-or provide evidence from an actually credential-signed runtime session. Those
-remain release-blocking checks before claiming full MacPGP distribution parity.
+The scripts cover the Developer ID app and DMG handoff path, a signed runtime
+validation gate that can optionally execute the embedded Share helper against
+the App Group `keys.pgp` projection, and a repeatable evidence-capture bundle
+for QA sign-off. They do not yet produce App Store Connect metadata, validate
+provisioning profiles, upload an App Store archive, or provide evidence from an
+actually credential-signed runtime session. Those remain release-blocking checks
+before claiming full MacPGP distribution parity.
