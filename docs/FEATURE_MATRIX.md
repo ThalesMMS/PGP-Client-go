@@ -51,8 +51,8 @@ Status values:
 | Session state persistence | Preserve release-visible workflow state | Parity | Go keeps Encrypt/Decrypt/Sign/Verify draft text, output text, file paths, recipient and signer selections, mode/armor/compression options and the selected message/file tab while navigating inside the app session. Like MacPGP's `SessionStateManager`, this state is ephemeral and does not restore after app relaunch. |
 | Encrypted backup creation | Encrypted backup wizard | Parity | Go creates encrypted `.pgpbackup` archives containing keys, metadata and settings. |
 | Backup variants | Optional unencrypted backup archive plus per-key paper backup | Parity | Go supports encrypted and unencrypted archive creation, private-key export and per-key paper backup with printable text plus QR for small armored secret keys. |
-| Backup restore | Restore encrypted or unencrypted backup archives | Partial | Go restores its encrypted and unencrypted `.pgpbackup` keys, merges local metadata and can restore settings from GUI or CLI, and imports MacPGP unencrypted backup payloads with checksum validation. It does not open MacPGP encrypted V1/V2 backup envelopes yet. |
-| Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go uses its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format. The formats are intentionally incompatible. |
+| Backup restore | Restore encrypted or unencrypted backup archives | Parity | Go restores its encrypted and unencrypted `.pgpbackup` keys, merges local metadata and can restore settings from GUI or CLI, imports MacPGP unencrypted backup payloads with checksum validation, and opens MacPGP encrypted V1/V2 backup envelopes before validating and importing their inner payloads. |
+| Backup format | MacPGP V2 uses PBKDF2-HMAC-SHA256 and AES-256-GCM; reads V1 and V2 | Alternative | Go writes its own versioned `PGPCLIENTBACKUP1` Argon2id and AES-256-GCM format, while reading MacPGP plaintext payloads and encrypted V1/V2 envelopes for restore compatibility. |
 | Backup reminders | Configurable reminder and notification-oriented release flow | Parity | Go has an explicit reminder opt-in, configurable interval, last-backup tracking, status and desktop reminders when a backup is missing or overdue, and macOS UserNotifications scheduling for the next reminder when the app is closed. |
 | Keyserver search | Search selected enabled HKP/HKPS servers | Parity | Go supports HKP machine-readable search from a dialog server picker populated by enabled bundled presets or a custom URL, with configurable 15/30/60/90 second request timeouts and an explicit HTTP lookup opt-in. Selected-result imports fetch from the same selected server. |
 | Keyserver import | Fetch and import selected public keys | Parity | Go imports from a fingerprint or key ID, updates `LastKeyserverSync` and validates selected search-result imports against the expected fingerprint before saving. |
@@ -80,9 +80,7 @@ Status values:
    Extension require App Extension targets, entitlements, signing and App Group
    review; macOS Services require native AppKit registration and packaging.
    These are outside the current pure Fyne scope.
-2. Backup format compatibility: Go still writes its own `.pgpbackup` formats and
-   does not open encrypted MacPGP V1/V2 backup envelopes yet.
-3. Localization and release packaging: Go does not yet have full
+2. Localization and release packaging: Go does not yet have full
    localized resources, notarization/App Store
    assets, privacy manifests or extension release guardrails.
 
@@ -136,6 +134,7 @@ MacPGP:
 - `../MacPGP-dev/MacPGP/MacPGP/Core/Services/ServicesProvider.swift`
 - `../MacPGP-dev/MacPGP/Shared/String+FingerprintFormatting.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features`
+- `../MacPGP-dev/MacPGP/MacPGP/Core/Security/EncryptedBackupEnvelope.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/BackupFormat.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/BackupWorker.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/BackupWizardView.swift`

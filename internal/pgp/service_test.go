@@ -3,7 +3,10 @@ package pgp
 import (
 	"bytes"
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -17,6 +20,7 @@ import (
 	"time"
 
 	"github.com/ProtonMail/go-crypto/openpgp/packet"
+	"golang.org/x/crypto/pbkdf2"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 	"github.com/ThalesMMS/PGP-Client-go/internal/storage"
@@ -591,10 +595,68 @@ func TestRestoreMacPGPUnencryptedBackup(t *testing.T) {
 	if _, err := newTestService(t).RestoreBackup(tampered, nil, false); err == nil {
 		t.Fatal("expected MacPGP checksum mismatch")
 	}
+
+	encryptedMetadata := macPGPTestBackupPayload(t, keyData, []string{alice.Fingerprint}, "aes256")
+	if _, err := newTestService(t).RestoreBackup(encryptedMetadata, nil, false); err == nil {
+		t.Fatal("expected raw MacPGP encrypted metadata to be rejected")
+	}
 }
 
-func macPGPTestBackupPayload(t *testing.T, keyData []byte, fingerprints []string) []byte {
+func TestRestoreMacPGPEncryptedV2Backup(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	keyData, err := source.ExportPrivate(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := macPGPTestBackupPayload(t, keyData, []string{alice.Fingerprint}, "aes256")
+	archive := macPGPTestSealV2(t, payload, []byte("macpgp-backup-password"))
+
+	restored := newTestService(t)
+	infos, err := restored.RestoreBackup(archive, []byte("macpgp-backup-password"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("restored %d keys", len(infos))
+	}
+	if info, err := restored.KeyInfo(alice.Fingerprint); err != nil || !info.IsPrivate {
+		t.Fatalf("MacPGP V2 restore mismatch: info=%+v err=%v", info, err)
+	}
+	if _, err := newTestService(t).RestoreBackup(archive, []byte("wrong-password"), false); err == nil {
+		t.Fatal("expected wrong MacPGP V2 password failure")
+	}
+}
+
+func TestRestoreMacPGPEncryptedV1Backup(t *testing.T) {
+	source := newTestService(t)
+	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")
+	keyData, err := source.ExportPrivate(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload := macPGPTestBackupPayload(t, keyData, []string{alice.Fingerprint}, "aes256")
+	archive := macPGPTestSealV1(t, payload, []byte("macpgp-backup-password"))
+
+	restored := newTestService(t)
+	infos, err := restored.RestoreBackup(archive, []byte("macpgp-backup-password"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("restored %d keys", len(infos))
+	}
+	if info, err := restored.KeyInfo(alice.Fingerprint); err != nil || !info.IsPrivate {
+		t.Fatalf("MacPGP V1 restore mismatch: info=%+v err=%v", info, err)
+	}
+}
+
+func macPGPTestBackupPayload(t *testing.T, keyData []byte, fingerprints []string, encryptionTypes ...string) []byte {
 	t.Helper()
+	encryptionType := "none"
+	if len(encryptionTypes) > 0 {
+		encryptionType = encryptionTypes[0]
+	}
 	checksum := sha256.Sum256(keyData)
 	metadata := map[string]any{
 		"id":              "11111111-1111-1111-1111-111111111111",
@@ -602,7 +664,7 @@ func macPGPTestBackupPayload(t *testing.T, keyData []byte, fingerprints []string
 		"createdDate":     "2026-07-04T12:00:00Z",
 		"createdBy":       "MacPGP Tests",
 		"keyFingerprints": fingerprints,
-		"encryptionType":  "none",
+		"encryptionType":  encryptionType,
 		"checksum":        hex.EncodeToString(checksum[:]),
 		"metadata": map[string]any{
 			"name":        "Test Backup",
@@ -621,6 +683,64 @@ func macPGPTestBackupPayload(t *testing.T, keyData []byte, fingerprints []string
 	archive = append(archive, keyData...)
 	archive = append(archive, macPGPBackupEndMarker...)
 	return archive
+}
+
+func macPGPTestSealV2(t *testing.T, plaintext, passphrase []byte) []byte {
+	t.Helper()
+	salt := bytes.Repeat([]byte{0x42}, 16)
+	header := map[string]any{
+		"version": 2,
+		"kdf":     "PBKDF2-HMAC-SHA256",
+		"kdfParams": map[string]any{
+			"iterations": 100000,
+			"keyLength":  32,
+		},
+		"salt":   salt,
+		"cipher": "AES-256-GCM",
+	}
+	headerBytes, err := json.Marshal(header)
+	if err != nil {
+		t.Fatal(err)
+	}
+	combined := macPGPTestAESGCMSeal(t, plaintext, passphrase, salt, 100000, headerBytes)
+	out := make([]byte, 0, len(macPGPEncryptedV2Magic)+4+len(headerBytes)+len(combined))
+	out = append(out, macPGPEncryptedV2Magic...)
+	length := make([]byte, 4)
+	binary.BigEndian.PutUint32(length, uint32(len(headerBytes)))
+	out = append(out, length...)
+	out = append(out, headerBytes...)
+	out = append(out, combined...)
+	return out
+}
+
+func macPGPTestSealV1(t *testing.T, plaintext, passphrase []byte) []byte {
+	t.Helper()
+	salt := bytes.Repeat([]byte{0x42}, 16)
+	combined := macPGPTestAESGCMSeal(t, plaintext, passphrase, salt, 100000, nil)
+	out := make([]byte, 0, len(macPGPEncryptedV1Magic)+len(salt)+len(combined))
+	out = append(out, macPGPEncryptedV1Magic...)
+	out = append(out, salt...)
+	out = append(out, combined...)
+	return out
+}
+
+func macPGPTestAESGCMSeal(t *testing.T, plaintext, passphrase, salt []byte, iterations int, aad []byte) []byte {
+	t.Helper()
+	key := pbkdf2.Key(passphrase, salt, iterations, 32, sha256.New)
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nonce := bytes.Repeat([]byte{0x24}, gcm.NonceSize())
+	sealed := gcm.Seal(nil, nonce, plaintext, aad)
+	combined := make([]byte, 0, len(nonce)+len(sealed))
+	combined = append(combined, nonce...)
+	combined = append(combined, sealed...)
+	return combined
 }
 
 func TestStreamingFileRoundTrip(t *testing.T) {

@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"golang.org/x/crypto/argon2"
+	"golang.org/x/crypto/pbkdf2"
 
 	"github.com/ThalesMMS/PGP-Client-go/internal/model"
 )
@@ -28,6 +30,11 @@ const (
 	macPGPBackupEndMarker         = "-----END MACPGP BACKUP-----\n"
 )
 
+const (
+	macPGPEncryptedV1Magic = "MACPGP-ENC-V1\n"
+	macPGPEncryptedV2Magic = "MACPGP-ENC-V2\n"
+)
+
 const maxBackupArchiveSize = 256 << 20
 
 const (
@@ -35,6 +42,22 @@ const (
 	backupKDFMemory  uint32 = 64 * 1024 // KiB
 	backupKDFThreads uint8  = 4
 	backupKeyLength  uint32 = 32
+)
+
+const (
+	macPGPBackupKDFPBKDF2SHA256 = "PBKDF2-HMAC-SHA256"
+	macPGPBackupCipherAES256GCM = "AES-256-GCM"
+
+	macPGPBackupV1Iterations    = 100_000
+	macPGPBackupKeyLength       = 32
+	macPGPBackupV1SaltLength    = 16
+	macPGPBackupGCMNonceLength  = 12
+	macPGPBackupGCMTagLength    = 16
+	macPGPBackupMinIterations   = 100_000
+	macPGPBackupMaxIterations   = 10_000_000
+	macPGPBackupMinSaltLength   = 8
+	macPGPBackupMaxSaltLength   = 64
+	macPGPBackupMaxHeaderLength = 64 * 1024
 )
 
 type backupPayload struct {
@@ -60,6 +83,19 @@ type macPGPBackupMetadata struct {
 	KeyFingerprints []string `json:"keyFingerprints"`
 	EncryptionType  string   `json:"encryptionType"`
 	Checksum        string   `json:"checksum"`
+}
+
+type macPGPEncryptedBackupHeader struct {
+	Version   int                   `json:"version"`
+	KDF       string                `json:"kdf"`
+	KDFParams macPGPBackupKDFParams `json:"kdfParams"`
+	Salt      []byte                `json:"salt"`
+	Cipher    string                `json:"cipher"`
+}
+
+type macPGPBackupKDFParams struct {
+	Iterations int `json:"iterations"`
+	KeyLength  int `json:"keyLength"`
 }
 
 // CreateBackup serializes all public/private key material, local trust metadata
@@ -139,8 +175,16 @@ func (s *Service) RestoreBackup(archive, password []byte, restoreSettings bool) 
 		}
 		return s.restoreBackupPayload(payload, restoreSettings)
 	}
+	if bytes.HasPrefix(archive, []byte(macPGPEncryptedV2Magic)) || bytes.HasPrefix(archive, []byte(macPGPEncryptedV1Magic)) {
+		plaintext, err := openMacPGPEncryptedBackupEnvelope(archive, password)
+		if err != nil {
+			return nil, err
+		}
+		defer wipe(plaintext)
+		return s.restoreMacPGPBackupPayload(plaintext, true)
+	}
 	if bytes.HasPrefix(archive, []byte(macPGPBackupBeginMarker)) {
-		return s.restoreMacPGPBackupPayload(archive)
+		return s.restoreMacPGPBackupPayload(archive, false)
 	}
 	if len(archive) < len(backupMagic) || string(archive[:len(backupMagic)]) != backupMagic {
 		return nil, model.ErrInvalidBackupFormat
@@ -246,12 +290,18 @@ func (s *Service) restoreBackupPayload(payload backupPayload, restoreSettings bo
 	return restored, nil
 }
 
-func (s *Service) restoreMacPGPBackupPayload(archive []byte) ([]model.KeyInfo, error) {
+func (s *Service) restoreMacPGPBackupPayload(archive []byte, allowEncryptedMetadata bool) ([]model.KeyInfo, error) {
 	metadata, keyData, err := parseMacPGPBackupPayload(archive)
 	if err != nil {
 		return nil, err
 	}
-	if metadata.EncryptionType != "" && metadata.EncryptionType != "none" {
+	switch metadata.EncryptionType {
+	case "", "none":
+	case "aes256":
+		if !allowEncryptedMetadata {
+			return nil, model.ErrInvalidBackupFormat
+		}
+	default:
 		return nil, model.ErrInvalidBackupFormat
 	}
 	if metadata.Checksum != "" {
@@ -262,6 +312,86 @@ func (s *Service) restoreMacPGPBackupPayload(archive []byte) ([]model.KeyInfo, e
 		}
 	}
 	return s.Import(keyData)
+}
+
+func openMacPGPEncryptedBackupEnvelope(archive, passphrase []byte) ([]byte, error) {
+	if len(passphrase) == 0 {
+		return nil, model.ErrPasswordRequired
+	}
+	switch {
+	case bytes.HasPrefix(archive, []byte(macPGPEncryptedV2Magic)):
+		return openMacPGPEncryptedBackupV2(archive, passphrase)
+	case bytes.HasPrefix(archive, []byte(macPGPEncryptedV1Magic)):
+		return openMacPGPEncryptedBackupV1(archive, passphrase)
+	default:
+		return nil, model.ErrInvalidBackupFormat
+	}
+}
+
+func openMacPGPEncryptedBackupV2(archive, passphrase []byte) ([]byte, error) {
+	body := archive[len(macPGPEncryptedV2Magic):]
+	if len(body) < 4 {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	headerLength := binary.BigEndian.Uint32(body[:4])
+	if headerLength == 0 || headerLength > macPGPBackupMaxHeaderLength || len(body[4:]) < int(headerLength) {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	headerBytes := body[4 : 4+int(headerLength)]
+	combined := body[4+int(headerLength):]
+
+	var header macPGPEncryptedBackupHeader
+	if err := json.Unmarshal(headerBytes, &header); err != nil {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	if header.Version != 2 || header.KDF != macPGPBackupKDFPBKDF2SHA256 || header.Cipher != macPGPBackupCipherAES256GCM {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	if !validMacPGPBackupKDFParams(header.KDFParams.Iterations, header.KDFParams.KeyLength, len(header.Salt)) {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	return openMacPGPEncryptedGCM(combined, passphrase, header.Salt, header.KDFParams.Iterations, headerBytes)
+}
+
+func openMacPGPEncryptedBackupV1(archive, passphrase []byte) ([]byte, error) {
+	body := archive[len(macPGPEncryptedV1Magic):]
+	if len(body) < macPGPBackupV1SaltLength+macPGPBackupGCMNonceLength+macPGPBackupGCMTagLength {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	salt := body[:macPGPBackupV1SaltLength]
+	combined := body[macPGPBackupV1SaltLength:]
+	return openMacPGPEncryptedGCM(combined, passphrase, salt, macPGPBackupV1Iterations, nil)
+}
+
+func openMacPGPEncryptedGCM(combined, passphrase, salt []byte, iterations int, aad []byte) ([]byte, error) {
+	if len(combined) < macPGPBackupGCMNonceLength+macPGPBackupGCMTagLength {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	key := pbkdf2.Key(passphrase, salt, iterations, macPGPBackupKeyLength, sha256.New)
+	defer wipe(key)
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil || gcm.NonceSize() != macPGPBackupGCMNonceLength {
+		return nil, model.ErrInvalidBackupFormat
+	}
+	nonce := combined[:macPGPBackupGCMNonceLength]
+	ciphertext := combined[macPGPBackupGCMNonceLength:]
+	plaintext, err := gcm.Open(nil, nonce, ciphertext, aad)
+	if err != nil {
+		return nil, errors.New("incorrect password or tampered MacPGP backup")
+	}
+	return plaintext, nil
+}
+
+func validMacPGPBackupKDFParams(iterations, keyLength, saltLength int) bool {
+	return iterations >= macPGPBackupMinIterations &&
+		iterations <= macPGPBackupMaxIterations &&
+		keyLength == macPGPBackupKeyLength &&
+		saltLength >= macPGPBackupMinSaltLength &&
+		saltLength <= macPGPBackupMaxSaltLength
 }
 
 func parseMacPGPBackupPayload(archive []byte) (macPGPBackupMetadata, []byte, error) {
