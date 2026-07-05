@@ -65,6 +65,33 @@ func TestSignReleaseDryRunIncludesNotarizationWhenConfigured(t *testing.T) {
 	}
 }
 
+func TestSignReleaseDryRunCanCreateAndNotarizeDMG(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	dmg := filepath.Join(t.TempDir(), "PGP Client.dmg")
+	script := filepath.Join(root, "scripts", "macos", "sign-release.sh")
+	cmd := exec.Command("sh", script, "--dry-run", "--app", app, "--dmg", dmg, "--notary-profile", "pgp-client-notary")
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "MACOS_SIGN_IDENTITY=Developer ID Application: Test")
+	outputBytes, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("dry-run failed: %v\n%s", err, outputBytes)
+	}
+	output := string(outputBytes)
+
+	for _, want := range []string{
+		"hdiutil create -volname 'PGP Client' -srcfolder '" + app + "' -ov -format UDZO '" + dmg + "'",
+		"xcrun notarytool submit '" + dmg + "' --keychain-profile pgp-client-notary --wait",
+		"xcrun stapler staple '" + dmg + "'",
+		"xcrun stapler validate '" + dmg + "'",
+		"spctl -a -t open --context context:primary-signature -vv '" + dmg + "'",
+	} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing %q:\n%s", want, output)
+		}
+	}
+}
+
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))

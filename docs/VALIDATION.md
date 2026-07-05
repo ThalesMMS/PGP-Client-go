@@ -48,4 +48,6 @@ entries for selected-text Encrypt, Decrypt and Sign.
 create a fake app bundle and confirm `scripts/macos/sign-release.sh` signs the
 four embedded `.appex` bundles with their target entitlements before signing the
 main app, and emits the expected notarytool, stapler and Gatekeeper assessment
-commands when a notary profile is configured.
+commands when a notary profile is configured. The dry-run coverage also checks
+the compressed DMG creation, notarization, stapling and Gatekeeper assessment
+branch.

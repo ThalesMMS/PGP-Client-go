@@ -10,8 +10,9 @@ current macOS flow is:
    bundles under `PGP Client.app/Contents/PlugIns`;
 3. sign the four embedded extensions with their target entitlements;
 4. sign the containing app with `macos/entitlements/PGPClient.entitlements`;
-5. optionally submit the app ZIP to Apple notarization, staple the ticket and
-   run Gatekeeper assessment.
+5. optionally create a compressed DMG;
+6. submit the app ZIP or DMG to Apple notarization, staple the ticket and run
+   Gatekeeper assessment.
 
 ## Entitlements
 
@@ -46,7 +47,8 @@ make validate-macos-release
 `make validate-macos-release` dry-runs `scripts/macos/sign-release.sh` against a
 fake app bundle and checks that the embedded `.appex` bundles are signed before
 the containing app. It also checks that the notarytool, stapler and Gatekeeper
-assessment commands are emitted when a notary profile is configured.
+assessment commands are emitted when a notary profile is configured, including
+the DMG creation and DMG assessment branch.
 
 ## Signing
 
@@ -63,12 +65,20 @@ MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
   scripts/macos/sign-release.sh --skip-notarization
 ```
 
-For a notarized candidate using a stored notarytool keychain profile:
+For a notarized app-bundle candidate using a stored notarytool keychain profile:
 
 ```bash
 MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
 MACOS_NOTARY_PROFILE="pgp-client-notary" \
   scripts/macos/sign-release.sh
+```
+
+For a publishable Developer ID DMG candidate:
+
+```bash
+MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
+MACOS_NOTARY_PROFILE="pgp-client-notary" \
+  scripts/macos/sign-release.sh --dmg "build/dmg/PGP-Client.dmg"
 ```
 
 Use `--dry-run` to inspect commands without requiring a certificate:
@@ -80,7 +90,7 @@ MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
 
 ## Remaining Release Work
 
-This script is a Developer ID app-bundle path. It does not yet create a DMG,
+This script covers the Developer ID app and DMG handoff path. It does not yet
 produce App Store Connect metadata, validate provisioning profiles, upload an
 App Store archive, or prove extension/App Group behavior in a signed runtime
 session. Those remain release-blocking checks before claiming full MacPGP

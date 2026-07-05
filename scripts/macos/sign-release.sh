@@ -8,6 +8,8 @@ APP_BUNDLE=${APP_BUNDLE:-PGP Client.app}
 SIGN_IDENTITY=${MACOS_SIGN_IDENTITY:-}
 NOTARY_PROFILE=${MACOS_NOTARY_PROFILE:-}
 NOTARY_ZIP=${MACOS_NOTARY_ZIP:-build/notary/PGP Client.zip}
+DMG_PATH=${MACOS_DMG_PATH:-}
+DMG_VOLUME_NAME=${MACOS_DMG_VOLUME_NAME:-PGP Client}
 DRY_RUN=0
 SKIP_NOTARIZATION=0
 
@@ -20,6 +22,8 @@ Options:
   --identity NAME         Developer ID signing identity, or MACOS_SIGN_IDENTITY
   --notary-profile NAME   notarytool keychain profile, or MACOS_NOTARY_PROFILE
   --notary-zip PATH       ZIP path used for notarization dry-run/submission
+  --dmg PATH              Create, notarize, staple and assess a DMG at PATH
+  --dmg-volume-name NAME  DMG volume name (default: PGP Client)
   --skip-notarization     Sign and verify only
   --dry-run               Print commands without running codesign/notarytool
 EOF
@@ -41,6 +45,14 @@ while [ "$#" -gt 0 ]; do
       ;;
     --notary-zip)
       NOTARY_ZIP=$2
+      shift 2
+      ;;
+    --dmg)
+      DMG_PATH=$2
+      shift 2
+      ;;
+    --dmg-volume-name)
+      DMG_VOLUME_NAME=$2
       shift 2
       ;;
     --skip-notarization)
@@ -131,6 +143,18 @@ done
 sign_bundle "$APP_BUNDLE" "macos/entitlements/PGPClient.entitlements"
 run codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
 
+create_dmg() {
+  if [ "$DRY_RUN" != "1" ]; then
+    mkdir -p "$(dirname "$DMG_PATH")"
+  fi
+  run hdiutil create -volname "$DMG_VOLUME_NAME" -srcfolder "$APP_BUNDLE" -ov -format UDZO "$DMG_PATH"
+  run hdiutil verify "$DMG_PATH"
+}
+
+if [ -n "$DMG_PATH" ]; then
+  create_dmg
+fi
+
 if [ "$SKIP_NOTARIZATION" = "1" ]; then
   exit 0
 fi
@@ -140,11 +164,17 @@ if [ -z "$NOTARY_PROFILE" ]; then
   exit 2
 fi
 
-if [ "$DRY_RUN" != "1" ]; then
-  mkdir -p "$(dirname "$NOTARY_ZIP")"
+if [ -n "$DMG_PATH" ]; then
+  run xcrun notarytool submit "$DMG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+  run xcrun stapler staple "$DMG_PATH"
+  run xcrun stapler validate "$DMG_PATH"
+  run spctl -a -t open --context context:primary-signature -vv "$DMG_PATH"
+else
+  if [ "$DRY_RUN" != "1" ]; then
+    mkdir -p "$(dirname "$NOTARY_ZIP")"
+  fi
+  run ditto -c -k --keepParent "$APP_BUNDLE" "$NOTARY_ZIP"
+  run xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  run xcrun stapler staple "$APP_BUNDLE"
+  run spctl -a -t exec -vv "$APP_BUNDLE"
 fi
-
-run ditto -c -k --keepParent "$APP_BUNDLE" "$NOTARY_ZIP"
-run xcrun notarytool submit "$NOTARY_ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
-run xcrun stapler staple "$APP_BUNDLE"
-run spctl -a -t exec -vv "$APP_BUNDLE"
