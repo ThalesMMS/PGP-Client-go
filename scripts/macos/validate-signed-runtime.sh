@@ -8,6 +8,7 @@ APP_BUNDLE=${APP_BUNDLE:-PGP Client.app}
 APP_GROUP_ID=${APP_GROUP_ID:-group.com.thalesmms.pgpclientgo.shared}
 SHARED_CONTAINER=${PGP_CLIENT_GO_APP_GROUP_CONTAINER:-${HOME:-}/Library/Group Containers/$APP_GROUP_ID}
 DRY_RUN=0
+ENTITLEMENTS_DIR=
 
 usage() {
   cat <<'EOF'
@@ -56,6 +57,13 @@ if [ "$(uname -s)" != "Darwin" ] && [ "$DRY_RUN" != "1" ]; then
   exit 1
 fi
 
+cleanup() {
+  if [ -n "$ENTITLEMENTS_DIR" ]; then
+    rm -rf "$ENTITLEMENTS_DIR"
+  fi
+}
+trap cleanup EXIT
+
 quote_arg() {
   case "$1" in
     *[!A-Za-z0-9_./:=@%+-]*|'')
@@ -87,6 +95,77 @@ run() {
   fi
 }
 
+entitlements_label() {
+  basename "$1" | tr -c 'A-Za-z0-9_.-' '_'
+}
+
+entitlements_path_for() {
+  bundle=$1
+  label=$(entitlements_label "$bundle")
+  if [ "$DRY_RUN" = "1" ]; then
+    printf "/tmp/pgp-client-runtime-entitlements/%s.plist" "$label"
+    return
+  fi
+  if [ -z "$ENTITLEMENTS_DIR" ]; then
+    ENTITLEMENTS_DIR=$(mktemp -d)
+  fi
+  printf "%s/%s.plist" "$ENTITLEMENTS_DIR" "$label"
+}
+
+extract_entitlements() {
+  bundle=$1
+  path=$2
+  if [ "$DRY_RUN" = "1" ]; then
+    print_command codesign -d --entitlements :- "$bundle"
+    return
+  fi
+  codesign -d --entitlements :- "$bundle" > "$path" 2>/dev/null
+}
+
+assert_entitlement_value() {
+  plist=$1
+  key=$2
+  expected=$3
+  if [ "$DRY_RUN" = "1" ]; then
+    print_command /usr/libexec/PlistBuddy -c "Print :$key" "$plist"
+    return
+  fi
+  actual=$(/usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null || true)
+  if [ "$actual" != "$expected" ]; then
+    echo "entitlement $key in $plist = $actual, want $expected" >&2
+    exit 1
+  fi
+}
+
+assert_entitlement_missing() {
+  plist=$1
+  key=$2
+  if [ "$DRY_RUN" = "1" ]; then
+    print_command sh -c "! /usr/libexec/PlistBuddy -c 'Print :$key' '$plist'"
+    return
+  fi
+  if /usr/libexec/PlistBuddy -c "Print :$key" "$plist" >/dev/null 2>&1; then
+    echo "entitlement $key should not be present in $plist" >&2
+    exit 1
+  fi
+}
+
+assert_command_output_contains() {
+  expected=$1
+  shift
+  if [ "$DRY_RUN" = "1" ]; then
+    print_command "$@"
+    print_command grep -F "$expected"
+    return
+  fi
+  output=$("$@" 2>&1)
+  printf "%s\n" "$output"
+  if ! printf "%s\n" "$output" | grep -Fq "$expected"; then
+    echo "output from $* did not contain $expected" >&2
+    exit 1
+  fi
+}
+
 assert_bundle() {
   bundle=$1
   if [ ! -d "$bundle" ]; then
@@ -96,19 +175,38 @@ assert_bundle() {
 }
 
 run codesign --verify --deep --strict --verbose=2 "$APP_BUNDLE"
-run codesign -d --entitlements :- "$APP_BUNDLE"
+app_entitlements=$(entitlements_path_for "$APP_BUNDLE")
+extract_entitlements "$APP_BUNDLE" "$app_entitlements"
+assert_entitlement_value "$app_entitlements" "com.apple.security.app-sandbox" "true"
+assert_entitlement_value "$app_entitlements" "com.apple.security.application-groups:0" "$APP_GROUP_ID"
+assert_entitlement_value "$app_entitlements" "com.apple.security.files.user-selected.read-write" "true"
+assert_entitlement_value "$app_entitlements" "com.apple.security.network.client" "true"
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   bundle="$APP_BUNDLE/Contents/PlugIns/$target.appex"
   assert_bundle "$bundle"
   run codesign --verify --strict --verbose=2 "$bundle"
-  run codesign -d --entitlements :- "$bundle"
+  entitlements=$(entitlements_path_for "$bundle")
+  extract_entitlements "$bundle" "$entitlements"
+  assert_entitlement_value "$entitlements" "com.apple.security.app-sandbox" "true"
+  case "$target" in
+    FinderSyncExtension|QuickLookExtension|ShareExtension)
+      assert_entitlement_value "$entitlements" "com.apple.security.application-groups:0" "$APP_GROUP_ID"
+      ;;
+    ThumbnailExtension)
+      assert_entitlement_missing "$entitlements" "com.apple.security.application-groups"
+      ;;
+  esac
+  if [ "$target" = "ShareExtension" ]; then
+    assert_entitlement_value "$entitlements" "com.apple.security.files.user-selected.read-write" "true"
+  fi
 done
 
 run spctl -a -t exec -vv "$APP_BUNDLE"
 
-run pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.findersync
-run qlmanage -m plugins
-run pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share
+assert_command_output_contains com.thalesmms.pgpclientgo.findersync pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.findersync
+assert_command_output_contains com.thalesmms.pgpclientgo.quicklook qlmanage -m plugins
+assert_command_output_contains com.thalesmms.pgpclientgo.thumbnail qlmanage -m plugins
+assert_command_output_contains com.thalesmms.pgpclientgo.share pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share
 
 run test -s "$SHARED_CONTAINER/keys.pgp"

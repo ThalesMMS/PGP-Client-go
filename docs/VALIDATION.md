@@ -55,9 +55,10 @@ the compressed DMG creation, notarization, stapling and Gatekeeper assessment
 branch.
 
 `make validate-macos-runtime` must be run against a signed candidate on macOS.
-It verifies the app and embedded extensions with `codesign`, dumps their
-entitlements for inspection, runs Gatekeeper assessment, asks `pluginkit` and
-`qlmanage` for the Finder Sync, Share and Quick Look/Thumbnail discovery state,
-and checks that the App Group container contains a non-empty `keys.pgp`
-projection. Use `PGP_CLIENT_GO_APP_GROUP_CONTAINER` or
-`--shared-container PATH` when validating an isolated test container.
+It verifies the app and embedded extensions with `codesign`, asserts the
+expected sandbox, App Group, file-access and network entitlements, runs
+Gatekeeper assessment, asserts `pluginkit` and `qlmanage` discovery for Finder
+Sync, Share, Quick Look and Thumbnail surfaces, and checks that the App Group
+container contains a non-empty `keys.pgp` projection. Use
+`PGP_CLIENT_GO_APP_GROUP_CONTAINER` or `--shared-container PATH` when validating
+an isolated test container.

@@ -108,10 +108,16 @@ func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T)
 	for _, want := range []string{
 		"codesign --verify --deep --strict --verbose=2 '" + app + "'",
 		"codesign -d --entitlements :- '" + app + "'",
+		"/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox'",
+		"/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0'",
 		"spctl -a -t exec -vv '" + app + "'",
 		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.findersync",
+		"grep -F com.thalesmms.pgpclientgo.findersync",
 		"qlmanage -m plugins",
+		"grep -F com.thalesmms.pgpclientgo.quicklook",
+		"grep -F com.thalesmms.pgpclientgo.thumbnail",
 		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share",
+		"grep -F com.thalesmms.pgpclientgo.share",
 		"test -s '" + filepath.Join(container, "keys.pgp") + "'",
 	} {
 		if !strings.Contains(output, want) {
@@ -123,6 +129,7 @@ func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T)
 		for _, want := range []string{
 			"codesign --verify --strict --verbose=2 '" + extensionPath + "'",
 			"codesign -d --entitlements :- '" + extensionPath + "'",
+			"/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox'",
 		} {
 			if !strings.Contains(output, want) {
 				t.Fatalf("dry-run output missing %s check %q:\n%s", target, want, output)
