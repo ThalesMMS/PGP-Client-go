@@ -9,15 +9,23 @@ APP_GROUP_ID=${APP_GROUP_ID:-group.com.thalesmms.pgpclientgo.shared}
 SHARED_CONTAINER=${PGP_CLIENT_GO_APP_GROUP_CONTAINER:-${HOME:-}/Library/Group Containers/$APP_GROUP_ID}
 DRY_RUN=0
 ENTITLEMENTS_DIR=
+SHARE_SMOKE_RECIPIENT=
+SHARE_SMOKE_INPUT=
+SHARE_SMOKE_OUTPUT=
 
 usage() {
   cat <<'EOF'
 Usage: scripts/macos/validate-signed-runtime.sh [options]
 
 Options:
-  --app PATH                 Signed app bundle to validate (default: PGP Client.app)
-  --shared-container PATH    App Group container path containing keys.pgp
-  --dry-run                  Print validation commands without running them
+  --app PATH                         Signed app bundle to validate (default: PGP Client.app)
+  --shared-container PATH            App Group container path containing keys.pgp
+  --share-smoke-recipient FINGERPRINT
+                                     Recipient fingerprint for optional Share helper smoke
+  --share-smoke-input PATH           Input file for optional Share helper smoke
+  --share-smoke-output PATH          Output file for optional Share helper smoke
+                                     (default: INPUT.gpg)
+  --dry-run                          Print validation commands without running them
 EOF
 }
 
@@ -29,6 +37,18 @@ while [ "$#" -gt 0 ]; do
       ;;
     --shared-container)
       SHARED_CONTAINER=$2
+      shift 2
+      ;;
+    --share-smoke-recipient)
+      SHARE_SMOKE_RECIPIENT=$2
+      shift 2
+      ;;
+    --share-smoke-input)
+      SHARE_SMOKE_INPUT=$2
+      shift 2
+      ;;
+    --share-smoke-output)
+      SHARE_SMOKE_OUTPUT=$2
       shift 2
       ;;
     --dry-run)
@@ -55,6 +75,16 @@ fi
 if [ "$(uname -s)" != "Darwin" ] && [ "$DRY_RUN" != "1" ]; then
   echo "signed macOS runtime validation must run on macOS" >&2
   exit 1
+fi
+
+if [ -n "$SHARE_SMOKE_RECIPIENT$SHARE_SMOKE_INPUT$SHARE_SMOKE_OUTPUT" ]; then
+  if [ -z "$SHARE_SMOKE_RECIPIENT" ] || [ -z "$SHARE_SMOKE_INPUT" ]; then
+    echo "--share-smoke-recipient and --share-smoke-input are required together" >&2
+    exit 2
+  fi
+  if [ -z "$SHARE_SMOKE_OUTPUT" ]; then
+    SHARE_SMOKE_OUTPUT="$SHARE_SMOKE_INPUT.gpg"
+  fi
 fi
 
 cleanup() {
@@ -214,3 +244,8 @@ assert_command_output_contains com.thalesmms.pgpclientgo.thumbnail qlmanage -m p
 assert_command_output_contains com.thalesmms.pgpclientgo.share pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share
 
 run test -s "$SHARED_CONTAINER/keys.pgp"
+if [ -n "$SHARE_SMOKE_RECIPIENT" ]; then
+  run test -f "$SHARE_SMOKE_INPUT"
+  run test ! -e "$SHARE_SMOKE_OUTPUT"
+  run "$SHARE_HELPER" share-encrypt --keys "$SHARED_CONTAINER/keys.pgp" --recipient "$SHARE_SMOKE_RECIPIENT" "$SHARE_SMOKE_INPUT" "$SHARE_SMOKE_OUTPUT"
+fi

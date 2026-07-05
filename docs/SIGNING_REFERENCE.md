@@ -8,10 +8,11 @@ current macOS flow is:
 1. build the Fyne app bundle with `scripts/package.sh`;
 2. build executable Finder Sync, Quick Look, Thumbnail and Share Extension
    bundles and embed them under `PGP Client.app/Contents/PlugIns`;
-3. sign the four embedded extensions with their target entitlements;
-4. sign the containing app with `macos/entitlements/PGPClient.entitlements`;
-5. optionally create a compressed DMG;
-6. submit the app ZIP or DMG to Apple notarization, staple the ticket and run
+3. sign the embedded Share encryption helper;
+4. sign the four embedded extensions with their target entitlements;
+5. sign the containing app with `macos/entitlements/PGPClient.entitlements`;
+6. optionally create a compressed DMG;
+7. submit the app ZIP or DMG to Apple notarization, staple the ticket and run
    Gatekeeper assessment.
 
 ## Entitlements
@@ -62,12 +63,16 @@ make validate-macos-runtime
 ```
 
 For isolated validation of the shared projection path, pass the App Group
-container explicitly:
+container explicitly. To prove the signed packaged Share helper can execute
+against that projection, also pass a recipient fingerprint and a disposable
+input file; the default output is `INPUT.gpg`:
 
 ```bash
 scripts/macos/validate-signed-runtime.sh \
   --app "PGP Client.app" \
-  --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared"
+  --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared" \
+  --share-smoke-recipient RECIPIENT_FINGERPRINT \
+  --share-smoke-input /path/to/disposable-smoke-input.txt
 ```
 
 ## Signing
@@ -106,13 +111,18 @@ Use `--dry-run` to inspect commands without requiring a certificate:
 ```bash
 MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
   scripts/macos/sign-release.sh --dry-run --skip-notarization
-scripts/macos/validate-signed-runtime.sh --dry-run --app "PGP Client.app"
+scripts/macos/validate-signed-runtime.sh \
+  --dry-run \
+  --app "PGP Client.app" \
+  --share-smoke-recipient RECIPIENT_FINGERPRINT \
+  --share-smoke-input /tmp/pgp-client-share-smoke.txt
 ```
 
 ## Remaining Release Work
 
 The scripts cover the Developer ID app and DMG handoff path plus a signed
-runtime validation gate. They do not yet produce App Store Connect metadata,
-validate provisioning profiles, upload an App Store archive, or provide evidence
-from an actually credential-signed runtime session. Those remain
-release-blocking checks before claiming full MacPGP distribution parity.
+runtime validation gate that can optionally execute the embedded Share helper
+against the App Group `keys.pgp` projection. They do not yet produce App Store
+Connect metadata, validate provisioning profiles, upload an App Store archive,
+or provide evidence from an actually credential-signed runtime session. Those
+remain release-blocking checks before claiming full MacPGP distribution parity.

@@ -169,6 +169,43 @@ func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T)
 	}
 }
 
+func TestValidateSignedRuntimeDryRunCanExerciseShareHelper(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	tempDir := t.TempDir()
+	container := filepath.Join(tempDir, "Group Containers", "group.com.thalesmms.pgpclientgo.shared")
+	input := filepath.Join(tempDir, "Shared Document.txt")
+	output := filepath.Join(tempDir, "Shared Document.txt.gpg")
+	recipient := "0123456789ABCDEF0123456789ABCDEF01234567"
+	script := filepath.Join(root, "scripts", "macos", "validate-signed-runtime.sh")
+	cmd := exec.Command(
+		"sh",
+		script,
+		"--dry-run",
+		"--app",
+		app,
+		"--shared-container",
+		container,
+		"--share-smoke-recipient",
+		recipient,
+		"--share-smoke-input",
+		input,
+	)
+	cmd.Dir = root
+	outputBytes, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("dry-run failed: %v\n%s", err, outputBytes)
+	}
+	dryRun := string(outputBytes)
+
+	helper := filepath.Join(app, "Contents", "Helpers", "pgp-client-cli")
+	keys := filepath.Join(container, "keys.pgp")
+	want := "'" + helper + "' share-encrypt --keys '" + keys + "' --recipient " + recipient + " '" + input + "' '" + output + "'"
+	if !strings.Contains(dryRun, want) {
+		t.Fatalf("dry-run output missing share helper smoke command %q:\n%s", want, dryRun)
+	}
+}
+
 func TestBuildExtensionsCreatesExecutableExtensionBinaries(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "build-extensions.sh"))

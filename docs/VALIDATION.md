@@ -75,10 +75,15 @@ runs Gatekeeper assessment, asserts `pluginkit` and `qlmanage` discovery for
 Finder Sync, Share, Quick Look and Thumbnail surfaces, and checks that the App
 Group container contains a non-empty `keys.pgp` projection. Use
 `PGP_CLIENT_GO_APP_GROUP_CONTAINER` or `--shared-container PATH` when validating
-an isolated test container.
+an isolated test container. To prove the signed Share helper executes from the
+packaged app, pass `--share-smoke-recipient FINGERPRINT` and
+`--share-smoke-input PATH`; the validator then runs
+`Contents/Helpers/pgp-client-cli share-encrypt` against the App Group
+`keys.pgp` and writes `PATH.gpg` unless `--share-smoke-output PATH` is supplied.
 
 Local Apple Development signing can prove that the executable extension bundles
 retain the expected entitlements, but Gatekeeper still rejects that identity for
 release runtime validation. Full distribution parity requires a Developer ID or
 App Store signed candidate that passes Gatekeeper and host-app extension
-discovery.
+discovery, with the optional Share helper smoke enabled for a disposable input
+file.
