@@ -3,7 +3,7 @@ import QuickLookThumbnailing
 
 final class ThumbnailProvider: QLThumbnailProvider {
     override func provideThumbnail(for request: QLFileThumbnailRequest, _ handler: @escaping (QLThumbnailReply?, Error?) -> Void) {
-        guard PGPFileAnalyzer.isPGPFile(request.fileURL) else {
+        guard PGPFileAnalyzer.isEncryptedFile(request.fileURL) else {
             handler(nil, nil)
             return
         }

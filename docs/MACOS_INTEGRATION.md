@@ -114,6 +114,11 @@ The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shar
 
 Finder Sync resolves the containing app from the embedded extension bundle before falling back to Launch Services bundle lookup. Its Decrypt action filters mixed Finder selections down to encrypted files before opening the main app, while Encrypt forwards the selected files as-is. If the app cannot be found or `NSWorkspace` cannot open the selected files, the extension stores a bounded error record under `com.thalesmms.pgpclientgo.finderSync.errors` in the shared App Group defaults instead of dropping the failure. On startup, the main app drains that App Group defaults key and surfaces pending Finder Sync failures to the user before clearing the queue.
 
+Thumbnail Extension renders custom lock thumbnails only for encrypted OpenPGP
+files after header detection. Public keys, private keys and signatures that
+share OpenPGP-looking extensions fall back to the system thumbnail instead of
+being mislabeled as encrypted.
+
 The Share Extension reads the public-only App Group `keys.pgp` projection to show selectable recipients, accepts direct file URLs plus provider file/data representations copied into temporary files, writes the selected file paths and recipient fingerprints to `share-handoff.json` in the same App Group container, and then opens the shared files in the main app. The main app consumes the handoff once, preselects known encrypt-capable recipients and preserves multi-file shares as a batch so each encrypted output is written next to its original file. That keeps secret-key operations in the main app until a separately reviewed in-extension encryption path exists.
 
 `scripts/macos/sign-release.sh` signs the embedded extensions with their target entitlements before signing the containing app with `macos/entitlements/PGPClient.entitlements`, then optionally submits the app or a compressed DMG for notarization and staples the ticket. `make validate-macos-runtime` runs the signed-candidate gate for codesign verification, expected entitlement assertions, Gatekeeper assessment, plug-in discovery assertions and the shared `keys.pgp` App Group projection. The remaining work is to run that flow with real Developer ID credentials and validate Finder Sync, Quick Look, Thumbnail, Share Extension and App Group behavior under macOS sandboxing.

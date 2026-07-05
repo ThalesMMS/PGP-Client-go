@@ -149,6 +149,8 @@ func checkSourceContract(base string, contract extensionContract) error {
 		return checkFinderSyncErrorForwardingSource(filepath.Join(base, "FinderSync.swift"))
 	case "QuickLookExtension":
 		return checkQuickLookMetadataPreviewSource(filepath.Join(base, "PreviewViewController.swift"))
+	case "ThumbnailExtension":
+		return checkThumbnailEncryptedOnlySource(filepath.Join(base, "ThumbnailProvider.swift"))
 	case "ShareExtension":
 		return checkShareExtensionUISource(filepath.Join(base, "ShareViewController.swift"))
 	default:
@@ -199,6 +201,25 @@ func checkQuickLookMetadataPreviewSource(path string) error {
 		"quicklook_format_openpgp",
 		"ByteCountFormatter",
 		"resourceValues",
+	} {
+		if !strings.Contains(source, want) {
+			return fmt.Errorf("%s missing %q", path, want)
+		}
+	}
+	return nil
+}
+
+func checkThumbnailEncryptedOnlySource(path string) error {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	source := string(content)
+	for _, want := range []string{
+		"PGPFileAnalyzer.isEncryptedFile(request.fileURL)",
+		"handler(nil, nil)",
+		"thumbnail.encrypted_accessibility",
+		"QLThumbnailReply(contextSize:",
 	} {
 		if !strings.Contains(source, want) {
 			return fmt.Errorf("%s missing %q", path, want)
