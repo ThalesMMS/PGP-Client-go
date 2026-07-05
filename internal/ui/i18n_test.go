@@ -319,6 +319,79 @@ func TestNonEnglishKeyGenerationSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishKeyserverSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textKeyserverTitle:          "Schlüsselserver",
+			textKeyserverServer:         "Server",
+			textKeyserverQuery:          "E-Mail, Fingerabdruck oder Schlüssel-ID",
+			textKeyserverIdentity:       "Identität",
+			textKeyserverNoIdentity:     "Keine veröffentlichte Identität",
+			textKeyserverSearch:         "Suchen",
+			textKeyserverQuerying:       "Server wird abgefragt...",
+			textKeyserverResultsFormat:  "%d Ergebnis(se)",
+			textKeyserverImportSelected: "Auswahl importieren",
+			textKeyserverSelectResult:   "Ergebnis auswählen",
+			textKeyserverDownloading:    "Schlüssel wird heruntergeladen...",
+			textKeyserverImported:       "Schlüssel vom Server importiert",
+		},
+		"es": {
+			textKeyserverTitle:          "Servidor de claves",
+			textKeyserverServer:         "Servidor",
+			textKeyserverQuery:          "Correo electrónico, huella digital o ID de clave",
+			textKeyserverIdentity:       "Identidad",
+			textKeyserverNoIdentity:     "Sin identidad publicada",
+			textKeyserverSearch:         "Buscar",
+			textKeyserverQuerying:       "Consultando servidor...",
+			textKeyserverResultsFormat:  "%d resultado(s)",
+			textKeyserverImportSelected: "Importar selección",
+			textKeyserverSelectResult:   "selecciona un resultado",
+			textKeyserverDownloading:    "Descargando clave...",
+			textKeyserverImported:       "Clave importada del servidor",
+		},
+		"fr": {
+			textKeyserverTitle:          "Serveur de clés",
+			textKeyserverServer:         "Serveur",
+			textKeyserverQuery:          "E-mail, empreinte ou ID de clé",
+			textKeyserverIdentity:       "Identité",
+			textKeyserverNoIdentity:     "Aucune identité publiée",
+			textKeyserverSearch:         "Rechercher",
+			textKeyserverQuerying:       "Interrogation du serveur...",
+			textKeyserverResultsFormat:  "%d résultat(s)",
+			textKeyserverImportSelected: "Importer la sélection",
+			textKeyserverSelectResult:   "sélectionnez un résultat",
+			textKeyserverDownloading:    "Téléchargement de la clé...",
+			textKeyserverImported:       "Clé importée depuis le serveur",
+		},
+		"zh-Hans": {
+			textKeyserverTitle:          "密钥服务器",
+			textKeyserverServer:         "服务器",
+			textKeyserverQuery:          "电子邮件、指纹或密钥 ID",
+			textKeyserverIdentity:       "身份",
+			textKeyserverNoIdentity:     "没有已发布的身份",
+			textKeyserverSearch:         "搜索",
+			textKeyserverQuerying:       "正在查询服务器...",
+			textKeyserverResultsFormat:  "%d 个结果",
+			textKeyserverImportSelected: "导入所选项",
+			textKeyserverSelectResult:   "请选择一个结果",
+			textKeyserverDownloading:    "正在下载密钥...",
+			textKeyserverImported:       "已从服务器导入密钥",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
