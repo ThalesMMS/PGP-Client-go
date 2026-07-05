@@ -393,6 +393,66 @@ func TestCheckReleaseContentsValidatesPackagedAppArtifacts(t *testing.T) {
 	runFails(t, root, "sh", script, "--app", missingPrivacy)
 }
 
+func TestCheckShareExtensionReleaseGuardValidatesSourceAndPackagedApp(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-shareextension-in-release.sh")
+
+	runOK(t, root, "bash", script)
+
+	app := fakePackagedReleaseApp(t)
+	runOK(t, root, "bash", script, "--app", app)
+
+	missingShare := fakePackagedReleaseApp(t)
+	if err := os.RemoveAll(filepath.Join(missingShare, "Contents", "PlugIns", "ShareExtension.appex")); err != nil {
+		t.Fatal(err)
+	}
+	runFails(t, root, "bash", script, "--app", missingShare)
+
+	missingHelper := fakePackagedReleaseApp(t)
+	if err := os.Remove(filepath.Join(missingHelper, "Contents", "Helpers", "pgp-client-cli")); err != nil {
+		t.Fatal(err)
+	}
+	runFails(t, root, "bash", script, "--app", missingHelper)
+}
+
+func TestPrePushAndDocsReferenceShareExtensionReleaseGuard(t *testing.T) {
+	root := repoRoot(t)
+	prePush, err := os.ReadFile(filepath.Join(root, "scripts", "pre-push"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(prePush), "scripts/macos/check-shareextension-in-release.sh") {
+		t.Fatal("scripts/pre-push missing Share Extension release guard")
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-shareextension-in-release.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-shareextension-in-release.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-shareextension-in-release.sh",
+		},
+		filepath.Join("docs", "MACOS_INTEGRATION.md"): {
+			"scripts/macos/check-shareextension-in-release.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestValidatePackageRunsReleaseContentsGuard(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))

@@ -53,6 +53,7 @@ scripts/macos/check-sensitive-state-lock.sh
 scripts/check-localization-parity.sh
 scripts/check-streaming-file-paths.sh
 scripts/macos/check-extension-scope-consistency.sh
+scripts/macos/check-shareextension-in-release.sh
 scripts/check-manual-testing-guide.sh
 make validate-macos
 make validate-macos-release
@@ -87,7 +88,9 @@ docs free of positive in-preview decryption claims, runs
 are registered for lock clearing, runs `scripts/check-streaming-file-paths.sh`
 to keep file-mode crypto on bounded path streaming, runs
 `scripts/macos/check-extension-scope-consistency.sh` to keep the shipped
-extension docs aligned with the entitlement manifest, builds unsigned executable
+extension docs aligned with the entitlement manifest, runs
+`scripts/macos/check-shareextension-in-release.sh` to keep the Share Extension
+and bundled helper in the release packaging contract, builds unsigned executable
 `.appex` bundles for those four surfaces, verifies their Mach-O executable type, packages
 `PGP Client.app`, runs `scripts/macos/check-release-contents.sh` to verify the
 main app `PrivacyInfo.xcprivacy`, `pgp-client-cli` under `Contents/Helpers`,
