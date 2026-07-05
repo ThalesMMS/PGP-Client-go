@@ -312,6 +312,59 @@ func TestPackageScriptsEmbedShareEncryptHelper(t *testing.T) {
 	}
 }
 
+func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
+	root := repoRoot(t)
+	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
+	guidePath := filepath.Join(root, "docs", "MANUAL_TESTING_GUIDE.md")
+	matrixBytes, err := os.ReadFile(matrixPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guideBytes, err := os.ReadFile(guidePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matrix := string(matrixBytes)
+	guide := string(guideBytes)
+
+	for _, want := range []string{
+		"docs/MANUAL_TESTING_GUIDE.md",
+		"make validate-macos",
+		"make validate-macos-release",
+		"make validate-macos-runtime",
+		"EXT-FINDER-1.1",
+		"EXT-QL-1.1",
+		"EXT-THUMB-1.1",
+		"EXT-SHARE-1.1",
+		"QA-SIGNOFF",
+	} {
+		if !strings.Contains(matrix, want) {
+			t.Fatalf("%s missing %q", matrixPath, want)
+		}
+	}
+	for _, want := range []string{
+		"Release target: PGP Client Go macOS signed candidate",
+		"QA lead approved this run for release consideration",
+		"PGP_CLIENT_GO_APP_GROUP_CONTAINER",
+		"scripts/macos/validate-signed-runtime.sh",
+		"--share-smoke-recipient",
+		"CORE-KEY-1.1",
+		"CORE-ENCDEC-1.1",
+		"CORE-SIGNVERIFY-1.1",
+		"CORE-SVC-1.1",
+		"CORE-BACKUP-1.1",
+		"EXT-FINDER-1.1",
+		"EXT-QL-1.1",
+		"EXT-THUMB-1.1",
+		"EXT-SHARE-1.1",
+		"QA-SIGNOFF",
+	} {
+		if !strings.Contains(guide, want) {
+			t.Fatalf("%s missing %q", guidePath, want)
+		}
+	}
+}
+
 func TestMakefileExposesSignedRuntimeValidationTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))

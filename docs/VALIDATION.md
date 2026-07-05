@@ -39,6 +39,12 @@ make validate-macos-release
 make validate-macos-runtime
 ```
 
+The full release test specification is in
+[`docs/RELEASE_TEST_MATRIX.md`](RELEASE_TEST_MATRIX.md). Manual gates that
+depend on installed system state, Finder, Quick Look, Thumbnail, Share, Services
+or App Store decisions are tracked in
+[`docs/MANUAL_TESTING_GUIDE.md`](MANUAL_TESTING_GUIDE.md).
+
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
 public-key projection, Finder Sync queued-error startup delivery, multi-file
 plaintext and encrypted initial-open routing and single- and multi-file Share
@@ -68,7 +74,9 @@ notarytool, stapler and Gatekeeper assessment commands when a notary profile is
 configured. The dry-run coverage also checks the compressed DMG creation,
 notarization, stapling and Gatekeeper assessment branch. The non-dry-run tests
 use fake signing tools to confirm a missing `MACOS_SIGN_IDENTITY` fails before
-any `codesign` invocation.
+any `codesign` invocation. The same release-script test package also checks that
+the manual release test matrix and guide keep the signed-runtime, extension,
+App Group and final QA sign-off gates documented.
 
 `make validate-macos-runtime` must be run against a signed candidate on macOS.
 It verifies the app, embedded helper and embedded extensions with `codesign`,

@@ -63,7 +63,8 @@ an unrestricted web browser or user-generated content feed.
 
 Do not mention these extension surfaces in submitted App Store copy until the
 signed release candidate proves Finder Sync, Quick Look, Thumbnail, Share
-Extension and App Group behavior at runtime.
+Extension and App Group behavior at runtime. Track that release evidence in
+`docs/RELEASE_TEST_MATRIX.md` and `docs/MANUAL_TESTING_GUIDE.md`.
 
 ## Export Compliance
 

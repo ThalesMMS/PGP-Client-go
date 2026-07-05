@@ -129,7 +129,7 @@ See [SECURITY.md](SECURITY.md) for the threat model and limitations.
 
 The OpenPGP flows and main visual structure were reproduced in Go/Fyne. The project also carries macOS Finder Sync, Quick Look, Thumbnail and Share Extension scaffolds with localized resources, privacy manifests and App Group entitlements, and macOS packaging embeds those `.appex` bundles under `PGP Client.app/Contents/PlugIns`. Packaged builds also embed the CLI helper under `Contents/Helpers` so the Share Extension can encrypt from the public App Group key bundle without opening the main app key store. A dry-run-tested release script signs the helper and nested extensions before the app and can submit/staple app or DMG notarization when configured. Release parity still requires a credential-produced signed build and runtime validation under macOS sandboxing.
 
-The detailed matrix is in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), macOS integration is in [docs/MACOS_INTEGRATION.md](docs/MACOS_INTEGRATION.md), and release privacy/compliance guardrails are in [docs/PRIVACY_COMPLIANCE.md](docs/PRIVACY_COMPLIANCE.md).
+The detailed parity matrix is in [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md), release testing is in [docs/RELEASE_TEST_MATRIX.md](docs/RELEASE_TEST_MATRIX.md) and [docs/MANUAL_TESTING_GUIDE.md](docs/MANUAL_TESTING_GUIDE.md), macOS integration is in [docs/MACOS_INTEGRATION.md](docs/MACOS_INTEGRATION.md), and release privacy/compliance guardrails are in [docs/PRIVACY_COMPLIANCE.md](docs/PRIVACY_COMPLIANCE.md).
 
 ## Architecture
 
