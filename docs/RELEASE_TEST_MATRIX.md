@@ -29,7 +29,7 @@ Status values:
 | Share Extension | Share-sheet discovery, recipient search, helper encryption and collision-safe `.gpg` output | Automated source/package contract + Manual Gate | `make validate-macos`; `docs/MANUAL_TESTING_GUIDE.md` IDs `EXT-SHARE-1.1` through `EXT-SHARE-1.3` | Partial |
 | Shared App Group | Public-only `keys.pgp` projection under the signed App Group container | Automated + Signed Runtime Gate | `go test -tags ci ./internal/pgp`; `make validate-macos-runtime`; `docs/MANUAL_TESTING_GUIDE.md` ID `EXT-CROSS-1.1` | Partial |
 | Signed Runtime | Codesign, entitlements, Gatekeeper, plug-in discovery and Share helper smoke | Signed Runtime Gate + Evidence Capture + Manual Sign-Off | `scripts/macos/validate-signed-runtime.sh`; `scripts/macos/capture-release-evidence.sh`; `docs/MANUAL_TESTING_GUIDE.md` IDs `RUNTIME-1.1` through `RUNTIME-1.3` | Partial |
-| App Store Readiness | Privacy/export answers, screenshots, listing copy and extension-copy gate | Manual Gate | `docs/APP_STORE_LISTING.md`; `docs/PRIVACY_COMPLIANCE.md`; `docs/MANUAL_TESTING_GUIDE.md` IDs `STORE-1.1` through `QA-SIGNOFF` | Partial |
+| App Store Readiness | Privacy/export answers, screenshots, listing copy and extension-copy gate | Manual Gate | `docs/APP_STORE_LISTING.md`; `docs/APP_PRIVACY_ANSWERS.md`; `docs/EXPORT_COMPLIANCE.md`; `docs/APP_STORE_ASSETS.md`; `docs/PRIVACY_COMPLIANCE.md`; `docs/MANUAL_TESTING_GUIDE.md` IDs `STORE-1.1` through `QA-SIGNOFF` | Partial |
 
 ## Automated Release Signal
 

@@ -7,6 +7,14 @@ submission. It is not evidence that an App Store record exists. Before upload,
 verify every field against the signed release candidate, current export
 compliance decision, privacy review, and runtime extension validation.
 
+Submission-adjacent artifacts:
+
+- `docs/APP_PRIVACY_ANSWERS.md` records the App Store Connect App Privacy
+  questionnaire position.
+- `docs/EXPORT_COMPLIANCE.md` records the export-compliance answer set and
+  cryptography inventory.
+- `docs/APP_STORE_ASSETS.md` records screenshot, icon and asset guardrails.
+
 ## App Store Connect Record
 
 - App Name: `PGP Client`
@@ -76,7 +84,8 @@ Extension and App Group behavior at runtime. Track that release evidence in
 - Working classification: mass-market encryption software, subject to final
   release-owner confirmation.
 
-The source of truth for the rationale is `docs/PRIVACY_COMPLIANCE.md`.
+The source of truth for the rationale is `docs/EXPORT_COMPLIANCE.md`, backed by
+`docs/PRIVACY_COMPLIANCE.md`.
 
 ## Subtitle
 
@@ -151,6 +160,7 @@ GitHub project pages are not acceptable for the target release.
 
 ## Screenshot Guardrails
 
+- Follow `docs/APP_STORE_ASSETS.md`.
 - Capture screenshots only from the exact signed release candidate.
 - Use synthetic identities, synthetic keys and disposable test files.
 - Do not show real private keys, real contacts, patient data or customer data.

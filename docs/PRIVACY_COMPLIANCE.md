@@ -7,6 +7,12 @@ for the current cross-platform Go/Fyne app. It is a source-backed engineering
 artifact, not legal advice. A release owner still needs to confirm store-specific
 answers, territory availability and any required filings before distribution.
 
+Submission answer sheets derived from this audit:
+
+- `docs/APP_PRIVACY_ANSWERS.md`
+- `docs/EXPORT_COMPLIANCE.md`
+- `docs/APP_STORE_ASSETS.md`
+
 ## Scope
 
 This app currently ships as:
@@ -117,9 +123,11 @@ For any store listing, screenshot, website or release-note asset:
 - [ ] Run the validation commands in `docs/VALIDATION.md` on the release platform.
 - [ ] Confirm `SECURITY.md` still matches shipped behavior.
 - [ ] Review this document against the current source tree.
+- [ ] Review `docs/APP_PRIVACY_ANSWERS.md` and `docs/EXPORT_COMPLIANCE.md`.
 - [ ] Review keyserver retention/publication behavior for the shipped default server.
 - [ ] Confirm export-compliance answers and territory availability.
 - [ ] Review `docs/APP_STORE_LISTING.md` against the signed release candidate.
+- [ ] Review `docs/APP_STORE_ASSETS.md` before capturing App Store screenshots.
 - [ ] For macOS distribution, sign and notarize with `scripts/macos/sign-release.sh`.
 - [ ] Review every submitted native bundle's privacy manifest against the final signed artifact.
 - [ ] Capture store screenshots only from synthetic data.

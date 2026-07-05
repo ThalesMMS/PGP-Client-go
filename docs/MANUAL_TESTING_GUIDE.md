@@ -431,7 +431,8 @@ Expected:
 ### STORE-1.1: App Store Listing
 
 1. Review `docs/APP_STORE_LISTING.md` against the signed release candidate.
-2. Compare extension copy to runtime validation output.
+2. Review `docs/APP_STORE_ASSETS.md` before screenshot capture.
+3. Compare extension copy to runtime validation output.
 
 Expected:
 
@@ -442,7 +443,9 @@ Expected:
 ### STORE-1.2: Privacy And Export Compliance
 
 1. Review `docs/PRIVACY_COMPLIANCE.md`.
-2. Confirm keyserver behavior and export-compliance answers for target territories.
+2. Review `docs/APP_PRIVACY_ANSWERS.md`.
+3. Review `docs/EXPORT_COMPLIANCE.md`.
+4. Confirm keyserver behavior and export-compliance answers for target territories.
 
 Expected:
 

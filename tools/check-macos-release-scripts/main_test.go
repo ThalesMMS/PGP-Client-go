@@ -424,6 +424,90 @@ func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	}
 }
 
+func TestAppStoreSubmissionArtifactsCoverPrivacyExportAndScreenshots(t *testing.T) {
+	root := repoRoot(t)
+	requiredDocs := map[string][]string{
+		filepath.Join("docs", "APP_PRIVACY_ANSWERS.md"): {
+			"PGP Client Go App Privacy Answers",
+			"Do not select \"No, we do not collect data from this app.\"",
+			"Contact Info",
+			"User Content",
+			"Search History",
+			"Identifiers",
+			"keyserver",
+			"group.com.thalesmms.pgpclientgo.shared",
+			"macos/PrivacyInfo.xcprivacy",
+			"no analytics SDKs",
+		},
+		filepath.Join("docs", "EXPORT_COMPLIANCE.md"): {
+			"PGP Client Go Export Compliance",
+			"usesEncryption",
+			"exempt",
+			"containsProprietaryCryptography",
+			"containsThirdPartyCryptography",
+			"OpenPGP",
+			"Argon2id",
+			"AES-256-GCM",
+			"ITSAppUsesNonExemptEncryption = YES",
+			"France",
+		},
+		filepath.Join("docs", "APP_STORE_ASSETS.md"): {
+			"PGP Client Go App Store Assets",
+			"app-store-assets/screenshots/",
+			"light/",
+			"dark/",
+			"01-key-list-light.png",
+			"07-settings-dark.png",
+			"1280x800",
+			"2880x1800",
+			"signed release candidate",
+			"Finder and Share Extension Integration (Optional)",
+		},
+	}
+	for relative, wants := range requiredDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "APP_STORE_LISTING.md"): {
+			"docs/APP_PRIVACY_ANSWERS.md",
+			"docs/EXPORT_COMPLIANCE.md",
+			"docs/APP_STORE_ASSETS.md",
+		},
+		filepath.Join("docs", "PRIVACY_COMPLIANCE.md"): {
+			"docs/APP_PRIVACY_ANSWERS.md",
+			"docs/EXPORT_COMPLIANCE.md",
+			"docs/APP_STORE_ASSETS.md",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"docs/APP_PRIVACY_ANSWERS.md",
+			"docs/EXPORT_COMPLIANCE.md",
+			"docs/APP_STORE_ASSETS.md",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing reference to %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestMakefileExposesReleaseEvidenceCaptureTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))
