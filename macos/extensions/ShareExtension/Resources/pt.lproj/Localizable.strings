@@ -4,5 +4,6 @@
 "shareext.files_to_encrypt" = "Arquivos para criptografar";
 "shareext.openpgp_recipient" = "Destinatário OpenPGP";
 "shareext.recipients" = "Destinatários";
+"shareext.search_recipients" = "Pesquisar destinatários...";
 "shareext.select_recipients" = "Selecione os destinatários para criptografar os arquivos compartilhados";
 "shareext.selected_count" = "Selecionados (%lld)";

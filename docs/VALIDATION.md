@@ -47,7 +47,7 @@ shared App Group error queue and filters Decrypt actions to encrypted Finder
 selections, validates that Quick Look uses the localized
 metadata-preview surface with bounded recipient key ID extraction, validates
 that Thumbnail renders only encrypted OpenPGP files and validates that Share uses the App Group
-recipient-picker handoff surface plus non-blocking provider file/data fallback loading,
+searchable recipient-picker handoff surface plus non-blocking provider file/data fallback loading,
 builds unsigned executable `.appex` bundles for those four surfaces, verifies
 their Mach-O executable type, packages
 `PGP Client.app`, verifies the main app privacy manifest, verifies those bundles

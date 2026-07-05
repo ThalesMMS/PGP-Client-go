@@ -13,9 +13,11 @@ final class ShareViewController: NSViewController {
     private var fileURLs: [URL] = []
     private var recipients: [SharedRecipient] = []
     private var selectedRecipientIDs = Set<String>()
+    private var recipientSearchText = ""
 
     private let rootStack = NSStackView()
     private let recipientsStack = NSStackView()
+    private let recipientSearchField = NSSearchField()
     private let selectedCountLabel = NSTextField(labelWithString: "")
     private let encryptButton = NSButton(
         title: NSLocalizedString("shareext.encrypt", comment: "Share extension encrypt action"),
@@ -110,9 +112,15 @@ final class ShareViewController: NSViewController {
         recipientsStack.spacing = 6
         clear(recipientsStack)
 
-        for recipient in recipients {
+        if !recipients.isEmpty {
+            configureRecipientSearchField()
+            recipientsStack.addArrangedSubview(recipientSearchField)
+        }
+
+        for recipient in filteredRecipients() {
             let checkbox = NSButton(checkboxWithTitle: recipient.title, target: self, action: #selector(toggleRecipient(_:)))
             checkbox.identifier = NSUserInterfaceItemIdentifier(recipient.fingerprint)
+            checkbox.state = selectedRecipientIDs.contains(recipient.fingerprint) ? .on : .off
             checkbox.toolTip = recipient.fingerprint
             checkbox.lineBreakMode = .byTruncatingTail
             recipientsStack.addArrangedSubview(checkbox)
@@ -128,6 +136,27 @@ final class ShareViewController: NSViewController {
         selectedCountLabel.textColor = .secondaryLabelColor
         recipientsStack.addArrangedSubview(selectedCountLabel)
         return recipientsStack
+    }
+
+    private func configureRecipientSearchField() {
+        recipientSearchField.placeholderString = NSLocalizedString("shareext.search_recipients", comment: "Share extension recipient search placeholder")
+        recipientSearchField.stringValue = recipientSearchText
+        recipientSearchField.target = self
+        recipientSearchField.action = #selector(searchRecipients(_:))
+        recipientSearchField.sendsSearchStringImmediately = true
+        recipientSearchField.sendsWholeSearchString = false
+    }
+
+    private func filteredRecipients() -> [SharedRecipient] {
+        let query = recipientSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            return recipients
+        }
+        return recipients.filter { recipient in
+            recipient.displayName.localizedCaseInsensitiveContains(query)
+                || recipient.fingerprint.localizedCaseInsensitiveContains(query)
+                || recipient.title.localizedCaseInsensitiveContains(query)
+        }
     }
 
     private func actions() -> NSView {
@@ -478,6 +507,11 @@ final class ShareViewController: NSViewController {
             selectedRecipientIDs.count
         )
         encryptButton.isEnabled = !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
+    }
+
+    @objc private func searchRecipients(_ sender: NSSearchField) {
+        recipientSearchText = sender.stringValue
+        render()
     }
 
     @objc private func encryptSelectedFiles() {
