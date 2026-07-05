@@ -67,6 +67,10 @@ full launch batch in the file encryption workflow so the selected recipients
 apply to the same set of files. Keys, signatures and encrypted files still route
 to their import, verify or decrypt flows.
 
+When macOS launches the app with multiple encrypted files, the app preserves the
+full launch batch in the file decryption workflow and writes each decrypted file
+next to its encrypted input by default.
+
 In Finder, **Open With > PGP Client** uses this flow when the association is available. You can also drag the file into the window.
 
 ## Quick Action Through Automator
@@ -108,7 +112,7 @@ Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles load
 
 The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shared` and custom content type identifiers for encrypted and armored OpenPGP files. Each extension includes localized `Localizable.strings` resources for English, Portuguese, German, Spanish, French and Simplified Chinese. `scripts/macos/build-extensions.sh` compiles unsigned executable `.appex` bundles under `build/macos-extensions` by default, using an `NSExtensionMain` wrapper so `codesign` can embed their entitlements, and copies those localized resources into each bundle. `scripts/package.sh` embeds those bundles into `PGP Client.app/Contents/PlugIns` when packaging on macOS. `make validate-macos` checks the extension manifests, Swift-typechecks the source stubs, builds the unsigned bundles and verifies they are present in the packaged app with their localized resources.
 
-Finder Sync resolves the containing app from the embedded extension bundle before falling back to Launch Services bundle lookup. If the app cannot be found or `NSWorkspace` cannot open the selected files, the extension stores a bounded error record under `com.thalesmms.pgpclientgo.finderSync.errors` in the shared App Group defaults instead of dropping the failure. On startup, the main app drains that App Group defaults key and surfaces pending Finder Sync failures to the user before clearing the queue.
+Finder Sync resolves the containing app from the embedded extension bundle before falling back to Launch Services bundle lookup. Its Decrypt action filters mixed Finder selections down to encrypted files before opening the main app, while Encrypt forwards the selected files as-is. If the app cannot be found or `NSWorkspace` cannot open the selected files, the extension stores a bounded error record under `com.thalesmms.pgpclientgo.finderSync.errors` in the shared App Group defaults instead of dropping the failure. On startup, the main app drains that App Group defaults key and surfaces pending Finder Sync failures to the user before clearing the queue.
 
 The Share Extension reads the public-only App Group `keys.pgp` projection to show selectable recipients, accepts direct file URLs plus provider file/data representations copied into temporary files, writes the selected file paths and recipient fingerprints to `share-handoff.json` in the same App Group container, and then opens the shared files in the main app. The main app consumes the handoff once, preselects known encrypt-capable recipients and preserves multi-file shares as a batch so each encrypted output is written next to its original file. That keeps secret-key operations in the main app until a separately reviewed in-extension encryption path exists.
 

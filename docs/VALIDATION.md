@@ -39,11 +39,12 @@ make validate-macos-runtime
 
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
 public-key projection, Finder Sync queued-error startup delivery, multi-file
-initial-open routing and single- and multi-file Share handoff-consumption
-regression tests, checks the native extension scaffold
+plaintext and encrypted initial-open routing and single- and multi-file Share
+handoff-consumption regression tests, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
 scaffold sources, validates that Finder Sync forwards open failures through the
-shared App Group error queue, validates that Quick Look uses the localized
+shared App Group error queue and filters Decrypt actions to encrypted Finder
+selections, validates that Quick Look uses the localized
 metadata-preview surface and validates that Share uses the App Group
 recipient-picker handoff surface plus provider file/data fallback loading,
 builds unsigned executable `.appex` bundles for those four surfaces, verifies

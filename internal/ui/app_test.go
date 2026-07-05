@@ -2570,6 +2570,43 @@ func TestOpenInitialPathsPreservesPlaintextBatch(t *testing.T) {
 	}
 }
 
+func TestOpenInitialPathsPreservesEncryptedBatch(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	dir := t.TempDir()
+	first := filepath.Join(dir, "first.gpg")
+	second := filepath.Join(dir, "second.pgp")
+	for _, path := range []string{first, second} {
+		if err := os.WriteFile(path, []byte{0x84, 0x01, 0x02}, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	desktop.openInitialPaths("", first, second)
+
+	if desktop.page != pageDecrypt {
+		t.Fatalf("page = %q, want decrypt", desktop.page)
+	}
+	if desktop.workflow.Decrypt.FileInputPath != first {
+		t.Fatalf("file input = %q, want %q", desktop.workflow.Decrypt.FileInputPath, first)
+	}
+	if got := desktop.workflow.Decrypt.FileInputPaths; len(got) != 2 || got[0] != first || got[1] != second {
+		t.Fatalf("file inputs = %v, want [%s %s]", got, first, second)
+	}
+}
+
 func TestNewDesktopDeliversPendingFinderSyncErrors(t *testing.T) {
 	originalDrainer := drainPendingFinderSyncErrors
 	drained := false

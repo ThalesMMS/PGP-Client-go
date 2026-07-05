@@ -29,23 +29,35 @@ final class FinderSync: FIFinderSync {
         let menu = NSMenu(title: "")
         if selected.contains(where: PGPFileAnalyzer.isEncryptedFile) {
             let title = NSLocalizedString("findersync.decrypt_with_app", comment: "Finder context menu item for decrypting selected files")
-            let decrypt = NSMenuItem(title: title, action: #selector(openSelectedItems(_:)), keyEquivalent: "")
+            let decrypt = NSMenuItem(title: title, action: #selector(decryptSelectedItems(_:)), keyEquivalent: "")
             decrypt.target = self
             menu.addItem(decrypt)
         }
         let title = NSLocalizedString("findersync.encrypt_with_app", comment: "Finder context menu item for encrypting selected files")
-        let encrypt = NSMenuItem(title: title, action: #selector(openSelectedItems(_:)), keyEquivalent: "")
+        let encrypt = NSMenuItem(title: title, action: #selector(encryptSelectedItems(_:)), keyEquivalent: "")
         encrypt.target = self
         menu.addItem(encrypt)
         return menu
     }
 
-    @objc private func openSelectedItems(_ sender: AnyObject?) {
+    @objc private func encryptSelectedItems(_ sender: AnyObject?) {
         guard let selected = FIFinderSyncController.default().selectedItemURLs(),
               !selected.isEmpty else {
             return
         }
         openFilesWithMainApp(selected)
+    }
+
+    @objc private func decryptSelectedItems(_ sender: AnyObject?) {
+        guard let selected = FIFinderSyncController.default().selectedItemURLs(),
+              !selected.isEmpty else {
+            return
+        }
+        let encrypted = selected.filter(PGPFileAnalyzer.isEncryptedFile)
+        guard !encrypted.isEmpty else {
+            return
+        }
+        openFilesWithMainApp(encrypted)
     }
 
     private func openFilesWithMainApp(_ fileURLs: [URL]) {

@@ -171,6 +171,7 @@ func TestValidatePackageRunsNativeHandoffRegressionTests(t *testing.T) {
 		"go test -count=1 -tags ci ./internal/ui",
 		"TestNewDesktopDeliversPendingFinderSyncErrors",
 		"TestOpenInitialPathsPreservesPlaintextBatch",
+		"TestOpenInitialPathsPreservesEncryptedBatch",
 		"TestOpenPathAppliesShareExtensionRecipientHandoff",
 		"TestOpenPathAppliesShareExtensionMultiFileHandoff",
 	} {

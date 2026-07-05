@@ -56,6 +56,7 @@ type decryptWorkflowState struct {
 	TextInput      string
 	TextOutput     string
 	FileInputPath  string
+	FileInputPaths []string
 	FileOutputPath string
 }
 

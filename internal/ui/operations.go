@@ -512,12 +512,20 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 	if d.pendingFile != "" {
 		d.workflow.Decrypt.FileInputPath = d.pendingFile
 		d.workflow.Decrypt.FileOutputPath = suggestedDecryptedPath(d.pendingFile)
+		if len(d.workflow.Decrypt.FileInputPaths) == 0 || !containsPath(d.workflow.Decrypt.FileInputPaths, d.pendingFile) {
+			d.workflow.Decrypt.FileInputPaths = []string{d.pendingFile}
+		}
 		d.pendingFile = ""
 	}
+	batchFiles := decryptBatchFiles(d.workflow.Decrypt.FileInputPaths)
+	isBatch := len(batchFiles) > 1
 	bindEntryText(inputPath, &d.workflow.Decrypt.FileInputPath)
 	bindEntryText(outputPath, &d.workflow.Decrypt.FileOutputPath)
 	inputPath.OnChanged = func(value string) {
 		d.workflow.Decrypt.FileInputPath = value
+		if !isBatch {
+			d.workflow.Decrypt.FileInputPaths = []string{value}
+		}
 		if strings.TrimSpace(outputPath.Text) == "" {
 			outputPath.SetText(suggestedDecryptedPath(value))
 		}
@@ -526,38 +534,78 @@ func (d *Desktop) buildDecryptFile() fyne.CanvasObject {
 	password.SetPlaceHolder(d.tr(textDecryptFilePasswordHelp))
 	status := container.NewMax(muted(d.tr(textDecryptFileVerifyHint)))
 	var decrypted model.DecryptResult
-	button := widget.NewButtonWithIcon(d.tr(textDecryptFileButton), theme.LogoutIcon(), func() {
+	buttonLabel := d.tr(textDecryptFileButton)
+	if isBatch {
+		buttonLabel = d.tr(textDecryptBatchButton)
+	}
+	button := widget.NewButtonWithIcon(buttonLabel, theme.LogoutIcon(), func() {
 		inputFile := inputPath.Text
 		outputFile := outputPath.Text
+		inputFiles := []string{inputFile}
+		if isBatch {
+			inputFiles = batchFiles
+		}
 		symmetricPassword := []byte(password.Text)
 		passphrases := make(map[string][]byte)
+		var outputFiles []string
 		d.runPassphraseAwareCancelable(d.tr(textDecryptFileRunning), func(ctx context.Context, fingerprint string, passphrase []byte) error {
 			if fingerprint != "" {
 				passphrases[fingerprint] = passphrase
 			}
-			var err error
-			decrypted, err = d.service.DecryptFile(ctx, inputFile, outputFile, model.DecryptRequest{
+			req := model.DecryptRequest{
 				Passphrases: passphrases,
 				Password:    symmetricPassword,
-			})
+			}
+			if len(inputFiles) > 1 {
+				outputFiles = make([]string, 0, len(inputFiles))
+				for _, input := range inputFiles {
+					output := suggestedDecryptedPath(input)
+					var err error
+					decrypted, err = d.service.DecryptFile(ctx, input, output, req)
+					if err != nil {
+						return err
+					}
+					outputFiles = append(outputFiles, output)
+				}
+				return nil
+			}
+			var err error
+			decrypted, err = d.service.DecryptFile(ctx, inputFile, outputFile, req)
 			return err
 		}, func() {
 			status.Objects = []fyne.CanvasObject{d.decryptSignatureStatus(decrypted)}
 			status.Refresh()
+			if len(outputFiles) > 1 {
+				d.setOutputStatus(fmt.Sprintf(d.tr(textDecryptBatchDone), len(outputFiles)), outputFiles[len(outputFiles)-1])
+				return
+			}
 			d.setOutputStatus(d.tr(textDecryptFileDone)+outputFile, outputFile)
 		})
 	})
 	button.Importance = widget.HighImportance
-	content := container.NewVBox(
-		card(widget.NewForm(
-			widget.NewFormItem(d.tr(textDecryptFilePGP), filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))),
-			widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "decrypted.bin", d.tr(textFilePickerChoose))),
-			widget.NewFormItem(d.tr(textDecryptFilePassword), password),
-		)),
+	formItems := []*widget.FormItem{
+		widget.NewFormItem(d.tr(textDecryptFilePGP), filePickerRow(d.window, inputPath, false, "", d.tr(textFilePickerChoose))),
+	}
+	if !isBatch {
+		formItems = append(formItems, widget.NewFormItem(d.tr(textOperationDestination), filePickerRow(d.window, outputPath, true, "decrypted.bin", d.tr(textFilePickerChoose))))
+	}
+	formItems = append(formItems, widget.NewFormItem(d.tr(textDecryptFilePassword), password))
+	contentItems := []fyne.CanvasObject{
+		card(widget.NewForm(formItems...)),
+	}
+	if isBatch {
+		contentItems = append(contentItems, section(d.tr(textDecryptBatchFiles), batchFileLabels(batchFiles, d.tr(textDecryptBatchDestination))...))
+	}
+	contentItems = append(contentItems,
 		status,
 		button,
 	)
+	content := container.NewVBox(contentItems...)
 	return container.NewVScroll(container.NewPadded(content))
+}
+
+func decryptBatchFiles(paths []string) []string {
+	return encryptBatchFiles(paths)
 }
 
 func (d *Desktop) signatureModeSelect() (*widget.Select, map[string]model.SignatureMode) {

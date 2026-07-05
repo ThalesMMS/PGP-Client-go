@@ -684,6 +684,10 @@ func (d *Desktop) openInitialPaths(initialPaths ...string) {
 		d.openPlaintextBatch(paths)
 		return
 	}
+	if len(paths) > 1 && allEncryptedOpenFiles(paths) {
+		d.openEncryptedBatch(paths)
+		return
+	}
 	for _, path := range paths {
 		d.openPath(path)
 		return
@@ -713,6 +717,18 @@ func allPlaintextOpenFiles(paths []string) bool {
 	return true
 }
 
+func allEncryptedOpenFiles(paths []string) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	for _, path := range paths {
+		if !isEncryptedOpenFile(path) {
+			return false
+		}
+	}
+	return true
+}
+
 func isPlaintextOpenFile(path string) bool {
 	info, err := os.Stat(path)
 	if err != nil || info.IsDir() {
@@ -736,6 +752,19 @@ func isPlaintextOpenFile(path string) bool {
 		!strings.HasSuffix(lower, ".asc")
 }
 
+func isEncryptedOpenFile(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	lower := strings.ToLower(path)
+	prefix, _ := readPrefix(path, 16*1024)
+	prefixText := string(prefix)
+	return strings.HasSuffix(lower, ".gpg") ||
+		strings.HasSuffix(lower, ".pgp") ||
+		strings.Contains(prefixText, "BEGIN PGP MESSAGE")
+}
+
 func (d *Desktop) openPlaintextBatch(paths []string) {
 	batch := encryptBatchFiles(paths)
 	if len(batch) == 0 {
@@ -744,6 +773,17 @@ func (d *Desktop) openPlaintextBatch(paths []string) {
 	d.workflow.Encrypt.FileInputPaths = batch
 	d.pendingFile = batch[0]
 	d.showPage(pageEncrypt)
+	d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(batch[0])))
+}
+
+func (d *Desktop) openEncryptedBatch(paths []string) {
+	batch := encryptBatchFiles(paths)
+	if len(batch) == 0 {
+		return
+	}
+	d.workflow.Decrypt.FileInputPaths = batch
+	d.pendingFile = batch[0]
+	d.showPage(pageDecrypt)
 	d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(batch[0])))
 }
 
