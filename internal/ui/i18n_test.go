@@ -799,6 +799,139 @@ func TestNonEnglishKeyDetailsSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishKeyManagementDialogsUseLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textKeyExportPublicTitle:    "Öffentlichen Schlüssel exportieren",
+			textKeyExportSecretTitle:    "Geheimen Schlüssel exportieren",
+			textKeyExportAction:         "Exportieren",
+			textKeyExportPrivateWarning: "Die Datei enthält privates kryptografisches Material. Bewahren Sie sie an einem sicheren Ort auf.",
+			textKeyExportFormatArmor:    "ASCII-Armor (.asc)",
+			textKeyExportFormatBinary:   "Binäres OpenPGP (.gpg)",
+			textKeyDeleteTitle:          "Schlüssel löschen",
+			textKeyDeleteConfirm:        "%s aus dem lokalen Schlüsselbund löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+			textKeyDeleteStatus:         "Schlüssel gelöscht",
+			textExpirationTitle:         "Ablauf bearbeiten",
+			textExpirationDate:          "Ablaufdatum",
+			textExpirationNever:         "Nie ablaufen",
+			textFingerprintTitle:        "Fingerabdruck vergleichen",
+			textFingerprintPlaceholder:  "Den über einen vertrauenswürdigen Kanal erhaltenen Fingerabdruck einfügen",
+			textFingerprintHelp:         "Vergleich ignoriert Leerzeichen und Groß-/Kleinschreibung.",
+			textFingerprintEnter:        "Geben Sie einen Fingerabdruck ein.",
+			textFingerprintExact:        "Exakte Übereinstimmung.",
+			textFingerprintMismatch:     "Stimmt nicht überein. Vertrauen Sie diesem Schlüssel nicht.",
+			textFingerprintLocal:        "Lokaler Fingerabdruck:",
+			textFingerprintExternal:     "Externer Fingerabdruck:",
+			textFingerprintShowQR:       "QR anzeigen",
+			textFingerprintQRTitle:      "Fingerabdruck-QR-Code",
+			textFingerprintQRHelp:       "Mit einem anderen Gerät scannen, um diesen Fingerabdruck zu prüfen.",
+			textFingerprintReadAloud:    "Vorlesen",
+			textFingerprintReadStarted:  "Fingerabdruck wird vorgelesen",
+			textFingerprintReadInvalid:  "Fingerabdruck kann nicht vorgelesen werden",
+			textFingerprintReadNoSystem: "Text-to-Speech ist auf diesem System nicht verfügbar",
+		},
+		"es": {
+			textKeyExportPublicTitle:    "Exportar clave pública",
+			textKeyExportSecretTitle:    "Exportar clave secreta",
+			textKeyExportAction:         "Exportar",
+			textKeyExportPrivateWarning: "El archivo contendrá material criptográfico privado. Guárdalo en una ubicación segura.",
+			textKeyExportFormatArmor:    "ASCII armor (.asc)",
+			textKeyExportFormatBinary:   "OpenPGP binario (.gpg)",
+			textKeyDeleteTitle:          "Eliminar clave",
+			textKeyDeleteConfirm:        "¿Eliminar %s del llavero local? Esta acción no se puede deshacer.",
+			textKeyDeleteStatus:         "Clave eliminada",
+			textExpirationTitle:         "Editar vencimiento",
+			textExpirationDate:          "Fecha de vencimiento",
+			textExpirationNever:         "Nunca vencer",
+			textFingerprintTitle:        "Comparar huella digital",
+			textFingerprintPlaceholder:  "Pega la huella digital recibida por un canal confiable",
+			textFingerprintHelp:         "La comparación ignora espacios y mayúsculas/minúsculas.",
+			textFingerprintEnter:        "Ingresa una huella digital.",
+			textFingerprintExact:        "Coincidencia exacta.",
+			textFingerprintMismatch:     "No coincide. No confíes en esta clave.",
+			textFingerprintLocal:        "Huella local:",
+			textFingerprintExternal:     "Huella externa:",
+			textFingerprintShowQR:       "Mostrar QR",
+			textFingerprintQRTitle:      "Código QR de huella digital",
+			textFingerprintQRHelp:       "Escanea con otro dispositivo para verificar esta huella digital.",
+			textFingerprintReadAloud:    "Leer en voz alta",
+			textFingerprintReadStarted:  "Leyendo huella digital en voz alta",
+			textFingerprintReadInvalid:  "La huella digital no se puede leer en voz alta",
+			textFingerprintReadNoSystem: "La conversión de texto a voz no está disponible en este sistema",
+		},
+		"fr": {
+			textKeyExportPublicTitle:    "Exporter la clé publique",
+			textKeyExportSecretTitle:    "Exporter la clé secrète",
+			textKeyExportAction:         "Exporter",
+			textKeyExportPrivateWarning: "Le fichier contiendra du matériel cryptographique privé. Stockez-le dans un emplacement sûr.",
+			textKeyExportFormatArmor:    "Armure ASCII (.asc)",
+			textKeyExportFormatBinary:   "OpenPGP binaire (.gpg)",
+			textKeyDeleteTitle:          "Supprimer la clé",
+			textKeyDeleteConfirm:        "Supprimer %s du trousseau local ? Cette action est irréversible.",
+			textKeyDeleteStatus:         "Clé supprimée",
+			textExpirationTitle:         "Modifier l'expiration",
+			textExpirationDate:          "Date d'expiration",
+			textExpirationNever:         "Ne jamais expirer",
+			textFingerprintTitle:        "Comparer l'empreinte",
+			textFingerprintPlaceholder:  "Collez l'empreinte reçue par un canal de confiance",
+			textFingerprintHelp:         "La comparaison ignore les espaces et la casse.",
+			textFingerprintEnter:        "Saisissez une empreinte.",
+			textFingerprintExact:        "Correspondance exacte.",
+			textFingerprintMismatch:     "Ne correspond pas. Ne faites pas confiance à cette clé.",
+			textFingerprintLocal:        "Empreinte locale:",
+			textFingerprintExternal:     "Empreinte externe:",
+			textFingerprintShowQR:       "Afficher le QR",
+			textFingerprintQRTitle:      "Code QR de l'empreinte",
+			textFingerprintQRHelp:       "Scannez avec un autre appareil pour vérifier cette empreinte.",
+			textFingerprintReadAloud:    "Lire à voix haute",
+			textFingerprintReadStarted:  "Lecture de l'empreinte à voix haute",
+			textFingerprintReadInvalid:  "L'empreinte ne peut pas être lue à voix haute",
+			textFingerprintReadNoSystem: "La synthèse vocale n'est pas disponible sur ce système",
+		},
+		"zh-Hans": {
+			textKeyExportPublicTitle:    "导出公钥",
+			textKeyExportSecretTitle:    "导出私钥",
+			textKeyExportAction:         "导出",
+			textKeyExportPrivateWarning: "该文件将包含私有加密材料。请将其存放在安全位置。",
+			textKeyExportFormatArmor:    "ASCII 装甲 (.asc)",
+			textKeyExportFormatBinary:   "二进制 OpenPGP (.gpg)",
+			textKeyDeleteTitle:          "删除密钥",
+			textKeyDeleteConfirm:        "从本地密钥环中删除 %s？此操作无法撤销。",
+			textKeyDeleteStatus:         "密钥已删除",
+			textExpirationTitle:         "编辑过期时间",
+			textExpirationDate:          "过期日期",
+			textExpirationNever:         "永不过期",
+			textFingerprintTitle:        "比较指纹",
+			textFingerprintPlaceholder:  "粘贴通过可信渠道收到的指纹",
+			textFingerprintHelp:         "比较会忽略空格和大小写。",
+			textFingerprintEnter:        "请输入指纹。",
+			textFingerprintExact:        "完全匹配。",
+			textFingerprintMismatch:     "不匹配。不要信任此密钥。",
+			textFingerprintLocal:        "本地指纹：",
+			textFingerprintExternal:     "外部指纹：",
+			textFingerprintShowQR:       "显示二维码",
+			textFingerprintQRTitle:      "指纹二维码",
+			textFingerprintQRHelp:       "用另一台设备扫描以验证此指纹。",
+			textFingerprintReadAloud:    "朗读",
+			textFingerprintReadStarted:  "正在朗读指纹",
+			textFingerprintReadInvalid:  "无法朗读指纹",
+			textFingerprintReadNoSystem: "此系统不支持文本转语音",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestNonEnglishEncryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	expectations := map[string]map[string]string{
 		"de": {
