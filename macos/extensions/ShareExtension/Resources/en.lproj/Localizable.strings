@@ -1,5 +1,7 @@
 "shareext.cancel" = "Cancel";
 "shareext.encrypt" = "Encrypt";
+"shareext.encrypting_files" = "Encrypting files...";
+"shareext.encryption_failed" = "Encryption failed: %@";
 "shareext.encrypt_files" = "Encrypt Files";
 "shareext.files_to_encrypt" = "Files to Encrypt";
 "shareext.loading_files" = "Loading shared files...";
@@ -7,6 +9,7 @@
 "shareext.no_supported_files" = "No supported files were available to encrypt. Try sharing a file from Finder or exporting it as a file first.";
 "shareext.openpgp_recipient" = "OpenPGP recipient";
 "shareext.open_app_to_refresh_keys" = "Open PGP Client to import or refresh recipient keys, then try sharing again.";
+"shareext.helper_unavailable" = "Encryption helper is unavailable. Reinstall PGP Client and try again.";
 "shareext.recipients" = "Recipients";
 "shareext.search_recipients" = "Search recipients...";
 "shareext.select_recipients" = "Select recipients to encrypt the shared files";

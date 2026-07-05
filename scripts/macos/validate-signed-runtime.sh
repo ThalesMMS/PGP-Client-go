@@ -182,6 +182,10 @@ assert_entitlement_value "$app_entitlements" "com.apple.security.application-gro
 assert_entitlement_value "$app_entitlements" "com.apple.security.files.user-selected.read-write" "true"
 assert_entitlement_value "$app_entitlements" "com.apple.security.network.client" "true"
 
+SHARE_HELPER="$APP_BUNDLE/Contents/Helpers/pgp-client-cli"
+run test -x "$SHARE_HELPER"
+run codesign --verify --strict --verbose=2 "$SHARE_HELPER"
+
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   bundle="$APP_BUNDLE/Contents/PlugIns/$target.appex"
   assert_bundle "$bundle"

@@ -136,6 +136,18 @@ sign_bundle() {
   run codesign --force --timestamp --options runtime --entitlements "$entitlements" --sign "$SIGN_IDENTITY" "$bundle"
 }
 
+sign_executable() {
+  executable=$1
+
+  if [ ! -f "$executable" ]; then
+    echo "executable not found: $executable" >&2
+    exit 1
+  fi
+  run codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" "$executable"
+}
+
+sign_executable "$APP_BUNDLE/Contents/Helpers/pgp-client-cli"
+
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   sign_bundle "$APP_BUNDLE/Contents/PlugIns/$target.appex" "macos/extensions/$target/$target.entitlements"
 done

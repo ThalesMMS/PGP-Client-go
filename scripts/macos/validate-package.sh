@@ -82,6 +82,10 @@ if [ ! -f "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" ]; then
   exit 1
 fi
 "$PLUTIL" -lint "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" >/dev/null
+if [ ! -x "$APP_BUNDLE/Contents/Helpers/pgp-client-cli" ]; then
+  echo "packaged app is missing executable share encryption helper" >&2
+  exit 1
+fi
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   if [ ! -d "$APP_BUNDLE/Contents/PlugIns/$target.appex" ]; then

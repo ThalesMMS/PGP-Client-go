@@ -1,5 +1,7 @@
 "shareext.cancel" = "取消";
 "shareext.encrypt" = "加密";
+"shareext.encrypting_files" = "正在加密文件...";
+"shareext.encryption_failed" = "加密失败：%@";
 "shareext.encrypt_files" = "加密文件";
 "shareext.files_to_encrypt" = "要加密的文件";
 "shareext.loading_files" = "正在载入共享文件...";
@@ -7,6 +9,7 @@
 "shareext.no_supported_files" = "没有可加密的受支持文件。请从 Finder 共享文件，或先将内容导出为文件。";
 "shareext.openpgp_recipient" = "OpenPGP 收件人";
 "shareext.open_app_to_refresh_keys" = "打开 PGP Client 以导入或刷新收件人密钥，然后再次尝试共享。";
+"shareext.helper_unavailable" = "加密辅助工具不可用。请重新安装 PGP Client 后重试。";
 "shareext.recipients" = "收件人";
 "shareext.search_recipients" = "搜索收件人...";
 "shareext.select_recipients" = "选择收件人以加密共享的文件";

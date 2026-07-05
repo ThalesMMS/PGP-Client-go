@@ -43,36 +43,37 @@ make validate-macos-runtime
 public-key projection, Finder Sync queued-error startup delivery, multi-file
 plaintext and encrypted initial-open routing and single- and multi-file Share
 handoff-consumption regression tests, the public-bundle encryption primitive
-used by future in-extension Share encryption, checks the native extension scaffold
+used by Share Extension helper encryption, checks the native extension scaffold
 manifests, Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share
 scaffold sources, validates that Finder Sync forwards open failures through the
 shared App Group error queue and filters Decrypt actions to encrypted Finder
 selections, validates that Quick Look uses the localized
 metadata-preview surface with bounded recipient key ID extraction, validates
 that Thumbnail renders only encrypted OpenPGP files and validates that Share uses the App Group
-searchable recipient-picker handoff surface, localized error states and non-blocking
-provider file/data fallback loading,
+searchable recipient-picker, localized error states, non-blocking provider
+file/data fallback loading and bundled `share-encrypt` helper source contract,
 builds unsigned executable `.appex` bundles for those four surfaces, verifies
 their Mach-O executable type, packages
-`PGP Client.app`, verifies the main app privacy manifest, verifies those bundles
+`PGP Client.app`, verifies the main app privacy manifest, verifies the
+`pgp-client-cli` helper is embedded under `Contents/Helpers`, verifies those bundles
 and their localized resources are embedded under
 `Contents/PlugIns`, and verifies the generated `NSServices` entries for
 selected-text Encrypt, Decrypt and Sign.
 
 `make validate-macos-release` runs the release-script dry-run tests. Those tests
 create a fake app bundle and confirm `scripts/macos/sign-release.sh` signs the
-four embedded `.appex` bundles with their target entitlements before signing the
-main app, and emits the expected notarytool, stapler and Gatekeeper assessment
-commands when a notary profile is configured. The dry-run coverage also checks
-the compressed DMG creation, notarization, stapling and Gatekeeper assessment
-branch.
+embedded Share encryption helper and four embedded `.appex` bundles with their
+target entitlements before signing the main app, and emits the expected
+notarytool, stapler and Gatekeeper assessment commands when a notary profile is
+configured. The dry-run coverage also checks the compressed DMG creation,
+notarization, stapling and Gatekeeper assessment branch.
 
 `make validate-macos-runtime` must be run against a signed candidate on macOS.
-It verifies the app and embedded extensions with `codesign`, asserts the
-expected sandbox, App Group, file-access and network entitlements, runs
-Gatekeeper assessment, asserts `pluginkit` and `qlmanage` discovery for Finder
-Sync, Share, Quick Look and Thumbnail surfaces, and checks that the App Group
-container contains a non-empty `keys.pgp` projection. Use
+It verifies the app, embedded helper and embedded extensions with `codesign`,
+asserts the expected sandbox, App Group, file-access and network entitlements,
+runs Gatekeeper assessment, asserts `pluginkit` and `qlmanage` discovery for
+Finder Sync, Share, Quick Look and Thumbnail surfaces, and checks that the App
+Group container contains a non-empty `keys.pgp` projection. Use
 `PGP_CLIENT_GO_APP_GROUP_CONTAINER` or `--shared-container PATH` when validating
 an isolated test container.
 

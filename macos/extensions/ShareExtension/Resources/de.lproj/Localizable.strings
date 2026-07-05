@@ -1,5 +1,7 @@
 "shareext.cancel" = "Abbrechen";
 "shareext.encrypt" = "Verschlüsseln";
+"shareext.encrypting_files" = "Dateien werden verschlüsselt...";
+"shareext.encryption_failed" = "Verschlüsselung fehlgeschlagen: %@";
 "shareext.encrypt_files" = "Dateien verschlüsseln";
 "shareext.files_to_encrypt" = "Zu verschlüsselnde Dateien";
 "shareext.loading_files" = "Geteilte Dateien werden geladen...";
@@ -7,6 +9,7 @@
 "shareext.no_supported_files" = "Es waren keine unterstützten Dateien zum Verschlüsseln verfügbar. Teilen Sie eine Datei aus dem Finder oder exportieren Sie sie zuerst als Datei.";
 "shareext.openpgp_recipient" = "OpenPGP-Empfänger";
 "shareext.open_app_to_refresh_keys" = "Öffnen Sie PGP Client, um Empfängerschlüssel zu importieren oder zu aktualisieren, und versuchen Sie das Teilen erneut.";
+"shareext.helper_unavailable" = "Der Verschlüsselungshelfer ist nicht verfügbar. Installieren Sie PGP Client neu und versuchen Sie es erneut.";
 "shareext.recipients" = "Empfänger";
 "shareext.search_recipients" = "Empfänger suchen...";
 "shareext.select_recipients" = "Empfänger zum Verschlüsseln der geteilten Dateien auswählen";

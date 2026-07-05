@@ -1,5 +1,7 @@
 "shareext.cancel" = "Cancelar";
 "shareext.encrypt" = "Criptografar";
+"shareext.encrypting_files" = "Criptografando arquivos...";
+"shareext.encryption_failed" = "A criptografia falhou: %@";
 "shareext.encrypt_files" = "Criptografar arquivos";
 "shareext.files_to_encrypt" = "Arquivos para criptografar";
 "shareext.loading_files" = "Carregando arquivos compartilhados...";
@@ -7,6 +9,7 @@
 "shareext.no_supported_files" = "Não havia arquivos compatíveis disponíveis para criptografar. Compartilhe um arquivo pelo Finder ou exporte-o primeiro como arquivo.";
 "shareext.openpgp_recipient" = "Destinatário OpenPGP";
 "shareext.open_app_to_refresh_keys" = "Abra o PGP Client para importar ou atualizar as chaves dos destinatários e tente compartilhar novamente.";
+"shareext.helper_unavailable" = "O auxiliar de criptografia não está disponível. Reinstale o PGP Client e tente novamente.";
 "shareext.recipients" = "Destinatários";
 "shareext.search_recipients" = "Pesquisar destinatários...";
 "shareext.select_recipients" = "Selecione os destinatários para criptografar os arquivos compartilhados";

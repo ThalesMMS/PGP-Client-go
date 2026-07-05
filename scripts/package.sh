@@ -15,6 +15,8 @@ if [ -f "PGP Client.app/Contents/Info.plist" ]; then
   scripts/macos/add-services-plist.sh "PGP Client.app/Contents/Info.plist"
   mkdir -p "PGP Client.app/Contents/Resources"
   cp macos/PrivacyInfo.xcprivacy "PGP Client.app/Contents/Resources/PrivacyInfo.xcprivacy"
+  mkdir -p "PGP Client.app/Contents/Helpers"
+  go build -trimpath -o "PGP Client.app/Contents/Helpers/pgp-client-cli" ./cmd/pgp-client-cli
   if [ "$(uname -s)" = "Darwin" ]; then
     EXT_DIR=$(mktemp -d)
     trap 'rm -rf "$EXT_DIR"' EXIT

@@ -40,6 +40,35 @@ func TestSignReleaseDryRunSignsNestedExtensionsBeforeApp(t *testing.T) {
 	}
 }
 
+func TestSignReleaseDryRunSignsShareEncryptHelperBeforeApp(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	script := filepath.Join(root, "scripts", "macos", "sign-release.sh")
+	cmd := exec.Command("sh", script, "--dry-run", "--skip-notarization", "--app", app)
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), "MACOS_SIGN_IDENTITY=Developer ID Application: Test")
+	outputBytes, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("dry-run failed: %v\n%s", err, outputBytes)
+	}
+	output := string(outputBytes)
+
+	helper := filepath.Join(app, "Contents", "Helpers", "pgp-client-cli")
+	helperSign := "codesign --force --timestamp --options runtime --sign 'Developer ID Application: Test' '" + helper + "'"
+	appSign := "codesign --force --timestamp --options runtime --entitlements macos/entitlements/PGPClient.entitlements --sign 'Developer ID Application: Test' '" + app + "'"
+	helperIndex := strings.Index(output, helperSign)
+	if helperIndex == -1 {
+		t.Fatalf("dry-run output missing helper signing command:\n%s", output)
+	}
+	appIndex := strings.Index(output, appSign)
+	if appIndex == -1 {
+		t.Fatalf("dry-run output missing app signing command:\n%s", output)
+	}
+	if helperIndex > appIndex {
+		t.Fatalf("helper signing command appeared after app signing:\n%s", output)
+	}
+}
+
 func TestSignReleaseDryRunIncludesNotarizationWhenConfigured(t *testing.T) {
 	root := repoRoot(t)
 	app := fakeAppBundle(t)
@@ -119,6 +148,8 @@ func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T)
 		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share",
 		"grep -F com.thalesmms.pgpclientgo.share",
 		"test -s '" + filepath.Join(container, "keys.pgp") + "'",
+		"test -x '" + filepath.Join(app, "Contents", "Helpers", "pgp-client-cli") + "'",
+		"codesign --verify --strict --verbose=2 '" + filepath.Join(app, "Contents", "Helpers", "pgp-client-cli") + "'",
 	} {
 		if !strings.Contains(output, want) {
 			t.Fatalf("dry-run output missing %q:\n%s", want, output)
@@ -181,6 +212,28 @@ func TestValidatePackageRunsNativeHandoffRegressionTests(t *testing.T) {
 	}
 }
 
+func TestPackageScriptsEmbedShareEncryptHelper(t *testing.T) {
+	root := repoRoot(t)
+	for _, relative := range []string{
+		filepath.Join("scripts", "package.sh"),
+		filepath.Join("scripts", "macos", "validate-package.sh"),
+	} {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		script := string(data)
+		for _, want := range []string{
+			"Contents/Helpers",
+			"pgp-client-cli",
+		} {
+			if !strings.Contains(script, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestMakefileExposesSignedRuntimeValidationTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))
@@ -208,6 +261,13 @@ func repoRoot(t *testing.T) string {
 func fakeAppBundle(t *testing.T) string {
 	t.Helper()
 	app := filepath.Join(t.TempDir(), "PGP Client.app")
+	helper := filepath.Join(app, "Contents", "Helpers", "pgp-client-cli")
+	if err := os.MkdirAll(filepath.Dir(helper), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(helper, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	for _, target := range []string{"FinderSyncExtension", "QuickLookExtension", "ThumbnailExtension", "ShareExtension"} {
 		executable := filepath.Join(app, "Contents", "PlugIns", target+".appex", "Contents", "MacOS", target)
 		if err := os.MkdirAll(filepath.Dir(executable), 0o755); err != nil {

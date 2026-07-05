@@ -15,6 +15,7 @@ final class ShareViewController: NSViewController {
     private var selectedRecipientIDs = Set<String>()
     private var recipientSearchText = ""
     private var isLoadingFiles = true
+    private var isEncrypting = false
     private var errorMessage: String?
 
     private let rootStack = NSStackView()
@@ -112,6 +113,9 @@ final class ShareViewController: NSViewController {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 5
+        if isEncrypting {
+            stack.addArrangedSubview(row(primary: NSLocalizedString("shareext.encrypting_files", comment: "Share extension encrypting files state"), secondary: nil))
+        }
         for url in fileURLs {
             stack.addArrangedSubview(row(primary: url.lastPathComponent, secondary: fileSize(url)))
         }
@@ -550,11 +554,14 @@ final class ShareViewController: NSViewController {
     }
 
     private func refreshSelectionState() {
+        encryptButton.title = isEncrypting
+            ? NSLocalizedString("shareext.encrypting_files", comment: "Share extension encrypting files state")
+            : NSLocalizedString("shareext.encrypt", comment: "Share extension encrypt action")
         selectedCountLabel.stringValue = String.localizedStringWithFormat(
             NSLocalizedString("shareext.selected_count", comment: "Share extension selected recipient count"),
             selectedRecipientIDs.count
         )
-        encryptButton.isEnabled = errorMessage == nil && !isLoadingFiles && !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
+        encryptButton.isEnabled = !isEncrypting && errorMessage == nil && !isLoadingFiles && !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
     }
 
     @objc private func searchRecipients(_ sender: NSSearchField) {
@@ -570,8 +577,119 @@ final class ShareViewController: NSViewController {
             showError(NSLocalizedString("shareext.no_supported_files", comment: "Share extension no supported files error"))
             return
         }
-        writeShareHandoff()
-        openSharedFilesInContainingApp()
+        guard let helperURL = shareEncryptHelperURL(),
+              let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedConfiguration.appGroupIdentifier) else {
+            showError(NSLocalizedString("shareext.helper_unavailable", comment: "Share extension missing encryption helper error"))
+            return
+        }
+        let keysURL = container.appendingPathComponent(SharedConfiguration.sharedKeysFileName)
+        guard FileManager.default.isReadableFile(atPath: keysURL.path) else {
+            showError(NSLocalizedString("shareext.no_keys_available", comment: "Share extension no keys title"))
+            return
+        }
+
+        let files = fileURLs
+        let recipients = Array(selectedRecipientIDs).sorted()
+        isEncrypting = true
+        errorMessage = nil
+        render()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else {
+                return
+            }
+            do {
+                try self.encryptFilesInExtension(files: files, recipients: recipients, helperURL: helperURL, keysURL: keysURL, container: container)
+                DispatchQueue.main.async {
+                    self.extensionContext?.completeRequest(returningItems: nil)
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.isEncrypting = false
+                    let message = String.localizedStringWithFormat(
+                        NSLocalizedString("shareext.encryption_failed", comment: "Share extension encryption failed error"),
+                        error.localizedDescription
+                    )
+                    self.showError(message)
+                }
+            }
+        }
+    }
+
+    private func shareEncryptHelperURL() -> URL? {
+        let appContentsURL = Bundle.main.bundleURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let helperURL = appContentsURL
+            .appendingPathComponent("Helpers", isDirectory: true)
+            .appendingPathComponent(SharedConfiguration.shareHelperExecutableName)
+        guard FileManager.default.isExecutableFile(atPath: helperURL.path) else {
+            return nil
+        }
+        return helperURL
+    }
+
+    private func encryptFilesInExtension(files: [URL], recipients: [String], helperURL: URL, keysURL: URL, container: URL) throws {
+        let workDirectory = container
+            .appendingPathComponent("ShareEncryption", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: workDirectory, withIntermediateDirectories: true)
+        try Self.excludeFromBackups(workDirectory)
+        defer {
+            try? FileManager.default.removeItem(at: workDirectory)
+        }
+
+        for fileURL in files {
+            let stagedInput = workDirectory.appendingPathComponent("\(UUID().uuidString)-\(Self.sanitizedFileName(fileURL.lastPathComponent))")
+            let stagedOutput = stagedInput.appendingPathExtension("gpg")
+            try FileManager.default.copyItem(at: fileURL, to: stagedInput)
+            try runShareEncryptHelper(helperURL: helperURL, keysURL: keysURL, recipients: recipients, inputURL: stagedInput, outputURL: stagedOutput)
+            let finalOutput = try encryptedOutputURL(for: fileURL)
+            try FileManager.default.copyItem(at: stagedOutput, to: finalOutput)
+        }
+    }
+
+    private func runShareEncryptHelper(helperURL: URL, keysURL: URL, recipients: [String], inputURL: URL, outputURL: URL) throws {
+        let process = Process()
+        process.executableURL = helperURL
+        var arguments = [
+            "share-encrypt",
+            "--keys",
+            keysURL.path,
+        ]
+        for recipient in recipients {
+            arguments.append("--recipient")
+            arguments.append(recipient)
+        }
+        arguments.append(inputURL.path)
+        arguments.append(outputURL.path)
+        process.arguments = arguments
+
+        let standardError = Pipe()
+        process.standardError = standardError
+        process.standardOutput = Pipe()
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            let data = standardError.fileHandleForReading.readDataToEndOfFile()
+            let message = String(data: data, encoding: .utf8)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let message, !message.isEmpty {
+                throw ShareEncryptionError.helperFailed(message)
+            }
+            throw ShareEncryptionError.helperFailed("exit \(process.terminationStatus)")
+        }
+    }
+
+    private func encryptedOutputURL(for fileURL: URL) throws -> URL {
+        let directory = fileURL.deletingLastPathComponent()
+        let baseName = "\(fileURL.lastPathComponent).gpg"
+        var candidate = directory.appendingPathComponent(baseName)
+        var suffix = 2
+        while FileManager.default.fileExists(atPath: candidate.path) {
+            candidate = directory.appendingPathComponent("\(fileURL.lastPathComponent) \(suffix).gpg")
+            suffix += 1
+        }
+        return candidate
     }
 
     private func writeShareHandoff() {
@@ -630,6 +748,17 @@ private struct ShareHandoff: Encodable {
     let files: [String]
     let recipients: [String]
     let createdAt: Date
+}
+
+private enum ShareEncryptionError: LocalizedError {
+    case helperFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .helperFailed(let message):
+            return message
+        }
+    }
 }
 
 private struct SharedRecipient {
