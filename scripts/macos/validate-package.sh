@@ -1,0 +1,69 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "$(uname -s)" != "Darwin" ]; then
+  echo "macOS package validation must run on macOS" >&2
+  exit 1
+fi
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+cd "$ROOT"
+
+TMP_BIN=${TMPDIR:-/tmp}/pgp-client-macos-validate
+APP_TOML=cmd/pgp-client/FyneApp.toml
+APP_TOML_BACKUP=$(mktemp)
+cp "$APP_TOML" "$APP_TOML_BACKUP"
+
+cleanup() {
+  rm -f "$TMP_BIN"
+  cp "$APP_TOML_BACKUP" "$APP_TOML"
+  rm -f "$APP_TOML_BACKUP"
+}
+trap cleanup EXIT
+
+go test -count=1 ./internal/ui
+go test -count=1 -tags ci ./internal/pgp -run TestSharedPublicKeyProjection
+go build -trimpath -o "$TMP_BIN" ./cmd/pgp-client
+
+scripts/package.sh
+
+APP_BUNDLE=${APP_BUNDLE:-PGP Client.app}
+PLIST="$APP_BUNDLE/Contents/Info.plist"
+PLISTBUDDY=/usr/libexec/PlistBuddy
+
+if [ ! -f "$PLIST" ]; then
+  echo "missing packaged Info.plist at $PLIST" >&2
+  exit 1
+fi
+if [ ! -x "$PLISTBUDDY" ]; then
+  echo "missing PlistBuddy at $PLISTBUDDY" >&2
+  exit 1
+fi
+
+assert_service() {
+  index=$1
+  message=$2
+  label=$3
+
+  actual_message=$("$PLISTBUDDY" -c "Print :NSServices:$index:NSMessage" "$PLIST")
+  actual_label=$("$PLISTBUDDY" -c "Print :NSServices:$index:NSMenuItem:default" "$PLIST")
+  send_type=$("$PLISTBUDDY" -c "Print :NSServices:$index:NSSendTypes:0" "$PLIST")
+  return_type=$("$PLISTBUDDY" -c "Print :NSServices:$index:NSReturnTypes:0" "$PLIST")
+
+  if [ "$actual_message" != "$message" ]; then
+    echo "service $index message = $actual_message, want $message" >&2
+    exit 1
+  fi
+  if [ "$actual_label" != "$label" ]; then
+    echo "service $index label = $actual_label, want $label" >&2
+    exit 1
+  fi
+  if [ "$send_type" != "NSStringPboardType" ] || [ "$return_type" != "NSStringPboardType" ]; then
+    echo "service $index has unexpected pasteboard types: send=$send_type return=$return_type" >&2
+    exit 1
+  fi
+}
+
+assert_service 0 encryptService "Encrypt with PGP Client"
+assert_service 1 decryptService "Decrypt with PGP Client"
+assert_service 2 signService "Sign with PGP Client"

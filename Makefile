@@ -2,7 +2,7 @@ APP := pgp-client
 CLI := pgp-client-cli
 FYNE := go run fyne.io/tools/cmd/fyne@v1.7.2
 
-.PHONY: all fmt test test-race vet build build-desktop build-cli build-ci run package clean
+.PHONY: all fmt test test-race vet build build-desktop build-cli build-ci run package validate-macos clean
 
 all: test vet build
 
@@ -38,6 +38,9 @@ run:
 
 package:
 	scripts/package.sh
+
+validate-macos:
+	scripts/macos/validate-package.sh
 
 clean:
 	rm -rf bin dist build coverage.out

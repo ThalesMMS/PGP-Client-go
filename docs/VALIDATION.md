@@ -28,3 +28,13 @@ A CLI smoke test was also run with an isolated configuration directory:
 The suite also covers correct recipient selection during streaming decryption, symmetric files without attempts to unlock unrelated keys, fallback after a stale vault secret, generation rollback when the vault fails and routing of files received by the GUI.
 
 The native Linux GUI link was not run in this container because OpenGL/X11 development headers were unavailable. Fyne's `ci` tag validates all UI composition with the in-memory driver, including rendering the five pages. For distribution, run `make build` and `make package` on a system with the native dependencies described in the README.
+
+On macOS, run the native package gate before distribution:
+
+```bash
+make validate-macos
+```
+
+That command compiles the non-`ci` AppKit bridge, runs the shared public-key
+projection regression tests, packages `PGP Client.app`, and verifies the
+generated `NSServices` entries for selected-text Encrypt, Decrypt and Sign.

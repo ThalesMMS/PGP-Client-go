@@ -72,7 +72,7 @@ Status values:
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, but no Developer ID signing, notarization, App Store metadata or extension embedding pipeline. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. Apple privacy manifests remain not applicable until a native App Store target or extension bundle exists. |
-| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. It has no native-extension or macOS App Store release-gate coverage. |
+| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. A macOS package gate compiles the non-`ci` AppKit bridge, packages the app and verifies Services metadata. It still has no native-extension or macOS App Store release-gate coverage. |
 
 ## Highest-Value Parity Gaps
 
@@ -119,6 +119,7 @@ Go/Fyne app:
 - `internal/ui/workflow_state.go`
 - `internal/ui/settings.go`
 - `scripts/macos/add-services-plist.sh`
+- `scripts/macos/validate-package.sh`
 - `scripts/hardcoded-ui-strings.allowlist`
 - `tools/check-hardcoded-ui-strings/main.go`
 
