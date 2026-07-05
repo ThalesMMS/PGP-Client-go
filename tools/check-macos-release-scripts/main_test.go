@@ -1891,9 +1891,9 @@ require (
 	github.com/ProtonMail/gopenpgp/v3 v3.4.1
 	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/crypto v0.45.0
-	golang.org/x/image v0.41.0
-	golang.org/x/net v0.47.0
+		golang.org/x/crypto v0.51.0
+		golang.org/x/image v0.41.0
+		golang.org/x/net v0.55.0
 )
 `
 	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte(goMod), 0o644); err != nil {
@@ -1905,9 +1905,9 @@ github.com/ProtonMail/go-crypto v1.4.1 h1:test
 github.com/ProtonMail/gopenpgp/v3 v3.4.1 h1:test
 github.com/cloudflare/circl v1.6.3 h1:test
 github.com/zalando/go-keyring v0.2.8 h1:test
-golang.org/x/crypto v0.45.0 h1:test
+golang.org/x/crypto v0.51.0 h1:test
 golang.org/x/image v0.41.0 h1:test
-golang.org/x/net v0.47.0 h1:test
+golang.org/x/net v0.55.0 h1:test
 `
 	if err := os.WriteFile(filepath.Join(root, "go.sum"), []byte(goSum), 0o644); err != nil {
 		t.Fatal(err)
@@ -1924,9 +1924,9 @@ golang.org/x/net v0.47.0 h1:test
 | ` + "`github.com/ProtonMail/gopenpgp/v3`" + ` | ` + "`v3.4.1`" + ` | MIT License | High-level OpenPGP operations |
 | ` + "`github.com/cloudflare/circl`" + ` | ` + "`v1.6.3`" + ` | BSD 3-Clause License | X25519/ECC support |
 | ` + "`github.com/zalando/go-keyring`" + ` | ` + "`v0.2.8`" + ` | MIT License | Platform credential vault integration |
-| ` + "`golang.org/x/crypto`" + ` | ` + "`v0.45.0`" + ` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| ` + "`golang.org/x/crypto`" + ` | ` + "`v0.51.0`" + ` | BSD 3-Clause License | Argon2id and PBKDF2 |
 | ` + "`golang.org/x/image`" + ` | ` + "`v0.41.0`" + ` | BSD 3-Clause License | Image decoding and rendering support |
-| ` + "`golang.org/x/net`" + ` | ` + "`v0.47.0`" + ` | BSD 3-Clause License | Networking support |
+| ` + "`golang.org/x/net`" + ` | ` + "`v0.55.0`" + ` | BSD 3-Clause License | Networking support |
 `
 	if mutateNotice != nil {
 		notice = mutateNotice(notice)
