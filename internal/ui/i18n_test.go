@@ -2,7 +2,12 @@
 
 package ui
 
-import "testing"
+import (
+	"os"
+	"regexp"
+	"sort"
+	"testing"
+)
 
 func TestLocalizeUsesConfiguredCatalogsAndFallsBackToEnglish(t *testing.T) {
 	if got := localize("pt-BR", textNavKeyring); got != "Chaves" {
@@ -49,6 +54,42 @@ func TestLocalizationCatalogsHaveMatchingKeys(t *testing.T) {
 			if _, ok := englishText[key]; !ok {
 				t.Fatalf("%s catalog has extra key %q", language, key)
 			}
+		}
+	}
+}
+
+func TestNonEnglishOverrideCatalogsAvoidEnglishFallbacks(t *testing.T) {
+	source, err := os.ReadFile("i18n.go")
+	if err != nil {
+		t.Fatalf("read i18n.go: %v", err)
+	}
+
+	keyMatches := regexp.MustCompile(`(?m)^\s*(text\w+)\s+=\s+"[^"]+"`).FindAllStringSubmatch(string(source), -1)
+	keys := make([]string, 0, len(keyMatches))
+	for _, match := range keyMatches {
+		keys = append(keys, match[1])
+	}
+
+	entryPattern := regexp.MustCompile(`(?m)^\s*(text\w+)\s*:`)
+	for _, catalogName := range []string{"germanText", "spanishText", "frenchText", "simplifiedChineseText"} {
+		bodyPattern := regexp.MustCompile(`(?s)var ` + catalogName + ` = mergedText\(map\[string\]string\{(.*?)\n\}\)`)
+		bodyMatch := bodyPattern.FindStringSubmatch(string(source))
+		if bodyMatch == nil {
+			t.Fatalf("missing %s override catalog", catalogName)
+		}
+		entries := map[string]bool{}
+		for _, match := range entryPattern.FindAllStringSubmatch(bodyMatch[1], -1) {
+			entries[match[1]] = true
+		}
+		var missing []string
+		for _, key := range keys {
+			if !entries[key] {
+				missing = append(missing, key)
+			}
+		}
+		if len(missing) > 0 {
+			sort.Strings(missing)
+			t.Fatalf("%s falls back to English for %d key(s): %v", catalogName, len(missing), missing)
 		}
 	}
 }
@@ -1005,6 +1046,143 @@ func TestNonEnglishRevocationSurfaceUsesLocalizedCatalogs(t *testing.T) {
 			textRevocationManageTitle:   "管理吊销",
 			textRevocationGenerateCert:  "生成证书",
 			textRevocationApplyCert:     "应用证书",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
+func TestNonEnglishSharedChromeUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textAppTitle:                "PGP Client",
+			textStatusFailed:            "Fehlgeschlagen: %s",
+			textStatusCanceled:          "Abgebrochen",
+			textStatusLockedManual:      "Sensible Sitzung gesperrt",
+			textStatusLockedBackground:  "Sensible Sitzung gesperrt, nachdem die App in den Hintergrund gewechselt ist",
+			textStatusLockedSystem:      "Sensible Sitzung nach Systemruhezustand oder Sitzungswechsel gesperrt",
+			textStatusInvalidFile:       "Ungültige Datei: %s",
+			textStatusImportingKey:      "Schlüssel wird importiert...",
+			textStatusKeyImportedFrom:   "Schlüssel importiert von %s",
+			textStatusSignatureReceived: "Signatur empfangen: %s",
+			textStatusFileReceived:      "Datei empfangen: %s",
+			textFilePickerChoose:        "Auswählen...",
+			textPassphraseRemember:      "Im Systemtresor speichern",
+			textPassphraseUnlockLabel:   "%s entsperren",
+			textAboutTitle:              "Über",
+			textAboutClose:              "Schließen",
+			textAboutBody: `# PGP Client
+
+Plattformübergreifender OpenPGP-Client in Go/Fyne.
+
+- RSA-2048/3072/4096-Schlüssel
+- Verschlüsselung, Entschlüsselung, Signatur und Prüfung
+- System-Anmeldedatentresor und Sitzungscache
+- Backup mit Argon2id + AES-256-GCM
+- HKP/HKPS-Server
+
+Unabhängige Implementierung, inspiriert von der visuellen Organisation von MacPGP.`,
+			textSettingsSaved: "Einstellungen gespeichert",
+		},
+		"es": {
+			textAppTitle:                "PGP Client",
+			textStatusFailed:            "Falló: %s",
+			textStatusCanceled:          "Cancelado",
+			textStatusLockedManual:      "Sesión sensible bloqueada",
+			textStatusLockedBackground:  "Sesión sensible bloqueada después de pasar la aplicación a segundo plano",
+			textStatusLockedSystem:      "Sesión sensible bloqueada después de suspensión del sistema o cambio de sesión",
+			textStatusInvalidFile:       "Archivo inválido: %s",
+			textStatusImportingKey:      "Importando clave...",
+			textStatusKeyImportedFrom:   "Clave importada de %s",
+			textStatusSignatureReceived: "Firma recibida: %s",
+			textStatusFileReceived:      "Archivo recibido: %s",
+			textFilePickerChoose:        "Elegir...",
+			textPassphraseRemember:      "Guardar en el almacén del sistema",
+			textPassphraseUnlockLabel:   "Desbloquear %s",
+			textAboutTitle:              "Acerca de",
+			textAboutClose:              "Cerrar",
+			textAboutBody: `# PGP Client
+
+Cliente OpenPGP multiplataforma en Go/Fyne.
+
+- Claves RSA 2048/3072/4096
+- Cifrado, descifrado, firma y verificación
+- Almacén de credenciales del sistema y caché de sesión
+- Copia de seguridad Argon2id + AES-256-GCM
+- Servidores HKP/HKPS
+
+Implementación independiente inspirada en la organización visual de MacPGP.`,
+			textSettingsSaved: "Preferencias guardadas",
+		},
+		"fr": {
+			textAppTitle:                "PGP Client",
+			textStatusFailed:            "Échec: %s",
+			textStatusCanceled:          "Annulé",
+			textStatusLockedManual:      "Session sensible verrouillée",
+			textStatusLockedBackground:  "Session sensible verrouillée après passage de l'application en arrière-plan",
+			textStatusLockedSystem:      "Session sensible verrouillée après veille du système ou changement de session",
+			textStatusInvalidFile:       "Fichier invalide: %s",
+			textStatusImportingKey:      "Importation de la clé...",
+			textStatusKeyImportedFrom:   "Clé importée depuis %s",
+			textStatusSignatureReceived: "Signature reçue: %s",
+			textStatusFileReceived:      "Fichier reçu: %s",
+			textFilePickerChoose:        "Choisir...",
+			textPassphraseRemember:      "Enregistrer dans le coffre système",
+			textPassphraseUnlockLabel:   "Déverrouiller %s",
+			textAboutTitle:              "À propos",
+			textAboutClose:              "Fermer",
+			textAboutBody: `# PGP Client
+
+Client OpenPGP multiplateforme en Go/Fyne.
+
+- Clés RSA 2048/3072/4096
+- Chiffrement, déchiffrement, signature et vérification
+- Coffre d'identifiants système et cache de session
+- Sauvegarde Argon2id + AES-256-GCM
+- Serveurs HKP/HKPS
+
+Implémentation indépendante inspirée de l'organisation visuelle de MacPGP.`,
+			textSettingsSaved: "Préférences enregistrées",
+		},
+		"zh-Hans": {
+			textAppTitle:                "PGP Client",
+			textStatusFailed:            "失败：%s",
+			textStatusCanceled:          "已取消",
+			textStatusLockedManual:      "敏感会话已锁定",
+			textStatusLockedBackground:  "应用进入后台后已锁定敏感会话",
+			textStatusLockedSystem:      "系统睡眠或会话切换后已锁定敏感会话",
+			textStatusInvalidFile:       "无效文件：%s",
+			textStatusImportingKey:      "正在导入密钥...",
+			textStatusKeyImportedFrom:   "密钥已从 %s 导入",
+			textStatusSignatureReceived: "收到签名：%s",
+			textStatusFileReceived:      "收到文件：%s",
+			textFilePickerChoose:        "选择...",
+			textPassphraseRemember:      "存储在系统保险库",
+			textPassphraseUnlockLabel:   "解锁 %s",
+			textAboutTitle:              "关于",
+			textAboutClose:              "关闭",
+			textAboutBody: `# PGP Client
+
+使用 Go/Fyne 构建的跨平台 OpenPGP 客户端。
+
+- RSA 2048/3072/4096 密钥
+- 加密、解密、签名和验证
+- 系统凭据保险库和会话缓存
+- Argon2id + AES-256-GCM 备份
+- HKP/HKPS 服务器
+
+受 MacPGP 视觉组织启发的独立实现。`,
+			textSettingsSaved: "偏好设置已保存",
 		},
 	}
 

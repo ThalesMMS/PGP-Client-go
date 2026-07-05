@@ -1037,6 +1037,7 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 }
 
 var germanText = mergedText(map[string]string{
+	textAppTitle:                "PGP Client",
 	textAppSubtitle:             "OpenPGP-Werkzeugkasten",
 	textSidebarKeys:             "SCHLÜSSEL",
 	textSidebarActions:          "AKTIONEN",
@@ -1062,10 +1063,35 @@ var germanText = mergedText(map[string]string{
 	textMenuAbout:               "Über PGP Client",
 	textStatusReady:             "Bereit",
 	textStatusReveal:            "Anzeigen",
+	textStatusFailed:            "Fehlgeschlagen: %s",
+	textStatusCanceled:          "Abgebrochen",
+	textStatusLockedManual:      "Sensible Sitzung gesperrt",
+	textStatusLockedBackground:  "Sensible Sitzung gesperrt, nachdem die App in den Hintergrund gewechselt ist",
+	textStatusLockedSystem:      "Sensible Sitzung nach Systemruhezustand oder Sitzungswechsel gesperrt",
+	textStatusInvalidFile:       "Ungültige Datei: %s",
+	textStatusImportingKey:      "Schlüssel wird importiert...",
+	textStatusKeyImportedFrom:   "Schlüssel importiert von %s",
+	textStatusSignatureReceived: "Signatur empfangen: %s",
+	textStatusFileReceived:      "Datei empfangen: %s",
 	textActionCancel:            "Abbrechen",
+	textFilePickerChoose:        "Auswählen...",
+	textAboutTitle:              "Über",
+	textAboutClose:              "Schließen",
+	textAboutBody: `# PGP Client
+
+Plattformübergreifender OpenPGP-Client in Go/Fyne.
+
+- RSA-2048/3072/4096-Schlüssel
+- Verschlüsselung, Entschlüsselung, Signatur und Prüfung
+- System-Anmeldedatentresor und Sitzungscache
+- Backup mit Argon2id + AES-256-GCM
+- HKP/HKPS-Server
+
+Unabhängige Implementierung, inspiriert von der visuellen Organisation von MacPGP.`,
 	textSettingsTitle:           "Einstellungen",
 	textSettingsSave:            "Speichern",
 	textSettingsCancel:          "Abbrechen",
+	textSettingsSaved:           "Einstellungen gespeichert",
 	textSettingsGeneral:         "Allgemein",
 	textSettingsLanguage:        "Sprache",
 	textSettingsEncryption:      "Verschlüsselung",
@@ -1240,6 +1266,8 @@ var germanText = mergedText(map[string]string{
 	textClipboardEncrypted:      "Zwischenablage verschlüsselt",
 	textClipboardDecrypted:      "Zwischenablage entschlüsselt",
 	textPassphrasePlaceholder:   "Passphrase",
+	textPassphraseRemember:      "Im Systemtresor speichern",
+	textPassphraseUnlockLabel:   "%s entsperren",
 	textPassphraseRequired:      "Passphrase erforderlich",
 	textPassphraseUnlock:        "Entsperren",
 	textSignatureValid:          "Gültige Signatur",
@@ -1357,6 +1385,7 @@ var germanText = mergedText(map[string]string{
 })
 
 var spanishText = mergedText(map[string]string{
+	textAppTitle:                "PGP Client",
 	textAppSubtitle:             "Herramientas OpenPGP",
 	textSidebarKeys:             "CLAVES",
 	textSidebarActions:          "OPERACIONES",
@@ -1382,10 +1411,35 @@ var spanishText = mergedText(map[string]string{
 	textMenuAbout:               "Acerca de PGP Client",
 	textStatusReady:             "Listo",
 	textStatusReveal:            "Mostrar",
+	textStatusFailed:            "Falló: %s",
+	textStatusCanceled:          "Cancelado",
+	textStatusLockedManual:      "Sesión sensible bloqueada",
+	textStatusLockedBackground:  "Sesión sensible bloqueada después de pasar la aplicación a segundo plano",
+	textStatusLockedSystem:      "Sesión sensible bloqueada después de suspensión del sistema o cambio de sesión",
+	textStatusInvalidFile:       "Archivo inválido: %s",
+	textStatusImportingKey:      "Importando clave...",
+	textStatusKeyImportedFrom:   "Clave importada de %s",
+	textStatusSignatureReceived: "Firma recibida: %s",
+	textStatusFileReceived:      "Archivo recibido: %s",
 	textActionCancel:            "Cancelar",
+	textFilePickerChoose:        "Elegir...",
+	textAboutTitle:              "Acerca de",
+	textAboutClose:              "Cerrar",
+	textAboutBody: `# PGP Client
+
+Cliente OpenPGP multiplataforma en Go/Fyne.
+
+- Claves RSA 2048/3072/4096
+- Cifrado, descifrado, firma y verificación
+- Almacén de credenciales del sistema y caché de sesión
+- Copia de seguridad Argon2id + AES-256-GCM
+- Servidores HKP/HKPS
+
+Implementación independiente inspirada en la organización visual de MacPGP.`,
 	textSettingsTitle:           "Preferencias",
 	textSettingsSave:            "Guardar",
 	textSettingsCancel:          "Cancelar",
+	textSettingsSaved:           "Preferencias guardadas",
 	textSettingsGeneral:         "General",
 	textSettingsLanguage:        "Idioma",
 	textSettingsEncryption:      "Cifrado",
@@ -1560,6 +1614,8 @@ var spanishText = mergedText(map[string]string{
 	textClipboardEncrypted:      "Portapapeles cifrado",
 	textClipboardDecrypted:      "Portapapeles descifrado",
 	textPassphrasePlaceholder:   "Contraseña",
+	textPassphraseRemember:      "Guardar en el almacén del sistema",
+	textPassphraseUnlockLabel:   "Desbloquear %s",
 	textPassphraseRequired:      "Contraseña requerida",
 	textPassphraseUnlock:        "Desbloquear",
 	textSignatureValid:          "Firma válida",
@@ -1677,6 +1733,7 @@ var spanishText = mergedText(map[string]string{
 })
 
 var frenchText = mergedText(map[string]string{
+	textAppTitle:                "PGP Client",
 	textAppSubtitle:             "Boîte à outils OpenPGP",
 	textSidebarKeys:             "CLÉS",
 	textSidebarActions:          "OPÉRATIONS",
@@ -1702,10 +1759,35 @@ var frenchText = mergedText(map[string]string{
 	textMenuAbout:               "À propos de PGP Client",
 	textStatusReady:             "Prêt",
 	textStatusReveal:            "Afficher",
+	textStatusFailed:            "Échec: %s",
+	textStatusCanceled:          "Annulé",
+	textStatusLockedManual:      "Session sensible verrouillée",
+	textStatusLockedBackground:  "Session sensible verrouillée après passage de l'application en arrière-plan",
+	textStatusLockedSystem:      "Session sensible verrouillée après veille du système ou changement de session",
+	textStatusInvalidFile:       "Fichier invalide: %s",
+	textStatusImportingKey:      "Importation de la clé...",
+	textStatusKeyImportedFrom:   "Clé importée depuis %s",
+	textStatusSignatureReceived: "Signature reçue: %s",
+	textStatusFileReceived:      "Fichier reçu: %s",
 	textActionCancel:            "Annuler",
+	textFilePickerChoose:        "Choisir...",
+	textAboutTitle:              "À propos",
+	textAboutClose:              "Fermer",
+	textAboutBody: `# PGP Client
+
+Client OpenPGP multiplateforme en Go/Fyne.
+
+- Clés RSA 2048/3072/4096
+- Chiffrement, déchiffrement, signature et vérification
+- Coffre d'identifiants système et cache de session
+- Sauvegarde Argon2id + AES-256-GCM
+- Serveurs HKP/HKPS
+
+Implémentation indépendante inspirée de l'organisation visuelle de MacPGP.`,
 	textSettingsTitle:           "Préférences",
 	textSettingsSave:            "Enregistrer",
 	textSettingsCancel:          "Annuler",
+	textSettingsSaved:           "Préférences enregistrées",
 	textSettingsGeneral:         "Général",
 	textSettingsLanguage:        "Langue",
 	textSettingsEncryption:      "Chiffrement",
@@ -1880,6 +1962,8 @@ var frenchText = mergedText(map[string]string{
 	textClipboardEncrypted:      "Presse-papiers chiffré",
 	textClipboardDecrypted:      "Presse-papiers déchiffré",
 	textPassphrasePlaceholder:   "Phrase secrète",
+	textPassphraseRemember:      "Enregistrer dans le coffre système",
+	textPassphraseUnlockLabel:   "Déverrouiller %s",
 	textPassphraseRequired:      "Phrase secrète requise",
 	textPassphraseUnlock:        "Déverrouiller",
 	textSignatureValid:          "Signature valide",
@@ -1997,6 +2081,7 @@ var frenchText = mergedText(map[string]string{
 })
 
 var simplifiedChineseText = mergedText(map[string]string{
+	textAppTitle:                "PGP Client",
 	textAppSubtitle:             "OpenPGP 工具箱",
 	textSidebarKeys:             "密钥",
 	textSidebarActions:          "操作",
@@ -2022,10 +2107,35 @@ var simplifiedChineseText = mergedText(map[string]string{
 	textMenuAbout:               "关于 PGP Client",
 	textStatusReady:             "就绪",
 	textStatusReveal:            "显示",
+	textStatusFailed:            "失败：%s",
+	textStatusCanceled:          "已取消",
+	textStatusLockedManual:      "敏感会话已锁定",
+	textStatusLockedBackground:  "应用进入后台后已锁定敏感会话",
+	textStatusLockedSystem:      "系统睡眠或会话切换后已锁定敏感会话",
+	textStatusInvalidFile:       "无效文件：%s",
+	textStatusImportingKey:      "正在导入密钥...",
+	textStatusKeyImportedFrom:   "密钥已从 %s 导入",
+	textStatusSignatureReceived: "收到签名：%s",
+	textStatusFileReceived:      "收到文件：%s",
 	textActionCancel:            "取消",
+	textFilePickerChoose:        "选择...",
+	textAboutTitle:              "关于",
+	textAboutClose:              "关闭",
+	textAboutBody: `# PGP Client
+
+使用 Go/Fyne 构建的跨平台 OpenPGP 客户端。
+
+- RSA 2048/3072/4096 密钥
+- 加密、解密、签名和验证
+- 系统凭据保险库和会话缓存
+- Argon2id + AES-256-GCM 备份
+- HKP/HKPS 服务器
+
+受 MacPGP 视觉组织启发的独立实现。`,
 	textSettingsTitle:           "偏好设置",
 	textSettingsSave:            "保存",
 	textSettingsCancel:          "取消",
+	textSettingsSaved:           "偏好设置已保存",
 	textSettingsGeneral:         "通用",
 	textSettingsLanguage:        "语言",
 	textSettingsEncryption:      "加密",
@@ -2200,6 +2310,8 @@ var simplifiedChineseText = mergedText(map[string]string{
 	textClipboardEncrypted:      "剪贴板已加密",
 	textClipboardDecrypted:      "剪贴板已解密",
 	textPassphrasePlaceholder:   "密码短语",
+	textPassphraseRemember:      "存储在系统保险库",
+	textPassphraseUnlockLabel:   "解锁 %s",
 	textPassphraseRequired:      "需要密码短语",
 	textPassphraseUnlock:        "解锁",
 	textSignatureValid:          "签名有效",
