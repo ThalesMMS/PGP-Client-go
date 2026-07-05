@@ -13,19 +13,20 @@ This app currently ships as:
 
 - a Fyne desktop GUI;
 - a `pgp-client-cli` command-line tool;
-- optional platform packaging produced by the local build scripts.
+- optional platform packaging produced by the local build scripts;
+- unsigned embedded macOS extension bundles when packaging on macOS.
 
 It does not currently ship:
 
-- embedded Apple App Extension targets;
+- signed Apple App Extension targets;
 - a signed App Group container;
 - App Store Connect metadata;
 - submitted Apple `PrivacyInfo.xcprivacy` manifests.
 
 Native extension scaffold files under `macos/extensions/` include draft
-`PrivacyInfo.xcprivacy` manifests. If an App Store target or embedded native
-extension bundle is added later, review those target-specific manifests and rerun
-this audit before submission.
+`PrivacyInfo.xcprivacy` manifests that are copied into the unsigned bundles. If
+an App Store target or signed native extension bundle is added later, review
+those target-specific manifests and rerun this audit before submission.
 
 ## Data Flow Audit
 
@@ -65,12 +66,13 @@ server configuration and the store's collection definition.
 ## Privacy Manifests
 
 Apple `PrivacyInfo.xcprivacy` scaffold files exist for the native extension
-surfaces under `macos/extensions/`, but no submitted App Store bundle is produced
-by the current build scripts.
+surfaces under `macos/extensions/` and are copied into unsigned extension bundles
+during macOS packaging, but no submitted App Store bundle is produced by the
+current build scripts.
 
-If the project adds a native macOS App Store target or embeds the scaffolded
-extension bundles, privacy manifests should be reviewed for every submitted
-bundle. At minimum, reassess:
+If the project adds a native macOS App Store target or signed extension release,
+privacy manifests should be reviewed for every submitted bundle. At minimum,
+reassess:
 
 - file metadata access in GUI file pickers, reveal actions and any future preview
   surfaces;

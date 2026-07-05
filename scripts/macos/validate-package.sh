@@ -55,6 +55,13 @@ if [ ! -x "$PLISTBUDDY" ]; then
   exit 1
 fi
 
+for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
+  if [ ! -f "$APP_BUNDLE/Contents/PlugIns/$target.appex/Contents/MacOS/$target" ]; then
+    echo "packaged app is missing embedded extension $target" >&2
+    exit 1
+  fi
+done
+
 assert_service() {
   index=$1
   message=$2

@@ -13,4 +13,12 @@ fi
 
 if [ -f "PGP Client.app/Contents/Info.plist" ]; then
   scripts/macos/add-services-plist.sh "PGP Client.app/Contents/Info.plist"
+  if [ "$(uname -s)" = "Darwin" ]; then
+    EXT_DIR=$(mktemp -d)
+    trap 'rm -rf "$EXT_DIR"' EXIT
+    scripts/macos/build-extensions.sh "$EXT_DIR"
+    mkdir -p "PGP Client.app/Contents/PlugIns"
+    rm -rf "PGP Client.app/Contents/PlugIns"/*.appex
+    cp -R "$EXT_DIR"/*.appex "PGP Client.app/Contents/PlugIns/"
+  fi
 fi

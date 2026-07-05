@@ -86,6 +86,6 @@ Finder Sync, Quick Look, Thumbnail and Share Extension are separate bundles load
 - `ThumbnailExtension`
 - `ShareExtension`
 
-The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shared` and custom content type identifiers for encrypted and armored OpenPGP files. `scripts/macos/build-extensions.sh` compiles unsigned `.appex` bundles under `build/macos-extensions` by default. `make validate-macos` checks the extension manifests, Swift-typechecks the source stubs and builds those unsigned bundles in a temporary directory.
+The scaffold uses the app group identifier `group.com.thalesmms.pgpclientgo.shared` and custom content type identifiers for encrypted and armored OpenPGP files. `scripts/macos/build-extensions.sh` compiles unsigned `.appex` bundles under `build/macos-extensions` by default. `scripts/package.sh` embeds those bundles into `PGP Client.app/Contents/PlugIns` when packaging on macOS. `make validate-macos` checks the extension manifests, Swift-typechecks the source stubs, builds the unsigned bundles and verifies they are present in the packaged app.
 
-The remaining work is to embed and sign those bundles inside the app package, add release signing/notarization settings, and validate runtime behavior under macOS sandboxing. The Fyne GUI and Go binary do not embed app-extension bundles automatically.
+The remaining work is to sign those bundles with the app package, add release signing/notarization settings, and validate runtime behavior under macOS sandboxing.
