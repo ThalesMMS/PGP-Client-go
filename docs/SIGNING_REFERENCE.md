@@ -50,6 +50,21 @@ the containing app. It also checks that the notarytool, stapler and Gatekeeper
 assessment commands are emitted when a notary profile is configured, including
 the DMG creation and DMG assessment branch.
 
+After signing a candidate, run the runtime gate:
+
+```bash
+make validate-macos-runtime
+```
+
+For isolated validation of the shared projection path, pass the App Group
+container explicitly:
+
+```bash
+scripts/macos/validate-signed-runtime.sh \
+  --app "PGP Client.app" \
+  --shared-container "$HOME/Library/Group Containers/group.com.thalesmms.pgpclientgo.shared"
+```
+
 ## Signing
 
 Create the package:
@@ -86,12 +101,13 @@ Use `--dry-run` to inspect commands without requiring a certificate:
 ```bash
 MACOS_SIGN_IDENTITY="Developer ID Application: Example Team (TEAMID)" \
   scripts/macos/sign-release.sh --dry-run --skip-notarization
+scripts/macos/validate-signed-runtime.sh --dry-run --app "PGP Client.app"
 ```
 
 ## Remaining Release Work
 
-This script covers the Developer ID app and DMG handoff path. It does not yet
-produce App Store Connect metadata, validate provisioning profiles, upload an
-App Store archive, or prove extension/App Group behavior in a signed runtime
-session. Those remain release-blocking checks before claiming full MacPGP
-distribution parity.
+The scripts cover the Developer ID app and DMG handoff path plus a signed
+runtime validation gate. They do not yet produce App Store Connect metadata,
+validate provisioning profiles, upload an App Store archive, or provide evidence
+from an actually credential-signed runtime session. Those remain
+release-blocking checks before claiming full MacPGP distribution parity.

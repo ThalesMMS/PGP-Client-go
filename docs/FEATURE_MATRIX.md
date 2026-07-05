@@ -65,24 +65,24 @@ Status values:
 | Quick Look extension | Metadata-only encrypted-file preview | Partial | Go now has a Quick Look preview extension scaffold with metadata-only localized source, Info.plist, privacy manifest, App Group entitlement and supported OpenPGP content types; macOS packaging builds an unsigned `.appex` and embeds it under `Contents/PlugIns`. It is not yet signed or runtime-validated under Quick Look. |
 | Thumbnail extension | Custom thumbnails for encrypted files | Partial | Go now has a Thumbnail extension scaffold with localized resources, source, Info.plist, privacy manifest, sandbox entitlement and supported OpenPGP content types; macOS packaging builds an unsigned `.appex` and embeds it under `Contents/PlugIns`. It is not yet signed or runtime-validated by Quick Look thumbnailing. |
 | Share extension | macOS share-sheet encryption UI | Partial | Go now has a Share extension scaffold with six-locale resources, source, Info.plist, privacy manifest, sandbox/App Group/read-write entitlements and a 10-file activation rule; macOS packaging builds an unsigned `.appex` and embeds it under `Contents/PlugIns`. It is not yet signed or runtime-validated from the macOS share sheet. |
-| Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Partial | Go now maintains an atomically rewritten public-key-only `shared/keys.pgp` projection under its config root and has app plus extension entitlement scaffolds for `group.com.thalesmms.pgpclientgo.shared`. It does not yet have a credential-signed build proving App Group container access at runtime. |
+| Shared App Group key projection | Public-key-only `group.com.macpgp.shared/keys.pgp` for extensions | Partial | Go now maintains an atomically rewritten public-key-only `shared/keys.pgp` projection under its config root and mirrors the same public-only `keys.pgp` into the macOS App Group container when `group.com.thalesmms.pgpclientgo.shared` resolves. It does not yet have a credential-signed runtime run proving App Group container access under sandboxing. |
 | Reveal output in Finder | Native reveal selected output files | Parity | Go enables a Reveal action after successful file encrypt, decrypt, sign and verified-output workflows; on macOS it calls Finder selection through `open -R`, with Explorer and `xdg-open` fallbacks on other platforms. |
 | Localization | Localized app and extension strings for multiple locales | Parity | Go now honors the persisted language setting for the full main-app UI catalog across English, Portuguese, German, Spanish, French and Simplified Chinese, matching MacPGP's six-locale set. The native extension scaffolds also ship English, Portuguese, German, Spanish, French and Simplified Chinese resource catalogs. CI checks catalog key parity, hard-coded UI strings, source-level non-English fallback absence and representative non-English surface translations across shared chrome, Keyring, key details/trust, key management dialogs, revocation, Settings, key generation, keyserver search/import, backup, paper backup and Encrypt/Decrypt/Sign/Verify workflows. |
 | Settings | Defaults for keys, armor, passphrases, keyservers, backups and safety prompts | Parity | Go has localized preferences for language, default armor, key algorithm, algorithm-specific key size, expiration days, passphrase remembering, cache TTL, clear-vault action, delete confirmation, key ID display, enabled keyserver presets, default/custom keyserver URL, keyserver timeout, per-server HTTP keyserver opt-ins, backup reminder opt-in/interval, contextual notification permission copy and trust warnings across English, Portuguese, German, Spanish, French and Simplified Chinese. |
 | CLI automation | Not a MacPGP v1 focus | Extra | Go ships `pgp-client-cli` for list, generate, import/export, revocation certificates, encrypt/decrypt, sign/verify, backup/restore, keyserver and lock operations. |
 | Cross-platform packaging | Developer ID signed/notarized DMG and App Store-oriented assets | Alternative | Go has build/package scripts for native Fyne bundles, embedded native extension bundles and a dry-run-tested Developer ID signing/notarization script for the app, extensions and optional compressed DMG handoff. It still has no credential-produced notarized artifact or submitted App Store record. |
 | Privacy/release compliance docs | App privacy answers, privacy manifests, export compliance and release guardrails | Alternative | Go has `SECURITY.md`, validation docs, a signing reference, a draft App Store listing and release privacy/compliance guardrails covering data flows, app privacy position, export compliance, privacy-manifest applicability, screenshot provenance and release checklist. macOS packaging now embeds draft privacy manifests for the main app and native extension surfaces. App Store submission artifacts remain incomplete until extension targets are signed and runtime-validated. |
-| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. A macOS package gate compiles the non-`ci` AppKit bridge, validates and Swift-typechecks native extension scaffolds, validates extension localized resources, builds unsigned `.appex` bundles, packages the app, verifies extension embedding and verifies Services metadata. Release-script tests dry-run signing/notarization command ordering. It still has no embedded-extension runtime or macOS App Store release-gate coverage. |
+| Automated tests | Xcode unit, integration and UI tests plus manual extension gates | Partial | Go has service, storage, atomic-write, backup compatibility, shared public/App Group projection, localization-catalog, hard-coded UI string audit and Fyne rendering tests, plus a GitHub Actions CI workflow for formatting, vet, tests and CI-tag builds. A macOS package gate compiles the non-`ci` AppKit bridge, validates and Swift-typechecks native extension scaffolds, validates extension localized resources, builds unsigned `.appex` bundles, packages the app, verifies extension embedding and verifies Services metadata. Release-script tests dry-run signing/notarization command ordering plus the signed-runtime validation gate for codesign, entitlements, Gatekeeper, plug-in discovery and App Group `keys.pgp`. It still lacks evidence from a credential-produced embedded-extension runtime run or macOS App Store release gate. |
 
 ## Highest-Value Parity Gaps
 
 1. Native macOS integration: Finder Sync, Quick Look, Thumbnail and Share
-   Extension scaffolds, embedded bundles and a signing script exist, but they
-   still need a credential-produced signed build and runtime sandbox/App Group
-   verification.
+   Extension scaffolds, embedded bundles, App Group projection mirroring and
+   signed-runtime validation commands exist, but they still need a
+   credential-produced signed build and runtime sandbox/App Group evidence.
 2. Release packaging: Go does not yet have a credential-produced
-   signed/notarized artifact, a submitted App Store record or runtime
-   signed-extension validation.
+   signed/notarized artifact, submitted App Store record or signed-extension
+   runtime evidence.
 
 ## Evidence Reviewed
 
@@ -103,6 +103,8 @@ Go/Fyne app:
 - `internal/pgp/backup.go`
 - `internal/pgp/keyserver.go`
 - `internal/pgp/shared_projection.go`
+- `internal/pgp/shared_projection_app_group_darwin.go`
+- `internal/pgp/shared_projection_app_group_default.go`
 - `internal/ui/app.go`
 - `internal/ui/backup_reminder_scheduler.go`
 - `internal/ui/backup_reminder_scheduler_darwin.go`
@@ -126,9 +128,11 @@ Go/Fyne app:
 - `macos/entitlements/PGPClient.entitlements`
 - `scripts/macos/add-services-plist.sh`
 - `scripts/macos/sign-release.sh`
+- `scripts/macos/validate-signed-runtime.sh`
 - `scripts/macos/validate-package.sh`
 - `scripts/hardcoded-ui-strings.allowlist`
 - `tools/check-macos-extension-scaffold/main.go`
+- `tools/check-macos-release-scripts/main_test.go`
 - `tools/check-hardcoded-ui-strings/main.go`
 
 MacPGP:

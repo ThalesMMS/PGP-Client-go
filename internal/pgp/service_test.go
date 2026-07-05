@@ -262,6 +262,43 @@ func TestSharedPublicKeyProjectionContainsPublicMaterialOnly(t *testing.T) {
 	}
 }
 
+func TestSharedPublicKeyProjectionMirrorsToAppGroupContainer(t *testing.T) {
+	appGroupDir := filepath.Join(t.TempDir(), "group.com.thalesmms.pgpclientgo.shared")
+	t.Setenv(sharedAppGroupContainerEnv, appGroupDir)
+	service := newTestService(t)
+	alice := generateTestKey(t, service, "Alice", "alice@example.test", "alice-long-passphrase")
+
+	localProjection, err := os.ReadFile(service.SharedPublicKeyProjectionPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	appGroupProjection, err := os.ReadFile(filepath.Join(appGroupDir, sharedProjectionFileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(appGroupProjection, localProjection) {
+		t.Fatalf("app group projection differs from local projection")
+	}
+	if !bytes.Contains(appGroupProjection, []byte("BEGIN PGP PUBLIC KEY BLOCK")) {
+		t.Fatalf("app group projection missing public key armor: %q", appGroupProjection[:min(len(appGroupProjection), 80)])
+	}
+	if bytes.Contains(appGroupProjection, []byte("BEGIN PGP PRIVATE KEY BLOCK")) {
+		t.Fatalf("app group projection contains private key material")
+	}
+
+	restored := newTestService(t)
+	infos, err := restored.Import(appGroupProjection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(infos) != 1 {
+		t.Fatalf("imported %d app group projected keys", len(infos))
+	}
+	if info, err := restored.KeyInfo(alice.Fingerprint); err != nil || info.IsPrivate {
+		t.Fatalf("app group projected key restored as private or missing: info=%+v err=%v", info, err)
+	}
+}
+
 func TestSharedPublicKeyProjectionUpdatesAfterImportAndDelete(t *testing.T) {
 	source := newTestService(t)
 	alice := generateTestKey(t, source, "Alice", "alice@example.test", "alice-long-passphrase")

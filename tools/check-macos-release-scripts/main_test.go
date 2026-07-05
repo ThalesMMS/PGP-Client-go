@@ -92,6 +92,60 @@ func TestSignReleaseDryRunCanCreateAndNotarizeDMG(t *testing.T) {
 	}
 }
 
+func TestValidateSignedRuntimeDryRunChecksAppExtensionsAndAppGroup(t *testing.T) {
+	root := repoRoot(t)
+	app := fakeAppBundle(t)
+	container := filepath.Join(t.TempDir(), "Group Containers", "group.com.thalesmms.pgpclientgo.shared")
+	script := filepath.Join(root, "scripts", "macos", "validate-signed-runtime.sh")
+	cmd := exec.Command("sh", script, "--dry-run", "--app", app, "--shared-container", container)
+	cmd.Dir = root
+	outputBytes, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("dry-run failed: %v\n%s", err, outputBytes)
+	}
+	output := string(outputBytes)
+
+	for _, want := range []string{
+		"codesign --verify --deep --strict --verbose=2 '" + app + "'",
+		"codesign -d --entitlements :- '" + app + "'",
+		"spctl -a -t exec -vv '" + app + "'",
+		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.findersync",
+		"qlmanage -m plugins",
+		"pluginkit -m -A -D -v -i com.thalesmms.pgpclientgo.share",
+		"test -s '" + filepath.Join(container, "keys.pgp") + "'",
+	} {
+		if !strings.Contains(output, want) {
+			t.Fatalf("dry-run output missing %q:\n%s", want, output)
+		}
+	}
+	for _, target := range []string{"FinderSyncExtension", "QuickLookExtension", "ThumbnailExtension", "ShareExtension"} {
+		extensionPath := filepath.Join(app, "Contents", "PlugIns", target+".appex")
+		for _, want := range []string{
+			"codesign --verify --strict --verbose=2 '" + extensionPath + "'",
+			"codesign -d --entitlements :- '" + extensionPath + "'",
+		} {
+			if !strings.Contains(output, want) {
+				t.Fatalf("dry-run output missing %s check %q:\n%s", target, want, output)
+			}
+		}
+	}
+}
+
+func TestMakefileExposesSignedRuntimeValidationTarget(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	makefile := string(data)
+	if !strings.Contains(makefile, "validate-macos-runtime") {
+		t.Fatalf("Makefile missing validate-macos-runtime target")
+	}
+	if !strings.Contains(makefile, "scripts/macos/validate-signed-runtime.sh") {
+		t.Fatalf("Makefile target does not run signed runtime validation script")
+	}
+}
+
 func repoRoot(t *testing.T) string {
 	t.Helper()
 	root, err := filepath.Abs(filepath.Join("..", ".."))

@@ -34,6 +34,7 @@ On macOS, run the native package gate before distribution:
 ```bash
 make validate-macos
 make validate-macos-release
+make validate-macos-runtime
 ```
 
 `make validate-macos` compiles the non-`ci` AppKit bridge, runs the shared
@@ -52,3 +53,11 @@ main app, and emits the expected notarytool, stapler and Gatekeeper assessment
 commands when a notary profile is configured. The dry-run coverage also checks
 the compressed DMG creation, notarization, stapling and Gatekeeper assessment
 branch.
+
+`make validate-macos-runtime` must be run against a signed candidate on macOS.
+It verifies the app and embedded extensions with `codesign`, dumps their
+entitlements for inspection, runs Gatekeeper assessment, asks `pluginkit` and
+`qlmanage` for the Finder Sync, Share and Quick Look/Thumbnail discovery state,
+and checks that the App Group container contains a non-empty `keys.pgp`
+projection. Use `PGP_CLIENT_GO_APP_GROUP_CONTAINER` or
+`--shared-container PATH` when validating an isolated test container.
