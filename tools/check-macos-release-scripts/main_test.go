@@ -170,6 +170,7 @@ func TestValidatePackageRunsNativeHandoffRegressionTests(t *testing.T) {
 	for _, want := range []string{
 		"go test -count=1 -tags ci ./internal/ui",
 		"TestNewDesktopDeliversPendingFinderSyncErrors",
+		"TestOpenInitialPathsPreservesPlaintextBatch",
 		"TestOpenPathAppliesShareExtensionRecipientHandoff",
 		"TestOpenPathAppliesShareExtensionMultiFileHandoff",
 	} {

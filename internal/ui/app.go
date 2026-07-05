@@ -227,12 +227,7 @@ func Run(service *pgpcore.Service, initialPaths ...string) error {
 	if err != nil {
 		return err
 	}
-	for _, path := range initialPaths {
-		if strings.TrimSpace(path) != "" {
-			desktop.openPath(path)
-			break
-		}
-	}
+	desktop.openInitialPaths(initialPaths...)
 	desktop.window.ShowAndRun()
 	return nil
 }
@@ -683,6 +678,75 @@ func (d *Desktop) handleDrop(_ fyne.Position, uris []fyne.URI) {
 
 // openPath routes files received by drag-and-drop or operating-system file
 // associations to the corresponding workflow.
+func (d *Desktop) openInitialPaths(initialPaths ...string) {
+	paths := nonEmptyPaths(initialPaths)
+	if len(paths) > 1 && allPlaintextOpenFiles(paths) {
+		d.openPlaintextBatch(paths)
+		return
+	}
+	for _, path := range paths {
+		d.openPath(path)
+		return
+	}
+}
+
+func nonEmptyPaths(paths []string) []string {
+	result := make([]string, 0, len(paths))
+	for _, path := range paths {
+		path = strings.TrimSpace(path)
+		if path != "" {
+			result = append(result, path)
+		}
+	}
+	return result
+}
+
+func allPlaintextOpenFiles(paths []string) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	for _, path := range paths {
+		if !isPlaintextOpenFile(path) {
+			return false
+		}
+	}
+	return true
+}
+
+func isPlaintextOpenFile(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	lower := strings.ToLower(path)
+	prefix, _ := readPrefix(path, 16*1024)
+	prefixText := string(prefix)
+	if strings.Contains(prefixText, "BEGIN PGP PUBLIC KEY BLOCK") ||
+		strings.Contains(prefixText, "BEGIN PGP PRIVATE KEY BLOCK") ||
+		strings.Contains(prefixText, "BEGIN PGP SIGNATURE") ||
+		strings.Contains(prefixText, "BEGIN PGP SIGNED MESSAGE") ||
+		strings.Contains(prefixText, "BEGIN PGP MESSAGE") {
+		return false
+	}
+	return !strings.HasSuffix(lower, ".key") &&
+		!strings.HasSuffix(lower, ".pub") &&
+		!strings.HasSuffix(lower, ".sig") &&
+		!strings.HasSuffix(lower, ".gpg") &&
+		!strings.HasSuffix(lower, ".pgp") &&
+		!strings.HasSuffix(lower, ".asc")
+}
+
+func (d *Desktop) openPlaintextBatch(paths []string) {
+	batch := encryptBatchFiles(paths)
+	if len(batch) == 0 {
+		return
+	}
+	d.workflow.Encrypt.FileInputPaths = batch
+	d.pendingFile = batch[0]
+	d.showPage(pageEncrypt)
+	d.setStatus(fmt.Sprintf(d.tr(textStatusFileReceived), filepath.Base(batch[0])))
+}
+
 func (d *Desktop) openPath(path string) {
 	path = strings.TrimSpace(path)
 	if path == "" {

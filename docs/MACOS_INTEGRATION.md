@@ -62,6 +62,11 @@ filters recipient fingerprints to known encrypt-capable local keys and
 preselects them in the file encryption workflow. The handoff is removed after a
 matching file open so stale recipient selections are not reused.
 
+When macOS launches the app with multiple ordinary files, the app preserves the
+full launch batch in the file encryption workflow so the selected recipients
+apply to the same set of files. Keys, signatures and encrypted files still route
+to their import, verify or decrypt flows.
+
 In Finder, **Open With > PGP Client** uses this flow when the association is available. You can also drag the file into the window.
 
 ## Quick Action Through Automator
