@@ -198,6 +198,127 @@ func TestNonEnglishSettingsSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishKeyGenerationSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textKeygenTitle:         "Neuen Schlüssel erzeugen",
+			textKeygenName:          "Name",
+			textKeygenNameHelp:      "Vollständiger Name",
+			textKeygenEmail:         "E-Mail",
+			textKeygenComment:       "Kommentar",
+			textKeygenOptional:      "Optional",
+			textKeygenAlgorithm:     "Algorithmus",
+			textKeygenKeySize:       "Schlüsselgröße",
+			textKeygenExpiration:    "Ablauf (Tage, 0 = nie)",
+			textKeygenPassphrase:    "Passphrase",
+			textKeygenRecommended:   "Empfohlen",
+			textKeygenConfirm:       "Bestätigen",
+			textKeygenRepeat:        "Passphrase wiederholen",
+			textKeygenStoreVault:    "Im Systemtresor speichern",
+			textKeygenStrengthHelp:  "Verwenden Sie eine lange, eindeutige Passphrase.",
+			textKeygenNoPassphrase:  "Keine Passphrase: Der Schlüssel wird ohne lokalen Schutz gespeichert.",
+			textKeygenShort:         "Kurze Passphrase; verwenden Sie mindestens 12 Zeichen.",
+			textKeygenReasonable:    "Ausreichende Stärke; eine längere Passphrase wird empfohlen.",
+			textKeygenLong:          "Lange Passphrase.",
+			textKeygenGenerate:      "Erzeugen",
+			textKeygenErrMismatch:   "Passphrasen stimmen nicht überein",
+			textKeygenErrExpiration: "ungültiger Ablauf",
+			textKeygenGenerating:    "Schlüssel wird erzeugt...",
+			textKeygenCreated:       "Neuer Schlüssel erstellt",
+		},
+		"es": {
+			textKeygenTitle:         "Generar nueva clave",
+			textKeygenName:          "Nombre",
+			textKeygenNameHelp:      "Nombre completo",
+			textKeygenEmail:         "Correo electrónico",
+			textKeygenComment:       "Comentario",
+			textKeygenOptional:      "Opcional",
+			textKeygenAlgorithm:     "Algoritmo",
+			textKeygenKeySize:       "Tamaño de clave",
+			textKeygenExpiration:    "Vencimiento (días, 0 = nunca)",
+			textKeygenPassphrase:    "Contraseña",
+			textKeygenRecommended:   "Recomendado",
+			textKeygenConfirm:       "Confirmar",
+			textKeygenRepeat:        "Repetir la contraseña",
+			textKeygenStoreVault:    "Guardar en el almacén del sistema",
+			textKeygenStrengthHelp:  "Usa una contraseña larga y única.",
+			textKeygenNoPassphrase:  "Sin contraseña: la clave se almacenará sin protección local.",
+			textKeygenShort:         "Contraseña corta; usa al menos 12 caracteres.",
+			textKeygenReasonable:    "Seguridad razonable; se recomienda una contraseña más larga.",
+			textKeygenLong:          "Contraseña larga.",
+			textKeygenGenerate:      "Generar",
+			textKeygenErrMismatch:   "las contraseñas no coinciden",
+			textKeygenErrExpiration: "vencimiento inválido",
+			textKeygenGenerating:    "Generando clave...",
+			textKeygenCreated:       "Nueva clave creada",
+		},
+		"fr": {
+			textKeygenTitle:         "Générer une nouvelle clé",
+			textKeygenName:          "Nom",
+			textKeygenNameHelp:      "Nom complet",
+			textKeygenEmail:         "E-mail",
+			textKeygenComment:       "Commentaire",
+			textKeygenOptional:      "Facultatif",
+			textKeygenAlgorithm:     "Algorithme",
+			textKeygenKeySize:       "Taille de clé",
+			textKeygenExpiration:    "Expiration (jours, 0 = jamais)",
+			textKeygenPassphrase:    "Phrase secrète",
+			textKeygenRecommended:   "Recommandé",
+			textKeygenConfirm:       "Confirmer",
+			textKeygenRepeat:        "Répéter la phrase secrète",
+			textKeygenStoreVault:    "Enregistrer dans le coffre système",
+			textKeygenStrengthHelp:  "Utilisez une phrase secrète longue et unique.",
+			textKeygenNoPassphrase:  "Aucune phrase secrète: la clé sera stockée sans protection locale.",
+			textKeygenShort:         "Phrase secrète courte; utilisez au moins 12 caractères.",
+			textKeygenReasonable:    "Sécurité raisonnable; une phrase secrète plus longue est recommandée.",
+			textKeygenLong:          "Phrase secrète longue.",
+			textKeygenGenerate:      "Générer",
+			textKeygenErrMismatch:   "les phrases secrètes ne correspondent pas",
+			textKeygenErrExpiration: "expiration invalide",
+			textKeygenGenerating:    "Génération de la clé...",
+			textKeygenCreated:       "Nouvelle clé créée",
+		},
+		"zh-Hans": {
+			textKeygenTitle:         "生成新密钥",
+			textKeygenName:          "姓名",
+			textKeygenNameHelp:      "全名",
+			textKeygenEmail:         "电子邮件",
+			textKeygenComment:       "备注",
+			textKeygenOptional:      "可选",
+			textKeygenAlgorithm:     "算法",
+			textKeygenKeySize:       "密钥大小",
+			textKeygenExpiration:    "过期时间（天，0 = 永不过期）",
+			textKeygenPassphrase:    "密码短语",
+			textKeygenRecommended:   "推荐",
+			textKeygenConfirm:       "确认",
+			textKeygenRepeat:        "再次输入密码短语",
+			textKeygenStoreVault:    "存储在系统保险库中",
+			textKeygenStrengthHelp:  "使用长且唯一的密码短语。",
+			textKeygenNoPassphrase:  "无密码短语：密钥将不受本地保护地存储。",
+			textKeygenShort:         "密码短语过短；请至少使用 12 个字符。",
+			textKeygenReasonable:    "强度尚可；建议使用更长的密码短语。",
+			textKeygenLong:          "密码短语较长。",
+			textKeygenGenerate:      "生成",
+			textKeygenErrMismatch:   "密码短语不匹配",
+			textKeygenErrExpiration: "过期时间无效",
+			textKeygenGenerating:    "正在生成密钥...",
+			textKeygenCreated:       "已创建新密钥",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
