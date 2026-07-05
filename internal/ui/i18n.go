@@ -1036,11 +1036,302 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textVerifyFileInvalid:       "Assinatura não validada",
 }
 
+var germanText = mergedText(map[string]string{
+	textAppSubtitle:             "OpenPGP-Werkzeugkasten",
+	textSidebarKeys:             "SCHLÜSSEL",
+	textSidebarActions:          "AKTIONEN",
+	textNavKeyring:              "Schlüsselbund",
+	textNavEncrypt:              "Verschlüsseln",
+	textNavDecrypt:              "Entschlüsseln",
+	textNavSign:                 "Signieren",
+	textNavVerify:               "Prüfen",
+	textPreferences:             "Einstellungen",
+	textLockNow:                 "Jetzt sperren",
+	textMenuFile:                "Datei",
+	textMenuKeys:                "Schlüssel",
+	textMenuHelp:                "Hilfe",
+	textMenuNewKey:              "Neuen Schlüssel erzeugen...",
+	textMenuImportKey:           "Schlüssel importieren...",
+	textMenuBackup:              "Backup erstellen...",
+	textMenuRestore:             "Backup wiederherstellen...",
+	textMenuEncryptClipboard:    "Zwischenablage verschlüsseln",
+	textMenuDecryptClipboard:    "Zwischenablage entschlüsseln",
+	textMenuQuit:                "Beenden",
+	textMenuSearch:              "Server suchen...",
+	textMenuLock:                "Sitzung sperren",
+	textMenuAbout:               "Über PGP Client",
+	textStatusReady:             "Bereit",
+	textStatusReveal:            "Anzeigen",
+	textActionCancel:            "Abbrechen",
+	textSettingsTitle:           "Einstellungen",
+	textSettingsSave:            "Speichern",
+	textSettingsCancel:          "Abbrechen",
+	textSettingsLanguage:        "Sprache",
+	textKeyringSearch:           "Schlüssel suchen...",
+	textKeyringFilterAll:        "Alle",
+	textKeyringFilterSecret:     "Geheim",
+	textKeyringFilterPublic:     "Öffentlich",
+	textKeyringNew:              "Neu",
+	textKeyringImport:           "Importieren",
+	textKeyringServer:           "Server",
+	textKeyringRefresh:          "Aktualisieren",
+	textKeyringGenerateKey:      "Schlüssel erzeugen",
+	textTabMessage:              "Nachricht",
+	textTabFile:                 "Datei",
+	textRecipientsTitle:         "Empfänger",
+	textEncryptButton:           "Verschlüsseln",
+	textDecryptButton:           "Entschlüsseln",
+	textSignButton:              "Signieren",
+	textVerifyButton:            "Prüfen",
+	textClipboardEmpty:          "Zwischenablage ist leer",
+	textClipboardEncrypted:      "Zwischenablage verschlüsselt",
+	textClipboardDecrypted:      "Zwischenablage entschlüsselt",
+	textPassphrasePlaceholder:   "Passphrase",
+	textPassphraseRequired:      "Passphrase erforderlich",
+	textPassphraseUnlock:        "Entsperren",
+	textSignatureValid:          "Gültige Signatur",
+	textSignatureNotValidated:   "Signatur nicht geprüft: ",
+	textOperationCopy:           "Kopieren",
+	textOperationSave:           "Speichern...",
+	textOperationFormat:         "Format",
+	textOperationInput:          "Eingabe",
+	textOperationOutput:         "Ausgabe",
+	textOperationResult:         "Ergebnis",
+	textKeydetailsFingerprint:   "Fingerabdruck",
+	textKeydetailsCopy:          "Kopieren",
+	textKeydetailsCompare:       "Vergleichen",
+	textFingerprintShowQR:       "QR anzeigen",
+	textFingerprintReadAloud:    "Vorlesen",
+	textKeyserverSearch:         "Suchen",
+	textKeyserverImportSelected: "Auswahl importieren",
+})
+
+var spanishText = mergedText(map[string]string{
+	textAppSubtitle:             "Herramientas OpenPGP",
+	textSidebarKeys:             "CLAVES",
+	textSidebarActions:          "OPERACIONES",
+	textNavKeyring:              "Claves",
+	textNavEncrypt:              "Cifrar",
+	textNavDecrypt:              "Descifrar",
+	textNavSign:                 "Firmar",
+	textNavVerify:               "Verificar",
+	textPreferences:             "Preferencias",
+	textLockNow:                 "Bloquear ahora",
+	textMenuFile:                "Archivo",
+	textMenuKeys:                "Claves",
+	textMenuHelp:                "Ayuda",
+	textMenuNewKey:              "Generar nueva clave...",
+	textMenuImportKey:           "Importar clave...",
+	textMenuBackup:              "Crear copia de seguridad...",
+	textMenuRestore:             "Restaurar copia de seguridad...",
+	textMenuEncryptClipboard:    "Cifrar portapapeles",
+	textMenuDecryptClipboard:    "Descifrar portapapeles",
+	textMenuQuit:                "Salir",
+	textMenuSearch:              "Buscar en servidor...",
+	textMenuLock:                "Bloquear sesión",
+	textMenuAbout:               "Acerca de PGP Client",
+	textStatusReady:             "Listo",
+	textStatusReveal:            "Mostrar",
+	textActionCancel:            "Cancelar",
+	textSettingsTitle:           "Preferencias",
+	textSettingsSave:            "Guardar",
+	textSettingsCancel:          "Cancelar",
+	textSettingsLanguage:        "Idioma",
+	textKeyringSearch:           "Buscar claves...",
+	textKeyringFilterAll:        "Todas",
+	textKeyringFilterSecret:     "Secretas",
+	textKeyringFilterPublic:     "Públicas",
+	textKeyringNew:              "Nueva",
+	textKeyringImport:           "Importar",
+	textKeyringServer:           "Servidor",
+	textKeyringRefresh:          "Actualizar",
+	textKeyringGenerateKey:      "Generar clave",
+	textTabMessage:              "Mensaje",
+	textTabFile:                 "Archivo",
+	textRecipientsTitle:         "Destinatarios",
+	textEncryptButton:           "Cifrar",
+	textDecryptButton:           "Descifrar",
+	textSignButton:              "Firmar",
+	textVerifyButton:            "Verificar",
+	textClipboardEmpty:          "El portapapeles está vacío",
+	textClipboardEncrypted:      "Portapapeles cifrado",
+	textClipboardDecrypted:      "Portapapeles descifrado",
+	textPassphrasePlaceholder:   "Contraseña",
+	textPassphraseRequired:      "Contraseña requerida",
+	textPassphraseUnlock:        "Desbloquear",
+	textSignatureValid:          "Firma válida",
+	textSignatureNotValidated:   "Firma no validada: ",
+	textOperationCopy:           "Copiar",
+	textOperationSave:           "Guardar...",
+	textOperationFormat:         "Formato",
+	textOperationInput:          "Entrada",
+	textOperationOutput:         "Salida",
+	textOperationResult:         "Resultado",
+	textKeydetailsFingerprint:   "Huella digital",
+	textKeydetailsCopy:          "Copiar",
+	textKeydetailsCompare:       "Comparar",
+	textFingerprintShowQR:       "Mostrar QR",
+	textFingerprintReadAloud:    "Leer en voz alta",
+	textKeyserverSearch:         "Buscar",
+	textKeyserverImportSelected: "Importar selección",
+})
+
+var frenchText = mergedText(map[string]string{
+	textAppSubtitle:             "Boîte à outils OpenPGP",
+	textSidebarKeys:             "CLÉS",
+	textSidebarActions:          "OPÉRATIONS",
+	textNavKeyring:              "Trousseau",
+	textNavEncrypt:              "Chiffrer",
+	textNavDecrypt:              "Déchiffrer",
+	textNavSign:                 "Signer",
+	textNavVerify:               "Vérifier",
+	textPreferences:             "Préférences",
+	textLockNow:                 "Verrouiller maintenant",
+	textMenuFile:                "Fichier",
+	textMenuKeys:                "Clés",
+	textMenuHelp:                "Aide",
+	textMenuNewKey:              "Générer une nouvelle clé...",
+	textMenuImportKey:           "Importer une clé...",
+	textMenuBackup:              "Créer une sauvegarde...",
+	textMenuRestore:             "Restaurer une sauvegarde...",
+	textMenuEncryptClipboard:    "Chiffrer le presse-papiers",
+	textMenuDecryptClipboard:    "Déchiffrer le presse-papiers",
+	textMenuQuit:                "Quitter",
+	textMenuSearch:              "Rechercher sur un serveur...",
+	textMenuLock:                "Verrouiller la session",
+	textMenuAbout:               "À propos de PGP Client",
+	textStatusReady:             "Prêt",
+	textStatusReveal:            "Afficher",
+	textActionCancel:            "Annuler",
+	textSettingsTitle:           "Préférences",
+	textSettingsSave:            "Enregistrer",
+	textSettingsCancel:          "Annuler",
+	textSettingsLanguage:        "Langue",
+	textKeyringSearch:           "Rechercher des clés...",
+	textKeyringFilterAll:        "Toutes",
+	textKeyringFilterSecret:     "Secrètes",
+	textKeyringFilterPublic:     "Publiques",
+	textKeyringNew:              "Nouvelle",
+	textKeyringImport:           "Importer",
+	textKeyringServer:           "Serveur",
+	textKeyringRefresh:          "Actualiser",
+	textKeyringGenerateKey:      "Générer une clé",
+	textTabMessage:              "Message",
+	textTabFile:                 "Fichier",
+	textRecipientsTitle:         "Destinataires",
+	textEncryptButton:           "Chiffrer",
+	textDecryptButton:           "Déchiffrer",
+	textSignButton:              "Signer",
+	textVerifyButton:            "Vérifier",
+	textClipboardEmpty:          "Le presse-papiers est vide",
+	textClipboardEncrypted:      "Presse-papiers chiffré",
+	textClipboardDecrypted:      "Presse-papiers déchiffré",
+	textPassphrasePlaceholder:   "Phrase secrète",
+	textPassphraseRequired:      "Phrase secrète requise",
+	textPassphraseUnlock:        "Déverrouiller",
+	textSignatureValid:          "Signature valide",
+	textSignatureNotValidated:   "Signature non validée: ",
+	textOperationCopy:           "Copier",
+	textOperationSave:           "Enregistrer...",
+	textOperationFormat:         "Format",
+	textOperationInput:          "Entrée",
+	textOperationOutput:         "Sortie",
+	textOperationResult:         "Résultat",
+	textKeydetailsFingerprint:   "Empreinte",
+	textKeydetailsCopy:          "Copier",
+	textKeydetailsCompare:       "Comparer",
+	textFingerprintShowQR:       "Afficher le QR",
+	textFingerprintReadAloud:    "Lire à voix haute",
+	textKeyserverSearch:         "Rechercher",
+	textKeyserverImportSelected: "Importer la sélection",
+})
+
+var simplifiedChineseText = mergedText(map[string]string{
+	textAppSubtitle:             "OpenPGP 工具箱",
+	textSidebarKeys:             "密钥",
+	textSidebarActions:          "操作",
+	textNavKeyring:              "密钥环",
+	textNavEncrypt:              "加密",
+	textNavDecrypt:              "解密",
+	textNavSign:                 "签名",
+	textNavVerify:               "验证",
+	textPreferences:             "偏好设置",
+	textLockNow:                 "立即锁定",
+	textMenuFile:                "文件",
+	textMenuKeys:                "密钥",
+	textMenuHelp:                "帮助",
+	textMenuNewKey:              "生成新密钥...",
+	textMenuImportKey:           "导入密钥...",
+	textMenuBackup:              "创建备份...",
+	textMenuRestore:             "恢复备份...",
+	textMenuEncryptClipboard:    "加密剪贴板",
+	textMenuDecryptClipboard:    "解密剪贴板",
+	textMenuQuit:                "退出",
+	textMenuSearch:              "搜索服务器...",
+	textMenuLock:                "锁定会话",
+	textMenuAbout:               "关于 PGP Client",
+	textStatusReady:             "就绪",
+	textStatusReveal:            "显示",
+	textActionCancel:            "取消",
+	textSettingsTitle:           "偏好设置",
+	textSettingsSave:            "保存",
+	textSettingsCancel:          "取消",
+	textSettingsLanguage:        "语言",
+	textKeyringSearch:           "搜索密钥...",
+	textKeyringFilterAll:        "全部",
+	textKeyringFilterSecret:     "私钥",
+	textKeyringFilterPublic:     "公钥",
+	textKeyringNew:              "新建",
+	textKeyringImport:           "导入",
+	textKeyringServer:           "服务器",
+	textKeyringRefresh:          "刷新",
+	textKeyringGenerateKey:      "生成密钥",
+	textTabMessage:              "消息",
+	textTabFile:                 "文件",
+	textRecipientsTitle:         "收件人",
+	textEncryptButton:           "加密",
+	textDecryptButton:           "解密",
+	textSignButton:              "签名",
+	textVerifyButton:            "验证",
+	textClipboardEmpty:          "剪贴板为空",
+	textClipboardEncrypted:      "剪贴板已加密",
+	textClipboardDecrypted:      "剪贴板已解密",
+	textPassphrasePlaceholder:   "密码短语",
+	textPassphraseRequired:      "需要密码短语",
+	textPassphraseUnlock:        "解锁",
+	textSignatureValid:          "签名有效",
+	textSignatureNotValidated:   "签名未验证：",
+	textOperationCopy:           "复制",
+	textOperationSave:           "保存...",
+	textOperationFormat:         "格式",
+	textOperationInput:          "输入",
+	textOperationOutput:         "输出",
+	textOperationResult:         "结果",
+	textKeydetailsFingerprint:   "指纹",
+	textKeydetailsCopy:          "复制",
+	textKeydetailsCompare:       "比较",
+	textFingerprintShowQR:       "显示二维码",
+	textFingerprintReadAloud:    "朗读",
+	textKeyserverSearch:         "搜索",
+	textKeyserverImportSelected: "导入所选项",
+})
+
+type languageOption struct {
+	code  string
+	label string
+}
+
+var supportedLanguages = []languageOption{
+	{code: "pt-BR", label: "Português (Brasil)"},
+	{code: "en", label: "English"},
+	{code: "de", label: "Deutsch"},
+	{code: "es", label: "Español"},
+	{code: "fr", label: "Français"},
+	{code: "zh-Hans", label: "简体中文"},
+}
+
 func localize(language, key string) string {
-	catalog := englishText
-	if strings.HasPrefix(strings.ToLower(language), "pt") {
-		catalog = portugueseText
-	}
+	catalog := catalogForLanguage(language)
 	if value, ok := catalog[key]; ok {
 		return value
 	}
@@ -1050,27 +1341,87 @@ func localize(language, key string) string {
 	return key
 }
 
+func catalogForLanguage(language string) map[string]string {
+	switch normalizedLanguage(language) {
+	case "pt-BR":
+		return portugueseText
+	case "de":
+		return germanText
+	case "es":
+		return spanishText
+	case "fr":
+		return frenchText
+	case "zh-Hans":
+		return simplifiedChineseText
+	default:
+		return englishText
+	}
+}
+
 func localizationCatalogs() map[string]map[string]string {
 	return map[string]map[string]string{
-		"en":    englishText,
-		"pt-BR": portugueseText,
+		"en":      englishText,
+		"pt-BR":   portugueseText,
+		"de":      germanText,
+		"es":      spanishText,
+		"fr":      frenchText,
+		"zh-Hans": simplifiedChineseText,
 	}
 }
 
 func languageOptions() []string {
-	return []string{"Português (Brasil)", "English"}
+	labels := make([]string, 0, len(supportedLanguages))
+	for _, option := range supportedLanguages {
+		labels = append(labels, option.label)
+	}
+	return labels
 }
 
 func languageLabel(code string) string {
-	if strings.HasPrefix(strings.ToLower(code), "pt") {
-		return "Português (Brasil)"
+	normalized := normalizedLanguage(code)
+	for _, option := range supportedLanguages {
+		if option.code == normalized {
+			return option.label
+		}
 	}
 	return "English"
 }
 
 func languageCode(label string) string {
-	if strings.HasPrefix(strings.ToLower(label), "portugu") {
-		return "pt-BR"
+	normalized := strings.ToLower(strings.TrimSpace(label))
+	for _, option := range supportedLanguages {
+		if strings.ToLower(option.label) == normalized {
+			return option.code
+		}
 	}
 	return "en"
+}
+
+func normalizedLanguage(language string) string {
+	normalized := strings.ToLower(strings.TrimSpace(language))
+	switch {
+	case strings.HasPrefix(normalized, "pt"):
+		return "pt-BR"
+	case strings.HasPrefix(normalized, "de"):
+		return "de"
+	case strings.HasPrefix(normalized, "es"):
+		return "es"
+	case strings.HasPrefix(normalized, "fr"):
+		return "fr"
+	case strings.HasPrefix(normalized, "zh"):
+		return "zh-Hans"
+	default:
+		return "en"
+	}
+}
+
+func mergedText(overrides map[string]string) map[string]string {
+	catalog := make(map[string]string, len(englishText))
+	for key, value := range englishText {
+		catalog[key] = value
+	}
+	for key, value := range overrides {
+		catalog[key] = value
+	}
+	return catalog
 }
