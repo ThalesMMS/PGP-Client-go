@@ -835,6 +835,85 @@ func TestValidationDocsAndPackageGateReferenceDarwinBridgeBoundaryGuard(t *testi
 	}
 }
 
+func TestCheckCryptoDependencyMetadataRejectsNoticeVersionDrift(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "check-crypto-dependency-metadata.sh")
+
+	good := writeCryptoDependencyMetadataFixture(t, nil)
+	runOK(t, root, "bash", script, "--root", good)
+
+	badNotice := writeCryptoDependencyMetadataFixture(t, func(notice string) string {
+		return strings.Replace(notice, "| `github.com/ProtonMail/gopenpgp/v3` | `v3.4.1` |", "| `github.com/ProtonMail/gopenpgp/v3` | `v3.4.0` |", 1)
+	})
+	runFails(t, root, "bash", script, "--root", badNotice)
+
+	missingChecksum := writeCryptoDependencyMetadataFixture(t, nil)
+	goSum := filepath.Join(missingChecksum, "go.sum")
+	data, err := os.ReadFile(goSum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "github.com/cloudflare/circl v1.6.2 h1:test\n", "", 1)
+	if err := os.WriteFile(goSum, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	runFails(t, root, "bash", script, "--root", missingChecksum)
+
+	runOK(t, root, "bash", script)
+}
+
+func TestValidationDocsAndReleaseGateReferenceCryptoDependencyMetadataGuard(t *testing.T) {
+	root := repoRoot(t)
+
+	prePush, err := os.ReadFile(filepath.Join(root, "scripts", "pre-push"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(prePush), "scripts/check-crypto-dependency-metadata.sh") {
+		t.Fatal("scripts/pre-push missing crypto dependency metadata guard")
+	}
+
+	makefile, err := os.ReadFile(filepath.Join(root, "Makefile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(makefile), "scripts/check-crypto-dependency-metadata.sh") {
+		t.Fatal("Makefile missing crypto dependency metadata guard in release validation")
+	}
+
+	referencingDocs := map[string][]string{
+		"THIRD_PARTY_NOTICES.md": {
+			"Release-Critical Dependency Versions",
+			"`github.com/ProtonMail/go-crypto`",
+			"`github.com/ProtonMail/gopenpgp/v3`",
+			"`github.com/cloudflare/circl`",
+			"`golang.org/x/crypto`",
+		},
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/check-crypto-dependency-metadata.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/check-crypto-dependency-metadata.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/check-crypto-dependency-metadata.sh",
+			"THIRD_PARTY_NOTICES.md",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestValidationDocsAndPackageGateReferenceExtensionScopeConsistencyGuard(t *testing.T) {
 	root := repoRoot(t)
 	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
@@ -1791,6 +1870,60 @@ func nativeBridgeProbe() {
 	}
 	defaultSource := "//go:build " + defaultTag + "\n\npackage ui\n"
 	if err := os.WriteFile(filepath.Join(uiDir, "native_bridge_default.go"), []byte(defaultSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
+func writeCryptoDependencyMetadataFixture(t *testing.T, mutateNotice func(string) string) string {
+	t.Helper()
+	root := t.TempDir()
+
+	goMod := `module example.test/pgp-client
+
+go 1.23.0
+
+require (
+	fyne.io/fyne/v2 v2.7.4
+	github.com/ProtonMail/go-crypto v1.4.1
+	github.com/ProtonMail/gopenpgp/v3 v3.4.1
+	github.com/cloudflare/circl v1.6.2 // indirect
+	github.com/zalando/go-keyring v0.2.8
+	golang.org/x/crypto v0.41.0
+)
+`
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte(goMod), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	goSum := `fyne.io/fyne/v2 v2.7.4 h1:test
+github.com/ProtonMail/go-crypto v1.4.1 h1:test
+github.com/ProtonMail/gopenpgp/v3 v3.4.1 h1:test
+github.com/cloudflare/circl v1.6.2 h1:test
+github.com/zalando/go-keyring v0.2.8 h1:test
+golang.org/x/crypto v0.41.0 h1:test
+`
+	if err := os.WriteFile(filepath.Join(root, "go.sum"), []byte(goSum), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	notice := `# Third-Party Notices
+
+## Release-Critical Dependency Versions
+
+| Module | Version | License | Release use |
+| --- | --- | --- | --- |
+| ` + "`fyne.io/fyne/v2`" + ` | ` + "`v2.7.4`" + ` | BSD 3-Clause License | Desktop GUI toolkit |
+| ` + "`github.com/ProtonMail/go-crypto`" + ` | ` + "`v1.4.1`" + ` | BSD 3-Clause License | OpenPGP packet handling |
+| ` + "`github.com/ProtonMail/gopenpgp/v3`" + ` | ` + "`v3.4.1`" + ` | MIT License | High-level OpenPGP operations |
+| ` + "`github.com/cloudflare/circl`" + ` | ` + "`v1.6.2`" + ` | BSD 3-Clause License | X25519/ECC support |
+| ` + "`github.com/zalando/go-keyring`" + ` | ` + "`v0.2.8`" + ` | MIT License | Platform credential vault integration |
+| ` + "`golang.org/x/crypto`" + ` | ` + "`v0.41.0`" + ` | BSD 3-Clause License | Argon2id and PBKDF2 |
+`
+	if mutateNotice != nil {
+		notice = mutateNotice(notice)
+	}
+	if err := os.WriteFile(filepath.Join(root, "THIRD_PARTY_NOTICES.md"), []byte(notice), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return root

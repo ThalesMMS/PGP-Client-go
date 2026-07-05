@@ -38,10 +38,10 @@ scripts/pre-push
 ```
 
 It checks Go formatting/vet, hard-coded UI strings, localization catalog parity,
-screenshot manifest structure, release entitlement source, Quick Look scope,
-sensitive-state lock registration, streaming file paths, Darwin bridge
-boundaries, shipped extension scope and the manual testing guide. Set
-`PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
+screenshot manifest structure, crypto dependency notices, release entitlement
+source, Quick Look scope, sensitive-state lock registration, streaming file
+paths, Darwin bridge boundaries, shipped extension scope and the manual testing
+guide. Set `PGP_CLIENT_GO_PRE_PUSH_RUN_TESTS=1` to include
 `go test -count=1 -tags ci ./...`, and set
 `PGP_CLIENT_GO_PRE_PUSH_RUN_PACKAGE=1` to include `make validate-macos`.
 
@@ -49,6 +49,7 @@ On macOS, run the native package gate before distribution:
 
 ```bash
 scripts/macos/check-release-entitlements.sh --source
+scripts/check-crypto-dependency-metadata.sh
 scripts/macos/check-quicklook-scope.sh
 scripts/macos/check-sensitive-state-lock.sh
 scripts/check-localization-parity.sh
@@ -86,6 +87,8 @@ checks the canonical entitlement manifest with
 `scripts/macos/check-release-entitlements.sh --source`, runs
 `scripts/macos/check-quicklook-scope.sh` to keep Quick Look metadata-only and
 docs free of positive in-preview decryption claims, runs
+`scripts/check-crypto-dependency-metadata.sh` to keep release-critical crypto
+and credential dependency notices synchronized with `go.mod`/`go.sum`, runs
 `scripts/macos/check-sensitive-state-lock.sh` to ensure visible password fields
 are registered for lock clearing, runs `scripts/check-streaming-file-paths.sh`
 to keep file-mode crypto on bounded path streaming, runs
@@ -102,10 +105,13 @@ all four extension bundles under `Contents/PlugIns`, their executable payloads,
 Info.plists, privacy manifests and localized resources, and verifies the
 generated `NSServices` entries for selected-text Encrypt, Decrypt and Sign.
 
-`make validate-macos-release` runs `scripts/check-manual-testing-guide.sh` and
-the release-script dry-run tests. The manual-guide checker keeps QA sign-off,
-execution tracking and required manual gate blocks aligned with the release
-matrix. The dry-run tests create a fake app bundle and confirm
+`make validate-macos-release` runs
+`scripts/check-crypto-dependency-metadata.sh`,
+`scripts/check-manual-testing-guide.sh` and the release-script dry-run tests.
+The dependency metadata guard keeps `THIRD_PARTY_NOTICES.md` aligned with
+`go.mod` and `go.sum`. The manual-guide checker keeps QA sign-off, execution
+tracking and required manual gate blocks aligned with the release matrix. The
+dry-run tests create a fake app bundle and confirm
 `scripts/macos/sign-release.sh` signs the embedded Share encryption helper and
 four embedded `.appex` bundles with their target entitlements before signing the
 main app, and emits the expected notarytool, stapler and Gatekeeper assessment

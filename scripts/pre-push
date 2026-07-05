@@ -42,6 +42,7 @@ if [[ "$skip_guardrails" == "1" ]]; then
 else
   run scripts/check-hardcoded-ui-strings.sh
   run scripts/check-localization-parity.sh
+  run scripts/check-crypto-dependency-metadata.sh
   run scripts/macos/check-release-entitlements.sh --source
   run scripts/macos/check-quicklook-scope.sh
   run scripts/macos/check-sensitive-state-lock.sh

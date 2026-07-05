@@ -44,6 +44,11 @@ The primary cryptography implementation uses:
 - `github.com/ProtonMail/go-crypto`
 - `github.com/ProtonMail/gopenpgp/v3`
 
+Exact release-critical module versions for these dependencies, their
+supporting crypto modules and credential-vault integration are recorded in
+`THIRD_PARTY_NOTICES.md` and checked by
+`scripts/check-crypto-dependency-metadata.sh`.
+
 Source-backed operations include:
 
 - key generation, parsing, import, export and revocation handling in
