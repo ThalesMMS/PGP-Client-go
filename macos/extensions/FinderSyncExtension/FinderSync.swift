@@ -42,9 +42,56 @@ final class FinderSync: FIFinderSync {
 
     @objc private func openSelectedItems(_ sender: AnyObject?) {
         guard let selected = FIFinderSyncController.default().selectedItemURLs(),
-              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier) else {
+              !selected.isEmpty else {
             return
         }
-        NSWorkspace.shared.open(selected, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
+        openFilesWithMainApp(selected)
+    }
+
+    private func openFilesWithMainApp(_ fileURLs: [URL]) {
+        guard let appURL = resolveMainAppURL() else {
+            Self.forwardErrorToContainingApp(
+                title: "PGP Client app not found",
+                message: "Install or reopen PGP Client, then try the Finder action again."
+            )
+            return
+        }
+
+        NSWorkspace.shared.open(
+            fileURLs,
+            withApplicationAt: appURL,
+            configuration: NSWorkspace.OpenConfiguration()
+        ) { _, error in
+            if let error {
+                NSLog("Failed to open files with PGP Client: \(error.localizedDescription)")
+                Self.forwardErrorToContainingApp(
+                    title: "Could not open PGP Client",
+                    message: error.localizedDescription
+                )
+            }
+        }
+    }
+
+    private func resolveMainAppURL() -> URL? {
+        let containingAppURL = Bundle.main.bundleURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+
+        if containingAppURL.pathExtension == "app",
+           FileManager.default.fileExists(atPath: containingAppURL.path),
+           Bundle(url: containingAppURL)?.bundleIdentifier == SharedConfiguration.mainAppBundleIdentifier {
+            return containingAppURL
+        }
+
+        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier)
+    }
+
+    private static func forwardErrorToContainingApp(title: String, message: String) {
+        NSLog("Finder Sync error: \(title) - \(message)")
+
+        if !FinderSyncErrorQueue.enqueue(title: title, message: message) {
+            NSLog("Failed to store Finder Sync error at \(SharedConfiguration.finderSyncErrorsKey)")
+        }
     }
 }

@@ -145,6 +145,8 @@ func checkExtension(root string, contract extensionContract) error {
 
 func checkSourceContract(base string, contract extensionContract) error {
 	switch contract.extensionPath {
+	case "FinderSyncExtension":
+		return checkFinderSyncErrorForwardingSource(filepath.Join(base, "FinderSync.swift"))
 	case "QuickLookExtension":
 		return checkQuickLookMetadataPreviewSource(filepath.Join(base, "PreviewViewController.swift"))
 	case "ShareExtension":
@@ -152,6 +154,30 @@ func checkSourceContract(base string, contract extensionContract) error {
 	default:
 		return nil
 	}
+}
+
+func checkFinderSyncErrorForwardingSource(path string) error {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	source := string(content)
+	for _, want := range []string{
+		"resolveMainAppURL",
+		"Bundle.main.bundleURL",
+		"SharedConfiguration.finderSyncErrorsKey",
+		"FinderSyncErrorQueue.enqueue",
+		"NSWorkspace.OpenConfiguration",
+		"NSWorkspace.shared.open(",
+		"withApplicationAt:",
+		"error.localizedDescription",
+		"forwardErrorToContainingApp",
+	} {
+		if !strings.Contains(source, want) {
+			return fmt.Errorf("%s missing %q", path, want)
+		}
+	}
+	return nil
 }
 
 func checkQuickLookMetadataPreviewSource(path string) error {
