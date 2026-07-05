@@ -234,7 +234,9 @@ func (d *Desktop) buildKeyDetails(info model.KeyInfo) fyne.CanvasObject {
 		d.setStatus(d.tr(textKeydetailsCopied))
 	})
 	compare := widget.NewButtonWithIcon(d.tr(textKeydetailsCompare), theme.SearchReplaceIcon(), func() { d.showFingerprintComparison(info) })
-	fingerprint := section(d.tr(textKeydetailsFingerprint), container.NewBorder(nil, nil, nil, container.NewHBox(copyFingerprint, compare), fingerprintEntry))
+	showQR := widget.NewButtonWithIcon(d.tr(textFingerprintShowQR), theme.GridIcon(), func() { d.showFingerprintQRCode(info.Fingerprint) })
+	readAloud := widget.NewButtonWithIcon(d.tr(textFingerprintReadAloud), theme.VolumeUpIcon(), func() { d.readFingerprintAloud(info.Fingerprint) })
+	fingerprint := section(d.tr(textKeydetailsFingerprint), container.NewBorder(nil, nil, nil, container.NewHBox(copyFingerprint, compare, showQR, readAloud), fingerprintEntry))
 
 	uids := container.NewVBox()
 	for _, uid := range info.UserIDs {

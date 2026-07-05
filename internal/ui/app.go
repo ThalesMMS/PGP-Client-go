@@ -60,6 +60,7 @@ type Desktop struct {
 	stopSystem   func()
 	stopValidity func()
 	reminders    backupReminderScheduler
+	speaker      fingerprintSpeaker
 
 	navButtons map[pageID]*widget.Button
 }
@@ -76,11 +77,15 @@ type desktopOptions struct {
 	systemLifecycle systemLifecycleNotifier
 	keyValidity     keyValidityNotifier
 	backupReminders backupReminderScheduler
+	speaker         fingerprintSpeaker
 }
 
 func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*Desktop, error) {
 	if service == nil {
 		return nil, errors.New("nil OpenPGP service")
+	}
+	if options.speaker == nil {
+		options.speaker = newCommandFingerprintSpeaker()
 	}
 	application := fyneapp.NewWithID("com.thalesmms.pgpclientgo")
 	application.Settings().SetTheme(MacPGPTheme{})
@@ -100,6 +105,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		status:     widget.NewLabel(localize(settings.Language, textStatusReady)),
 		workflow:   newWorkflowSessionState(settings),
 		reminders:  options.backupReminders,
+		speaker:    options.speaker,
 		navButtons: make(map[pageID]*widget.Button),
 	}
 	if err := desktop.reloadKeys(); err != nil {

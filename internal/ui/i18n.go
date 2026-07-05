@@ -215,6 +215,13 @@ const (
 	textFingerprintMismatch     = "fingerprint.mismatch"
 	textFingerprintLocal        = "fingerprint.local"
 	textFingerprintExternal     = "fingerprint.external"
+	textFingerprintShowQR       = "fingerprint.show_qr"
+	textFingerprintQRTitle      = "fingerprint.qr_title"
+	textFingerprintQRHelp       = "fingerprint.qr_help"
+	textFingerprintReadAloud    = "fingerprint.read_aloud"
+	textFingerprintReadStarted  = "fingerprint.read_started"
+	textFingerprintReadInvalid  = "fingerprint.read_invalid"
+	textFingerprintReadNoSystem = "fingerprint.read_no_system"
 	textKeyringLoadError        = "keyring.load_error"
 	textKeyringSearch           = "keyring.search"
 	textKeyringFilterAll        = "keyring.filter.all"
@@ -542,6 +549,13 @@ Independent implementation inspired by MacPGP's visual organization.`,
 	textFingerprintMismatch:     "Does not match. Do not trust this key.",
 	textFingerprintLocal:        "Local fingerprint:",
 	textFingerprintExternal:     "External fingerprint:",
+	textFingerprintShowQR:       "Show QR",
+	textFingerprintQRTitle:      "Fingerprint QR code",
+	textFingerprintQRHelp:       "Scan with another device to verify this fingerprint.",
+	textFingerprintReadAloud:    "Read aloud",
+	textFingerprintReadStarted:  "Reading fingerprint aloud",
+	textFingerprintReadInvalid:  "Fingerprint cannot be read aloud",
+	textFingerprintReadNoSystem: "Text-to-speech is not available on this system",
 	textKeyringLoadError:        "Failed to load keys: %s",
 	textKeyringSearch:           "Search keys...",
 	textKeyringFilterAll:        "All",
@@ -869,6 +883,13 @@ Implementação independente inspirada na organização visual do MacPGP.`,
 	textFingerprintMismatch:     "Não corresponde. Não confie nesta chave.",
 	textFingerprintLocal:        "Impressão digital local:",
 	textFingerprintExternal:     "Impressão digital externa:",
+	textFingerprintShowQR:       "Mostrar QR",
+	textFingerprintQRTitle:      "Código QR da impressão digital",
+	textFingerprintQRHelp:       "Escaneie com outro dispositivo para verificar esta impressão digital.",
+	textFingerprintReadAloud:    "Ler em voz alta",
+	textFingerprintReadStarted:  "Lendo a impressão digital em voz alta",
+	textFingerprintReadInvalid:  "A impressão digital não pode ser lida em voz alta",
+	textFingerprintReadNoSystem: "Texto para fala não está disponível neste sistema",
 	textKeyringLoadError:        "Falha ao carregar chaves: %s",
 	textKeyringSearch:           "Buscar chaves...",
 	textKeyringFilterAll:        "Todas",

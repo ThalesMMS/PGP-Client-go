@@ -1009,6 +1009,8 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 		"Excluir",
 		"Copiar",
 		"Comparar",
+		"Mostrar QR",
+		"Ler em voz alta",
 		"Publicar no servidor",
 		"Atualizar do servidor",
 		"Editar expiração...",
@@ -1023,6 +1025,40 @@ func TestKeyDetailsUsesConfiguredLanguage(t *testing.T) {
 	checks := checkLabels(details)
 	if !checks["Impressão digital verificada fora do aplicativo"] {
 		t.Fatalf("localized fingerprint verification check not found in %v", checks)
+	}
+}
+
+func TestFingerprintPhoneticTextUsesNATOAlphabet(t *testing.T) {
+	got := fingerprintPhoneticText("A1 b2-c3")
+	want := "Alpha One Bravo Two Charlie Three"
+	if got != want {
+		t.Fatalf("phonetic text = %q, want %q", got, want)
+	}
+}
+
+func TestFingerprintQRCodeImageEncodesFingerprint(t *testing.T) {
+	img, err := fingerprintQRCodeImage("A1B2C3D4E5F6789012345678901234567890ABCD", 200)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if img == nil {
+		t.Fatal("QR image is nil")
+	}
+	bounds := img.Bounds()
+	if bounds.Dx() != 200 || bounds.Dy() != 200 {
+		t.Fatalf("QR image bounds = %v, want 200x200", bounds)
+	}
+	darkPixels := 0
+	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+		for x := bounds.Min.X; x < bounds.Max.X; x++ {
+			r, g, b, a := img.At(x, y).RGBA()
+			if a > 0 && r+g+b < 3*0x8000 {
+				darkPixels++
+			}
+		}
+	}
+	if darkPixels == 0 {
+		t.Fatal("QR image has no dark pixels")
 	}
 }
 

@@ -30,7 +30,7 @@ Status values:
 | Delete keys | Delete local keyring entries | Parity | Go deletes local key material, cache entries and stored passphrases. |
 | Keyring browsing | Searchable key list with key metadata and details | Parity | Go supports search, public/secret/invalid filters, sorting, key details, identities, algorithm, dates and status. |
 | Fingerprint review | Fingerprint display, copy, manual comparison and verified flag | Parity | Go supports formatted fingerprint display, clipboard copy, manual comparison against a trusted-channel value and a local verified flag. |
-| Fingerprint verification aids | QR display and text-to-speech read-aloud helpers for fingerprint verification | Gap | MacPGP exposes QR-code and spoken/phonetic fingerprint helpers. Go has no QR or read-aloud flow yet. |
+| Fingerprint verification aids | QR display and text-to-speech read-aloud helpers for fingerprint verification | Parity | Go key details now expose QR display plus NATO-style phonetic read-aloud helpers for fingerprints, matching MacPGP's verification aids while launching the platform text-to-speech command asynchronously. |
 | Local trust | Per-key trust level and trust warnings | Parity | Go stores unknown/never/marginal/full/ultimate trust, records verification metadata and warns before encrypting to unverified or weakly trusted recipients. |
 | Web of Trust graph | Explicitly postponed outside MacPGP v1 scope | Parity | Not implemented in either app's current release boundary. |
 | Text encryption | Encrypt messages for one or more recipients, optional signer, armored output | Parity | Go supports multiple recipients, optional embedded signature, ASCII armor, compression and copy/save output. |
@@ -80,8 +80,8 @@ Status values:
    Extension require App Extension targets, entitlements, signing and App Group
    review; macOS Services require native AppKit registration and packaging.
    These are outside the current pure Fyne scope.
-2. Backup and fingerprint safety helpers: MacPGP has paper-backup printing/QR
-   and fingerprint QR/read-aloud helpers that the Go app does not expose yet.
+2. Backup safety helpers: MacPGP has paper-backup printing/QR flows that the Go
+   app does not expose yet.
 3. Localization and release packaging: Go does not yet have full
    localized resources, notarization/App Store
    assets, privacy manifests or extension release guardrails.
@@ -106,6 +106,7 @@ Go/Fyne app:
 - `internal/ui/backup_reminder_scheduler.go`
 - `internal/ui/backup_reminder_scheduler_darwin.go`
 - `internal/ui/clipboard.go`
+- `internal/ui/fingerprint_aids.go`
 - `internal/ui/i18n.go`
 - `internal/ui/key_validity_refresh.go`
 - `internal/ui/key_validity_refresh_darwin.go`
@@ -132,6 +133,7 @@ MacPGP:
 - `../MacPGP-dev/MacPGP/MacPGP/Navigation/ContentView.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Core/Services/FingerprintAudioService.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Core/Services/ServicesProvider.swift`
+- `../MacPGP-dev/MacPGP/Shared/String+FingerprintFormatting.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features`
 - `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/BackupWizardView.swift`
 - `../MacPGP-dev/MacPGP/MacPGP/Features/Backup/PaperKeyView.swift`
