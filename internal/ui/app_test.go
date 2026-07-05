@@ -124,6 +124,8 @@ func TestMainMenuDefinesMacPGPShortcuts(t *testing.T) {
 		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuImportKey), key: fyne.KeyI, modifier: fyne.KeyModifierShortcutDefault},
 		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuBackup), key: fyne.KeyB, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
 		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuRestore), key: fyne.KeyR, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuEncryptClipboard), key: fyne.KeyE, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
+		{menu: desktop.tr(textMenuFile), item: desktop.tr(textMenuDecryptClipboard), key: fyne.KeyD, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
 		{menu: desktop.tr(textMenuKeys), item: desktop.tr(textMenuSearch), key: fyne.KeyK, modifier: fyne.KeyModifierShortcutDefault},
 		{menu: desktop.tr(textMenuKeys), item: desktop.tr(textMenuLock), key: fyne.KeyL, modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierControl},
 	} {
@@ -140,6 +142,109 @@ func TestMainMenuDefinesMacPGPShortcuts(t *testing.T) {
 				t.Fatalf("shortcut for %q = key %q modifier %v, want key %q modifier %v", tt.item, shortcut.KeyName, shortcut.Modifier, tt.key, tt.modifier)
 			}
 		})
+	}
+}
+
+func TestClipboardTextEncryptionUsesSelectedRecipients(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.workflow.Encrypt.TextRecipientKeys = []string{alice.Fingerprint}
+	desktop.workflow.Encrypt.TextCompress = true
+	encrypted, err := desktop.encryptClipboardText("clipboard secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(encrypted, "BEGIN PGP MESSAGE") {
+		t.Fatalf("encrypted clipboard did not produce ASCII armor: %q", encrypted)
+	}
+	if desktop.workflow.Encrypt.TextInput != "clipboard secret" || desktop.workflow.Encrypt.TextOutput != encrypted {
+		t.Fatalf("encrypt workflow state = input %q output %q", desktop.workflow.Encrypt.TextInput, desktop.workflow.Encrypt.TextOutput)
+	}
+
+	result, err := service.Decrypt(model.DecryptRequest{
+		Ciphertext: []byte(encrypted),
+		Passphrases: map[string][]byte{
+			alice.Fingerprint: []byte("alice-long-passphrase"),
+		},
+		UTF8: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(result.Plaintext) != "clipboard secret" {
+		t.Fatalf("decrypted clipboard = %q", result.Plaintext)
+	}
+}
+
+func TestClipboardTextDecryptionUsesPassphrases(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ciphertext, err := service.Encrypt(model.EncryptRequest{
+		Plaintext:             []byte("clipboard plaintext"),
+		RecipientFingerprints: []string{alice.Fingerprint},
+		Armor:                 true,
+		Compress:              true,
+		UTF8:                  true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.LockNow()
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	plaintext, err := desktop.decryptClipboardText(string(ciphertext), map[string][]byte{
+		alice.Fingerprint: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plaintext != "clipboard plaintext" {
+		t.Fatalf("decrypted clipboard = %q", plaintext)
+	}
+	if desktop.workflow.Decrypt.TextInput != string(ciphertext) || desktop.workflow.Decrypt.TextOutput != plaintext {
+		t.Fatalf("decrypt workflow state = input %q output %q", desktop.workflow.Decrypt.TextInput, desktop.workflow.Decrypt.TextOutput)
 	}
 }
 

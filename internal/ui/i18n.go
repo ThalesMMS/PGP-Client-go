@@ -21,6 +21,8 @@ const (
 	textMenuImportKey           = "menu.import_key"
 	textMenuBackup              = "menu.backup"
 	textMenuRestore             = "menu.restore"
+	textMenuEncryptClipboard    = "menu.encrypt_clipboard"
+	textMenuDecryptClipboard    = "menu.decrypt_clipboard"
 	textMenuQuit                = "menu.quit"
 	textMenuSearch              = "menu.search_server"
 	textMenuLock                = "menu.lock_session"
@@ -37,6 +39,9 @@ const (
 	textStatusKeyImportedFrom   = "status.key_imported_from"
 	textStatusSignatureReceived = "status.signature_received"
 	textStatusFileReceived      = "status.file_received"
+	textClipboardEmpty          = "clipboard.empty"
+	textClipboardEncrypted      = "clipboard.encrypted"
+	textClipboardDecrypted      = "clipboard.decrypted"
 	textActionCancel            = "action.cancel"
 	textFilePickerChoose        = "file_picker.choose"
 	textPassphrasePlaceholder   = "passphrase.placeholder"
@@ -333,6 +338,8 @@ var englishText = map[string]string{
 	textMenuImportKey:           "Import key...",
 	textMenuBackup:              "Create encrypted backup...",
 	textMenuRestore:             "Restore backup...",
+	textMenuEncryptClipboard:    "Encrypt clipboard",
+	textMenuDecryptClipboard:    "Decrypt clipboard",
 	textMenuQuit:                "Quit",
 	textMenuSearch:              "Search server...",
 	textMenuLock:                "Lock session",
@@ -349,6 +356,9 @@ var englishText = map[string]string{
 	textStatusKeyImportedFrom:   "Key imported from %s",
 	textStatusSignatureReceived: "Signature received: %s",
 	textStatusFileReceived:      "File received: %s",
+	textClipboardEmpty:          "Clipboard is empty",
+	textClipboardEncrypted:      "Clipboard encrypted",
+	textClipboardDecrypted:      "Clipboard decrypted",
 	textActionCancel:            "Cancel",
 	textFilePickerChoose:        "Choose...",
 	textPassphrasePlaceholder:   "Passphrase",
@@ -655,6 +665,8 @@ var portugueseText = map[string]string{
 	textMenuImportKey:           "Importar chave...",
 	textMenuBackup:              "Criar backup criptografado...",
 	textMenuRestore:             "Restaurar backup...",
+	textMenuEncryptClipboard:    "Criptografar área de transferência",
+	textMenuDecryptClipboard:    "Descriptografar área de transferência",
 	textMenuQuit:                "Sair",
 	textMenuSearch:              "Buscar no servidor...",
 	textMenuLock:                "Bloquear sessão",
@@ -671,6 +683,9 @@ var portugueseText = map[string]string{
 	textStatusKeyImportedFrom:   "Chave importada de %s",
 	textStatusSignatureReceived: "Assinatura recebida: %s",
 	textStatusFileReceived:      "Arquivo recebido: %s",
+	textClipboardEmpty:          "Área de transferência vazia",
+	textClipboardEncrypted:      "Área de transferência criptografada",
+	textClipboardDecrypted:      "Área de transferência descriptografada",
 	textActionCancel:            "Cancelar",
 	textFilePickerChoose:        "Escolher...",
 	textPassphrasePlaceholder:   "Senha",
