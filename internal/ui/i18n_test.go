@@ -804,6 +804,95 @@ func TestNonEnglishDecryptSurfaceUsesLocalizedCatalogs(t *testing.T) {
 	}
 }
 
+func TestNonEnglishSignSurfaceUsesLocalizedCatalogs(t *testing.T) {
+	expectations := map[string]map[string]string{
+		"de": {
+			textSignSubtitle:       "Fügen Sie eine kryptografische Signatur hinzu, um die Urheberschaft zu belegen",
+			textSignatureDetached:  "Abgetrennte Signatur",
+			textSignatureInline:    "Signierte Nachricht",
+			textSignatureCleartext: "Klartextsignatur",
+			textSignSecretKey:      "Signierschlüssel",
+			textSignContent:        "Inhalt",
+			textSignSignature:      "Signatur",
+			textSignInputHelp:      "Text oder Nachricht zum Signieren",
+			textSignOutputHelp:     "Die Signatur erscheint hier",
+			textSignButton:         "Signieren",
+			textSignRunning:        "Wird signiert...",
+			textSignDone:           "Signatur erstellt",
+			textSignFileArmor:      "ASCII-Armor",
+			textSignFileButton:     "Datei signieren",
+			textSignFileRunning:    "Datei wird signiert...",
+			textSignFileDone:       "Datei signiert: ",
+		},
+		"es": {
+			textSignSubtitle:       "Adjunta una firma criptográfica para probar autoría",
+			textSignatureDetached:  "Firma separada",
+			textSignatureInline:    "Mensaje firmado",
+			textSignatureCleartext: "Firma en texto claro",
+			textSignSecretKey:      "Clave de firma",
+			textSignContent:        "Contenido",
+			textSignSignature:      "Firma",
+			textSignInputHelp:      "Texto o mensaje para firmar",
+			textSignOutputHelp:     "La firma aparecerá aquí",
+			textSignButton:         "Firmar",
+			textSignRunning:        "Firmando...",
+			textSignDone:           "Firma creada",
+			textSignFileArmor:      "ASCII armor",
+			textSignFileButton:     "Firmar archivo",
+			textSignFileRunning:    "Firmando archivo...",
+			textSignFileDone:       "Archivo firmado: ",
+		},
+		"fr": {
+			textSignSubtitle:       "Ajouter une signature cryptographique pour prouver l'origine",
+			textSignatureDetached:  "Signature détachée",
+			textSignatureInline:    "Message signé",
+			textSignatureCleartext: "Signature en clair",
+			textSignSecretKey:      "Clé de signature",
+			textSignContent:        "Contenu",
+			textSignSignature:      "Signature",
+			textSignInputHelp:      "Texte ou message à signer",
+			textSignOutputHelp:     "La signature apparaîtra ici",
+			textSignButton:         "Signer",
+			textSignRunning:        "Signature...",
+			textSignDone:           "Signature créée",
+			textSignFileArmor:      "Armure ASCII",
+			textSignFileButton:     "Signer le fichier",
+			textSignFileRunning:    "Signature du fichier...",
+			textSignFileDone:       "Fichier signé: ",
+		},
+		"zh-Hans": {
+			textSignSubtitle:       "附加加密签名以证明作者身份",
+			textSignatureDetached:  "分离签名",
+			textSignatureInline:    "已签名消息",
+			textSignatureCleartext: "明文签名",
+			textSignSecretKey:      "签名密钥",
+			textSignContent:        "内容",
+			textSignSignature:      "签名",
+			textSignInputHelp:      "要签名的文本或消息",
+			textSignOutputHelp:     "签名将显示在这里",
+			textSignButton:         "签名",
+			textSignRunning:        "正在签名...",
+			textSignDone:           "签名已创建",
+			textSignFileArmor:      "ASCII 装甲",
+			textSignFileButton:     "签名文件",
+			textSignFileRunning:    "正在签名文件...",
+			textSignFileDone:       "文件已签名：",
+		},
+	}
+
+	for language, expected := range expectations {
+		for key, want := range expected {
+			got := localize(language, key)
+			if got != want {
+				t.Fatalf("%s %s = %q, want %q", language, key, got, want)
+			}
+			if want != englishText[key] && got == englishText[key] {
+				t.Fatalf("%s %s unexpectedly fell back to English %q", language, key, got)
+			}
+		}
+	}
+}
+
 func TestLanguageOptionsRoundTripMacPGPLocaleSet(t *testing.T) {
 	labels := languageOptions()
 	want := map[string]string{
