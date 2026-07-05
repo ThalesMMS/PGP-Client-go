@@ -2533,6 +2533,43 @@ func TestOpenPathRoutesToFileWorkflow(t *testing.T) {
 	}
 }
 
+func TestNewDesktopDeliversPendingFinderSyncErrors(t *testing.T) {
+	originalDrainer := drainPendingFinderSyncErrors
+	drained := false
+	drainPendingFinderSyncErrors = func() ([]finderSyncErrorEntry, error) {
+		drained = true
+		return []finderSyncErrorEntry{{
+			ID:      "failed-open",
+			Title:   "Could not open PGP Client",
+			Message: "Open PGP Client, then try the Finder action again.",
+		}}, nil
+	}
+	t.Cleanup(func() {
+		drainPendingFinderSyncErrors = originalDrainer
+	})
+
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+	if !drained {
+		t.Fatal("pending Finder Sync errors were not drained on startup")
+	}
+	if desktop.status.Text != "Finder Sync: Could not open PGP Client" {
+		t.Fatalf("status = %q", desktop.status.Text)
+	}
+}
+
 func TestOpenPathAppliesShareExtensionRecipientHandoff(t *testing.T) {
 	appGroupDir := filepath.Join(t.TempDir(), "group.com.thalesmms.pgpclientgo.shared")
 	t.Setenv("PGP_CLIENT_GO_APP_GROUP_CONTAINER", appGroupDir)

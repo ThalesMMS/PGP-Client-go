@@ -123,6 +123,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 	desktop.buildWindow()
 	desktop.installTextServicesProvider()
 	desktop.showBackupReminder()
+	desktop.showPendingFinderSyncErrors()
 	desktop.updateBackupReminderSchedule()
 	return desktop, nil
 }

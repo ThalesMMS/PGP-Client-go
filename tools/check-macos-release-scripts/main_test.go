@@ -160,6 +160,24 @@ func TestBuildExtensionsCreatesExecutableExtensionBinaries(t *testing.T) {
 	}
 }
 
+func TestValidatePackageRunsNativeHandoffRegressionTests(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	for _, want := range []string{
+		"go test -count=1 -tags ci ./internal/ui",
+		"TestNewDesktopDeliversPendingFinderSyncErrors",
+		"TestOpenPathAppliesShareExtensionRecipientHandoff",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("validate-package.sh missing %q", want)
+		}
+	}
+}
+
 func TestMakefileExposesSignedRuntimeValidationTarget(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, "Makefile"))

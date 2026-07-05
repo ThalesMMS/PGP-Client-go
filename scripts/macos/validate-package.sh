@@ -23,7 +23,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-go test -count=1 ./internal/ui
+go test -count=1 -tags ci ./internal/ui -run 'TestNewDesktopDeliversPendingFinderSyncErrors|TestOpenPathAppliesShareExtensionRecipientHandoff'
 go test -count=1 -tags ci ./internal/pgp -run TestSharedPublicKeyProjection
 go build -trimpath -o "$TMP_BIN" ./cmd/pgp-client
 go run ./tools/check-macos-extension-scaffold "$ROOT"

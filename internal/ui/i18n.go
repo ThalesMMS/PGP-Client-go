@@ -39,6 +39,7 @@ const (
 	textStatusKeyImportedFrom   = "status.key_imported_from"
 	textStatusSignatureReceived = "status.signature_received"
 	textStatusFileReceived      = "status.file_received"
+	textStatusFinderSync        = "status.finder_sync"
 	textClipboardEmpty          = "clipboard.empty"
 	textClipboardEncrypted      = "clipboard.encrypted"
 	textClipboardDecrypted      = "clipboard.decrypted"
@@ -377,6 +378,7 @@ var englishText = map[string]string{
 	textStatusKeyImportedFrom:   "Key imported from %s",
 	textStatusSignatureReceived: "Signature received: %s",
 	textStatusFileReceived:      "File received: %s",
+	textStatusFinderSync:        "Finder Sync: %s",
 	textClipboardEmpty:          "Clipboard is empty",
 	textClipboardEncrypted:      "Clipboard encrypted",
 	textClipboardDecrypted:      "Clipboard decrypted",
@@ -725,6 +727,7 @@ var portugueseText = map[string]string{
 	textStatusKeyImportedFrom:   "Chave importada de %s",
 	textStatusSignatureReceived: "Assinatura recebida: %s",
 	textStatusFileReceived:      "Arquivo recebido: %s",
+	textStatusFinderSync:        "Finder Sync: %s",
 	textClipboardEmpty:          "Área de transferência vazia",
 	textClipboardEncrypted:      "Área de transferência criptografada",
 	textClipboardDecrypted:      "Área de transferência descriptografada",
@@ -1073,6 +1076,7 @@ var germanText = mergedText(map[string]string{
 	textStatusKeyImportedFrom:   "Schlüssel importiert von %s",
 	textStatusSignatureReceived: "Signatur empfangen: %s",
 	textStatusFileReceived:      "Datei empfangen: %s",
+	textStatusFinderSync:        "Finder Sync: %s",
 	textActionCancel:            "Abbrechen",
 	textFilePickerChoose:        "Auswählen...",
 	textAboutTitle:              "Über",
@@ -1421,6 +1425,7 @@ var spanishText = mergedText(map[string]string{
 	textStatusKeyImportedFrom:   "Clave importada de %s",
 	textStatusSignatureReceived: "Firma recibida: %s",
 	textStatusFileReceived:      "Archivo recibido: %s",
+	textStatusFinderSync:        "Finder Sync: %s",
 	textActionCancel:            "Cancelar",
 	textFilePickerChoose:        "Elegir...",
 	textAboutTitle:              "Acerca de",
@@ -1769,6 +1774,7 @@ var frenchText = mergedText(map[string]string{
 	textStatusKeyImportedFrom:   "Clé importée depuis %s",
 	textStatusSignatureReceived: "Signature reçue: %s",
 	textStatusFileReceived:      "Fichier reçu: %s",
+	textStatusFinderSync:        "Finder Sync : %s",
 	textActionCancel:            "Annuler",
 	textFilePickerChoose:        "Choisir...",
 	textAboutTitle:              "À propos",
@@ -2117,6 +2123,7 @@ var simplifiedChineseText = mergedText(map[string]string{
 	textStatusKeyImportedFrom:   "密钥已从 %s 导入",
 	textStatusSignatureReceived: "收到签名：%s",
 	textStatusFileReceived:      "收到文件：%s",
+	textStatusFinderSync:        "Finder Sync：%s",
 	textActionCancel:            "取消",
 	textFilePickerChoose:        "选择...",
 	textAboutTitle:              "关于",
