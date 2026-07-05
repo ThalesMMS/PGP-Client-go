@@ -38,5 +38,6 @@ make validate-macos
 That command compiles the non-`ci` AppKit bridge, runs the shared public-key
 projection regression tests, checks the native extension scaffold manifests,
 Swift-typechecks the Finder Sync, Quick Look, Thumbnail and Share scaffold
-sources, packages `PGP Client.app`, and verifies the generated `NSServices`
-entries for selected-text Encrypt, Decrypt and Sign.
+sources, builds unsigned `.appex` bundles for those four surfaces, packages
+`PGP Client.app`, and verifies the generated `NSServices` entries for
+selected-text Encrypt, Decrypt and Sign.

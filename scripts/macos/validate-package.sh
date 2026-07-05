@@ -10,12 +10,14 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$ROOT"
 
 TMP_BIN=${TMPDIR:-/tmp}/pgp-client-macos-validate
+EXT_BUILD_DIR=$(mktemp -d)
 APP_TOML=cmd/pgp-client/FyneApp.toml
 APP_TOML_BACKUP=$(mktemp)
 cp "$APP_TOML" "$APP_TOML_BACKUP"
 
 cleanup() {
   rm -f "$TMP_BIN"
+  rm -rf "$EXT_BUILD_DIR"
   cp "$APP_TOML_BACKUP" "$APP_TOML"
   rm -f "$APP_TOML_BACKUP"
 }
@@ -28,6 +30,14 @@ go run ./tools/check-macos-extension-scaffold "$ROOT"
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   swiftc -typecheck macos/extensions/Shared/*.swift "macos/extensions/$target"/*.swift
+done
+
+scripts/macos/build-extensions.sh "$EXT_BUILD_DIR"
+for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
+  if [ ! -f "$EXT_BUILD_DIR/$target.appex/Contents/MacOS/$target" ]; then
+    echo "missing unsigned extension executable for $target" >&2
+    exit 1
+  fi
 done
 
 scripts/package.sh
