@@ -248,6 +248,9 @@ func checkShareExtensionUISource(path string) error {
 		"NSButton",
 		"loadSharedRecipients",
 		"extractSharedFiles",
+		"extractSharedFiles(completion:",
+		"DispatchGroup",
+		"group.notify",
 		"UTType.fileURL.identifier",
 		"loadFileRepresentation",
 		"loadDataRepresentation",
@@ -259,6 +262,14 @@ func checkShareExtensionUISource(path string) error {
 	} {
 		if !strings.Contains(source, want) {
 			return fmt.Errorf("%s missing %q", path, want)
+		}
+	}
+	for _, forbidden := range []string{
+		"DispatchSemaphore",
+		".wait(",
+	} {
+		if strings.Contains(source, forbidden) {
+			return fmt.Errorf("%s contains blocking loader pattern %q", path, forbidden)
 		}
 	}
 	return nil

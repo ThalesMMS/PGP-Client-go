@@ -45,9 +45,12 @@ final class ShareViewController: NSViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        fileURLs = extractSharedFiles()
         recipients = loadSharedRecipients()
         render()
+        extractSharedFiles(completion: { [weak self] urls in
+            self?.fileURLs = urls
+            self?.render()
+        })
     }
 
     private func render() {
@@ -199,39 +202,76 @@ final class ShareViewController: NSViewController {
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
     }
 
-    private func extractSharedFiles() -> [URL] {
+    private func extractSharedFiles(completion: @escaping ([URL]) -> Void) {
         guard let items = extensionContext?.inputItems as? [NSExtensionItem] else {
-            return []
+            completion([])
+            return
         }
-        return items
+        let providers = items
             .flatMap { $0.attachments ?? [] }
-            .compactMap(fileURL)
+        guard !providers.isEmpty else {
+            completion([])
+            return
+        }
+
+        let group = DispatchGroup()
+        let lock = NSLock()
+        var results = Array<URL?>(repeating: nil, count: providers.count)
+        for (index, provider) in providers.enumerated() {
+            group.enter()
+            fileURL(from: provider) { url in
+                lock.lock()
+                results[index] = url
+                lock.unlock()
+                group.leave()
+            }
+        }
+        group.notify(queue: .main) {
+            completion(results.compactMap { $0 })
+        }
     }
 
-    private func fileURL(from provider: NSItemProvider) -> URL? {
-        if provider.hasItemConformingToTypeIdentifier(Self.fileURLTypeIdentifier),
-           let url = directFileURL(from: provider) {
-            return url
+    private func fileURL(from provider: NSItemProvider, completion: @escaping (URL?) -> Void) {
+        if provider.hasItemConformingToTypeIdentifier(Self.fileURLTypeIdentifier) {
+            directFileURL(from: provider) { [weak self] url in
+                guard let self else {
+                    completion(url)
+                    return
+                }
+                if let url {
+                    completion(url)
+                    return
+                }
+                self.fileRepresentation(from: provider) { fileURL in
+                    if let fileURL {
+                        completion(fileURL)
+                    } else {
+                        self.dataRepresentation(from: provider, completion: completion)
+                    }
+                }
+            }
+            return
         }
-        if let url = fileRepresentation(from: provider) {
-            return url
+        fileRepresentation(from: provider) { [weak self] url in
+            if let url {
+                completion(url)
+            } else {
+                guard let self else {
+                    completion(nil)
+                    return
+                }
+                self.dataRepresentation(from: provider, completion: completion)
+            }
         }
-        return dataRepresentation(from: provider)
     }
 
-    private func directFileURL(from provider: NSItemProvider) -> URL? {
-        var result: URL?
-        let semaphore = DispatchSemaphore(value: 0)
+    private func directFileURL(from provider: NSItemProvider, completion: @escaping (URL?) -> Void) {
         provider.loadItem(forTypeIdentifier: Self.fileURLTypeIdentifier, options: nil) { item, error in
             if let error {
                 NSLog("ShareViewController: Failed to load file URL: \(error.localizedDescription)")
-            } else {
-                result = Self.url(from: item)
             }
-            semaphore.signal()
+            completion(Self.url(from: item))
         }
-        _ = semaphore.wait(timeout: .now() + 2)
-        return result
     }
 
     private static func url(from item: NSSecureCoding?) -> URL? {
@@ -244,58 +284,100 @@ final class ShareViewController: NSViewController {
         return nil
     }
 
-    private func fileRepresentation(from provider: NSItemProvider) -> URL? {
-        for typeIdentifier in candidateTypeIdentifiers(for: provider) {
-            if let url = loadFileRepresentation(from: provider, typeIdentifier: typeIdentifier) {
-                return url
-            }
-        }
-        return nil
+    private func fileRepresentation(from provider: NSItemProvider, completion: @escaping (URL?) -> Void) {
+        loadFirstFileRepresentation(from: provider, typeIdentifiers: candidateTypeIdentifiers(for: provider), index: 0, completion: completion)
     }
 
-    private func loadFileRepresentation(from provider: NSItemProvider, typeIdentifier: String) -> URL? {
-        var result: URL?
-        let semaphore = DispatchSemaphore(value: 0)
+    private func loadFirstFileRepresentation(
+        from provider: NSItemProvider,
+        typeIdentifiers: [String],
+        index: Int,
+        completion: @escaping (URL?) -> Void
+    ) {
+        guard index < typeIdentifiers.count else {
+            completion(nil)
+            return
+        }
+        let typeIdentifier = typeIdentifiers[index]
+        loadFileRepresentation(from: provider, typeIdentifier: typeIdentifier) { [weak self] url in
+            if let url {
+                completion(url)
+            } else {
+                guard let self else {
+                    completion(nil)
+                    return
+                }
+                self.loadFirstFileRepresentation(
+                    from: provider,
+                    typeIdentifiers: typeIdentifiers,
+                    index: index + 1,
+                    completion: completion
+                )
+            }
+        }
+    }
+
+    private func loadFileRepresentation(from provider: NSItemProvider, typeIdentifier: String, completion: @escaping (URL?) -> Void) {
         let suggestedName = provider.suggestedName
         provider.loadFileRepresentation(forTypeIdentifier: typeIdentifier) { url, error in
             if let error {
                 NSLog("ShareViewController: Failed to load file representation for \(typeIdentifier): \(error.localizedDescription)")
             } else if let url {
-                result = Self.copyTemporaryFile(
+                completion(Self.copyTemporaryFile(
                     at: url,
                     suggestedName: suggestedName ?? url.lastPathComponent,
                     typeIdentifier: typeIdentifier
+                ))
+                return
+            }
+            completion(nil)
+        }
+    }
+
+    private func dataRepresentation(from provider: NSItemProvider, completion: @escaping (URL?) -> Void) {
+        loadFirstDataRepresentation(from: provider, typeIdentifiers: candidateTypeIdentifiers(for: provider), index: 0, completion: completion)
+    }
+
+    private func loadFirstDataRepresentation(
+        from provider: NSItemProvider,
+        typeIdentifiers: [String],
+        index: Int,
+        completion: @escaping (URL?) -> Void
+    ) {
+        guard index < typeIdentifiers.count else {
+            completion(nil)
+            return
+        }
+        let typeIdentifier = typeIdentifiers[index]
+        loadDataRepresentation(from: provider, typeIdentifier: typeIdentifier) { [weak self] url in
+            if let url {
+                completion(url)
+            } else {
+                guard let self else {
+                    completion(nil)
+                    return
+                }
+                self.loadFirstDataRepresentation(
+                    from: provider,
+                    typeIdentifiers: typeIdentifiers,
+                    index: index + 1,
+                    completion: completion
                 )
             }
-            semaphore.signal()
         }
-        _ = semaphore.wait(timeout: .now() + 5)
-        return result
     }
 
-    private func dataRepresentation(from provider: NSItemProvider) -> URL? {
-        for typeIdentifier in candidateTypeIdentifiers(for: provider) {
-            if let url = loadDataRepresentation(from: provider, typeIdentifier: typeIdentifier) {
-                return url
-            }
-        }
-        return nil
-    }
-
-    private func loadDataRepresentation(from provider: NSItemProvider, typeIdentifier: String) -> URL? {
-        var result: URL?
-        let semaphore = DispatchSemaphore(value: 0)
+    private func loadDataRepresentation(from provider: NSItemProvider, typeIdentifier: String, completion: @escaping (URL?) -> Void) {
         let suggestedName = provider.suggestedName
         provider.loadDataRepresentation(forTypeIdentifier: typeIdentifier) { data, error in
             if let error {
                 NSLog("ShareViewController: Failed to load data representation for \(typeIdentifier): \(error.localizedDescription)")
             } else if let data {
-                result = Self.writeTemporaryFile(data, suggestedName: suggestedName, typeIdentifier: typeIdentifier)
+                completion(Self.writeTemporaryFile(data, suggestedName: suggestedName, typeIdentifier: typeIdentifier))
+                return
             }
-            semaphore.signal()
+            completion(nil)
         }
-        _ = semaphore.wait(timeout: .now() + 5)
-        return result
     }
 
     private func candidateTypeIdentifiers(for provider: NSItemProvider) -> [String] {
