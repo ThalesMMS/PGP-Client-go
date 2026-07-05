@@ -62,6 +62,7 @@ type Desktop struct {
 	stopServices func()
 	reminders    backupReminderScheduler
 	speaker      fingerprintSpeaker
+	textServices textServiceSelectionProvider
 
 	navButtons map[pageID]*widget.Button
 }
@@ -79,6 +80,7 @@ type desktopOptions struct {
 	keyValidity     keyValidityNotifier
 	backupReminders backupReminderScheduler
 	speaker         fingerprintSpeaker
+	textServices    textServiceSelectionProvider
 }
 
 func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*Desktop, error) {
@@ -109,6 +111,10 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 		speaker:    options.speaker,
 		navButtons: make(map[pageID]*widget.Button),
 	}
+	if options.textServices == nil {
+		options.textServices = newTextServiceSelectionProvider(desktop)
+	}
+	desktop.textServices = options.textServices
 	if err := desktop.reloadKeys(); err != nil {
 		return nil, err
 	}

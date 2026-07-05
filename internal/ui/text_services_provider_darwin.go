@@ -174,7 +174,11 @@ func nativeTextServiceOperation(operation int) textServiceOperation {
 }
 
 func (d *Desktop) handleNativeTextService(operation textServiceOperation, input string, pasteboard unsafe.Pointer) {
-	output, err := d.performTextService(operation, input)
+	output, ok, err := d.performNativeTextService(operation, input)
+	if !ok {
+		C.PGPClientGoTextServiceReleasePasteboard(pasteboard)
+		return
+	}
 	if err != nil {
 		C.PGPClientGoTextServiceReleasePasteboard(pasteboard)
 		fyne.Do(func() {

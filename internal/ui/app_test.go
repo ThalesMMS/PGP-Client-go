@@ -402,6 +402,246 @@ func TestTextServicesCanUseExplicitRecipientSelection(t *testing.T) {
 	}
 }
 
+func TestNativeTextServicesUsePickerRecipientSelection(t *testing.T) {
+	aliceStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliceService, err := pgpcore.NewService(aliceStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := aliceService.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	alicePublic, err := aliceService.ExportPublic(alice.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	bobStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobService, err := pgpcore.NewService(bobStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := bobService.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Bob",
+		Email:      "bob@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("bob-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobPublic, err := bobService.ExportPublic(bob.Fingerprint)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encryptStore, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	encryptService, err := pgpcore.NewService(encryptStore, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := encryptService.Import(alicePublic); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := encryptService.Import(bobPublic); err != nil {
+		t.Fatal(err)
+	}
+	picker := &stubTextServiceSelectionProvider{
+		selection: textServiceSelection{RecipientFingerprints: []string{bob.Fingerprint}},
+		ok:        true,
+	}
+	desktop, err := newDesktopWithOptions(encryptService, desktopOptions{textServices: picker})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.workflow.Encrypt.TextRecipientKeys = []string{alice.Fingerprint}
+	encrypted, ok, err := desktop.performNativeTextService(textServiceEncrypt, "native service secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("native Services operation was cancelled")
+	}
+	if picker.operation != textServiceEncrypt || picker.input != "native service secret" {
+		t.Fatalf("picker saw operation %q input %q", picker.operation, picker.input)
+	}
+	if _, err := aliceService.Decrypt(model.DecryptRequest{
+		Ciphertext: []byte(encrypted),
+		UTF8:       true,
+	}); err == nil {
+		t.Fatal("Alice decrypted native Services text, expected picker-selected Bob recipient")
+	}
+	decrypted, err := bobService.Decrypt(model.DecryptRequest{
+		Ciphertext: []byte(encrypted),
+		UTF8:       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(decrypted.Plaintext) != "native service secret" {
+		t.Fatalf("native Services plaintext = %q", decrypted.Plaintext)
+	}
+}
+
+func TestNativeTextServicesUsePickerSignerAndPassphrase(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Bob",
+		Email:      "bob@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("bob-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.LockNow()
+	picker := &stubTextServiceSelectionProvider{
+		selection: textServiceSelection{
+			SignerFingerprint: bob.Fingerprint,
+			HasSigner:         true,
+			Passphrases: map[string][]byte{
+				bob.Fingerprint: []byte("bob-long-passphrase"),
+			},
+		},
+		ok: true,
+	}
+	desktop, err := newDesktopWithOptions(service, desktopOptions{textServices: picker})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.workflow.Sign.TextSignerKey = alice.Fingerprint
+	signed, ok, err := desktop.performNativeTextService(textServiceSign, "native signature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("native Services signing was cancelled")
+	}
+	verified, err := service.Verify(model.VerifyRequest{
+		Signature: []byte(signed),
+		Mode:      model.SignatureCleartext,
+		UTF8:      true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !verified.Valid || string(verified.Data) != "native signature" {
+		t.Fatalf("native Services signature verification = %+v", verified)
+	}
+	if verified.SignerKeyID != bob.KeyID {
+		t.Fatalf("native Services signer = %s, want %s", verified.SignerKeyID, bob.KeyID)
+	}
+}
+
+func TestNativeTextServicesUsePickerDecryptionPassphrase(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ciphertext, err := service.Encrypt(model.EncryptRequest{
+		Plaintext:             []byte("native decrypted secret"),
+		RecipientFingerprints: []string{alice.Fingerprint},
+		Armor:                 true,
+		Compress:              true,
+		UTF8:                  true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.LockNow()
+	picker := &stubTextServiceSelectionProvider{
+		selection: textServiceSelection{
+			Passphrases: map[string][]byte{
+				alice.Fingerprint: []byte("alice-long-passphrase"),
+			},
+		},
+		ok: true,
+	}
+	desktop, err := newDesktopWithOptions(service, desktopOptions{textServices: picker})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	plaintext, ok, err := desktop.performNativeTextService(textServiceDecrypt, string(ciphertext))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ok {
+		t.Fatal("native Services decryption was cancelled")
+	}
+	if plaintext != "native decrypted secret" {
+		t.Fatalf("native Services decrypted text = %q", plaintext)
+	}
+}
+
+type stubTextServiceSelectionProvider struct {
+	selection textServiceSelection
+	ok        bool
+	err       error
+	operation textServiceOperation
+	input     string
+}
+
+func (p *stubTextServiceSelectionProvider) SelectTextService(operation textServiceOperation, input string) (textServiceSelection, bool, error) {
+	p.operation = operation
+	p.input = input
+	return p.selection, p.ok, p.err
+}
+
 func TestKeyringPageUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {

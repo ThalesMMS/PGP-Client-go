@@ -21,8 +21,26 @@ type textServiceSelection struct {
 	Passphrases           map[string][]byte
 }
 
+type textServiceSelectionProvider interface {
+	SelectTextService(operation textServiceOperation, input string) (textServiceSelection, bool, error)
+}
+
 func (d *Desktop) performTextService(operation textServiceOperation, input string) (string, error) {
 	return d.performTextServiceWithSelection(operation, input, textServiceSelection{})
+}
+
+func (d *Desktop) performNativeTextService(operation textServiceOperation, input string) (string, bool, error) {
+	selection := textServiceSelection{}
+	if d.textServices != nil {
+		var ok bool
+		var err error
+		selection, ok, err = d.textServices.SelectTextService(operation, input)
+		if err != nil || !ok {
+			return "", ok, err
+		}
+	}
+	output, err := d.performTextServiceWithSelection(operation, input, selection)
+	return output, true, err
 }
 
 func (d *Desktop) performTextServiceWithSelection(operation textServiceOperation, input string, selection textServiceSelection) (string, error) {
