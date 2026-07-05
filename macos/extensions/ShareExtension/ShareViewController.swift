@@ -14,6 +14,8 @@ final class ShareViewController: NSViewController {
     private var recipients: [SharedRecipient] = []
     private var selectedRecipientIDs = Set<String>()
     private var recipientSearchText = ""
+    private var isLoadingFiles = true
+    private var errorMessage: String?
 
     private let rootStack = NSStackView()
     private let recipientsStack = NSStackView()
@@ -50,14 +52,27 @@ final class ShareViewController: NSViewController {
         recipients = loadSharedRecipients()
         render()
         extractSharedFiles(completion: { [weak self] urls in
-            self?.fileURLs = urls
-            self?.render()
+            guard let self else {
+                return
+            }
+            self.isLoadingFiles = false
+            self.fileURLs = urls
+            self.errorMessage = urls.isEmpty ? NSLocalizedString("shareext.no_supported_files", comment: "Share extension no supported files error") : nil
+            self.render()
         })
     }
 
     private func render() {
         clear(rootStack)
         rootStack.addArrangedSubview(header())
+        if let errorMessage {
+            rootStack.addArrangedSubview(errorView(message: errorMessage))
+            rootStack.addArrangedSubview(spacer())
+            rootStack.addArrangedSubview(separator())
+            rootStack.addArrangedSubview(actions())
+            refreshSelectionState()
+            return
+        }
         rootStack.addArrangedSubview(sectionTitle("shareext.files_to_encrypt"))
         rootStack.addArrangedSubview(fileList())
         rootStack.addArrangedSubview(separator())
@@ -100,8 +115,10 @@ final class ShareViewController: NSViewController {
         for url in fileURLs {
             stack.addArrangedSubview(row(primary: url.lastPathComponent, secondary: fileSize(url)))
         }
-        if fileURLs.isEmpty {
-            stack.addArrangedSubview(row(primary: NSLocalizedString("shareext.files_to_encrypt", comment: ""), secondary: nil))
+        if fileURLs.isEmpty && isLoadingFiles {
+            stack.addArrangedSubview(row(primary: NSLocalizedString("shareext.loading_files", comment: "Share extension loading files state"), secondary: nil))
+        } else if fileURLs.isEmpty {
+            stack.addArrangedSubview(row(primary: NSLocalizedString("shareext.no_supported_files", comment: "Share extension no supported files error"), secondary: nil))
         }
         return stack
     }
@@ -126,16 +143,30 @@ final class ShareViewController: NSViewController {
             recipientsStack.addArrangedSubview(checkbox)
         }
         if recipients.isEmpty {
-            let empty = NSTextField(wrappingLabelWithString: NSLocalizedString("shareext.select_recipients", comment: "Share extension no recipients guidance"))
-            empty.font = .systemFont(ofSize: 12)
-            empty.textColor = .secondaryLabelColor
-            recipientsStack.addArrangedSubview(empty)
+            recipientsStack.addArrangedSubview(emptyRecipientsView())
         }
 
         selectedCountLabel.font = .systemFont(ofSize: 12)
         selectedCountLabel.textColor = .secondaryLabelColor
         recipientsStack.addArrangedSubview(selectedCountLabel)
         return recipientsStack
+    }
+
+    private func emptyRecipientsView() -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 4
+
+        let title = NSTextField(labelWithString: NSLocalizedString("shareext.no_keys_available", comment: "Share extension no keys title"))
+        title.font = .systemFont(ofSize: 12, weight: .semibold)
+        stack.addArrangedSubview(title)
+
+        let message = NSTextField(wrappingLabelWithString: NSLocalizedString("shareext.open_app_to_refresh_keys", comment: "Share extension no keys recovery"))
+        message.font = .systemFont(ofSize: 12)
+        message.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(message)
+        return stack
     }
 
     private func configureRecipientSearchField() {
@@ -157,6 +188,23 @@ final class ShareViewController: NSViewController {
                 || recipient.fingerprint.localizedCaseInsensitiveContains(query)
                 || recipient.title.localizedCaseInsensitiveContains(query)
         }
+    }
+
+    private func errorView(message: String) -> NSView {
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 8
+
+        let title = NSTextField(labelWithString: NSLocalizedString("shareext.encrypt_files", comment: "Share extension title"))
+        title.font = .systemFont(ofSize: 15, weight: .semibold)
+        stack.addArrangedSubview(title)
+
+        let messageLabel = NSTextField(wrappingLabelWithString: message)
+        messageLabel.font = .systemFont(ofSize: 13)
+        messageLabel.textColor = .secondaryLabelColor
+        stack.addArrangedSubview(messageLabel)
+        return stack
     }
 
     private func actions() -> NSView {
@@ -506,7 +554,7 @@ final class ShareViewController: NSViewController {
             NSLocalizedString("shareext.selected_count", comment: "Share extension selected recipient count"),
             selectedRecipientIDs.count
         )
-        encryptButton.isEnabled = !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
+        encryptButton.isEnabled = errorMessage == nil && !isLoadingFiles && !fileURLs.isEmpty && !selectedRecipientIDs.isEmpty
     }
 
     @objc private func searchRecipients(_ sender: NSSearchField) {
@@ -515,6 +563,13 @@ final class ShareViewController: NSViewController {
     }
 
     @objc private func encryptSelectedFiles() {
+        guard errorMessage == nil else {
+            return
+        }
+        guard !fileURLs.isEmpty else {
+            showError(NSLocalizedString("shareext.no_supported_files", comment: "Share extension no supported files error"))
+            return
+        }
         writeShareHandoff()
         openSharedFilesInContainingApp()
     }
@@ -535,13 +590,35 @@ final class ShareViewController: NSViewController {
     }
 
     private func openSharedFilesInContainingApp() {
-        guard !fileURLs.isEmpty,
-              let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier) else {
-            extensionContext?.completeRequest(returningItems: nil)
+        guard !fileURLs.isEmpty else {
+            showError(NSLocalizedString("shareext.no_supported_files", comment: "Share extension no supported files error"))
             return
         }
-        NSWorkspace.shared.open(fileURLs, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration())
-        extensionContext?.completeRequest(returningItems: nil)
+        guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SharedConfiguration.mainAppBundleIdentifier) else {
+            showError(NSLocalizedString("shareext.unable_to_open_app", comment: "Share extension unable to open app error"))
+            return
+        }
+        NSWorkspace.shared.open(
+            fileURLs,
+            withApplicationAt: appURL,
+            configuration: NSWorkspace.OpenConfiguration(),
+            completionHandler: { [weak self] _, error in
+                DispatchQueue.main.async {
+                    if let error {
+                        NSLog("ShareViewController: Failed to open containing app: \(error.localizedDescription)")
+                        self?.showError(NSLocalizedString("shareext.unable_to_open_app", comment: "Share extension unable to open app error"))
+                        return
+                    }
+                    self?.extensionContext?.completeRequest(returningItems: nil)
+                }
+            }
+        )
+    }
+
+    private func showError(_ message: String) {
+        isLoadingFiles = false
+        errorMessage = message
+        render()
     }
 
     @objc private func cancel() {

@@ -2,8 +2,13 @@
 "shareext.encrypt" = "Encrypt";
 "shareext.encrypt_files" = "Encrypt Files";
 "shareext.files_to_encrypt" = "Files to Encrypt";
+"shareext.loading_files" = "Loading shared files...";
+"shareext.no_keys_available" = "No Keys Available";
+"shareext.no_supported_files" = "No supported files were available to encrypt. Try sharing a file from Finder or exporting it as a file first.";
 "shareext.openpgp_recipient" = "OpenPGP recipient";
+"shareext.open_app_to_refresh_keys" = "Open PGP Client to import or refresh recipient keys, then try sharing again.";
 "shareext.recipients" = "Recipients";
 "shareext.search_recipients" = "Search recipients...";
 "shareext.select_recipients" = "Select recipients to encrypt the shared files";
 "shareext.selected_count" = "Selected (%lld)";
+"shareext.unable_to_open_app" = "Unable to open PGP Client. Open the app once, then try sharing again.";

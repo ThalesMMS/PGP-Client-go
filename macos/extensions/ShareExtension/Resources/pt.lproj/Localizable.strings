@@ -2,8 +2,13 @@
 "shareext.encrypt" = "Criptografar";
 "shareext.encrypt_files" = "Criptografar arquivos";
 "shareext.files_to_encrypt" = "Arquivos para criptografar";
+"shareext.loading_files" = "Carregando arquivos compartilhados...";
+"shareext.no_keys_available" = "Nenhuma chave disponível";
+"shareext.no_supported_files" = "Não havia arquivos compatíveis disponíveis para criptografar. Compartilhe um arquivo pelo Finder ou exporte-o primeiro como arquivo.";
 "shareext.openpgp_recipient" = "Destinatário OpenPGP";
+"shareext.open_app_to_refresh_keys" = "Abra o PGP Client para importar ou atualizar as chaves dos destinatários e tente compartilhar novamente.";
 "shareext.recipients" = "Destinatários";
 "shareext.search_recipients" = "Pesquisar destinatários...";
 "shareext.select_recipients" = "Selecione os destinatários para criptografar os arquivos compartilhados";
 "shareext.selected_count" = "Selecionados (%lld)";
+"shareext.unable_to_open_app" = "Não foi possível abrir o PGP Client. Abra o app uma vez e tente compartilhar novamente.";
