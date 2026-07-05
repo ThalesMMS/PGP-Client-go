@@ -41,6 +41,7 @@ go vet -tags ci ./...
 scripts/check-hardcoded-ui-strings.sh
 make build-ci
 make validate-macos
+scripts/macos/check-release-contents.sh --app "PGP Client.app"
 make validate-macos-release
 go test ./tools/check-macos-release-scripts -count=1
 scripts/check-screenshots.sh app-store-assets/screenshots

@@ -77,23 +77,9 @@ if [ ! -x "$PLUTIL" ]; then
   echo "missing plutil at $PLUTIL" >&2
   exit 1
 fi
-if [ ! -f "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" ]; then
-  echo "packaged app is missing main privacy manifest" >&2
-  exit 1
-fi
-"$PLUTIL" -lint "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" >/dev/null
-if [ ! -x "$APP_BUNDLE/Contents/Helpers/pgp-client-cli" ]; then
-  echo "packaged app is missing executable share encryption helper" >&2
-  exit 1
-fi
 
-for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
-  if [ ! -d "$APP_BUNDLE/Contents/PlugIns/$target.appex" ]; then
-    echo "packaged app is missing embedded extension $target" >&2
-    exit 1
-  fi
-  assert_extension_bundle "$APP_BUNDLE/Contents/PlugIns/$target.appex" "$target"
-done
+scripts/macos/check-release-contents.sh --app "$APP_BUNDLE" --require-mach-o
+"$PLUTIL" -lint "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy" >/dev/null
 
 assert_service() {
   index=$1

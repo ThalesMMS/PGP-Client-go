@@ -354,7 +354,7 @@ func TestPackageScriptsEmbedShareEncryptHelper(t *testing.T) {
 	root := repoRoot(t)
 	for _, relative := range []string{
 		filepath.Join("scripts", "package.sh"),
-		filepath.Join("scripts", "macos", "validate-package.sh"),
+		filepath.Join("scripts", "macos", "check-release-contents.sh"),
 	} {
 		data, err := os.ReadFile(filepath.Join(root, relative))
 		if err != nil {
@@ -366,6 +366,74 @@ func TestPackageScriptsEmbedShareEncryptHelper(t *testing.T) {
 			"pgp-client-cli",
 		} {
 			if !strings.Contains(script, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
+func TestCheckReleaseContentsValidatesPackagedAppArtifacts(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-release-contents.sh")
+	app := fakePackagedReleaseApp(t)
+	runOK(t, root, "sh", script, "--app", app)
+
+	missingPrivacy := fakePackagedReleaseApp(t)
+	if err := os.Remove(filepath.Join(
+		missingPrivacy,
+		"Contents",
+		"PlugIns",
+		"ShareExtension.appex",
+		"Contents",
+		"Resources",
+		"PrivacyInfo.xcprivacy",
+	)); err != nil {
+		t.Fatal(err)
+	}
+	runFails(t, root, "sh", script, "--app", missingPrivacy)
+}
+
+func TestValidatePackageRunsReleaseContentsGuard(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(data)
+	for _, want := range []string{
+		"scripts/macos/check-release-contents.sh",
+		"--require-mach-o",
+		"--app \"$APP_BUNDLE\"",
+	} {
+		if !strings.Contains(script, want) {
+			t.Fatalf("validate-package.sh missing release contents guard %q", want)
+		}
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-release-contents.sh",
+			"Contents/PlugIns",
+			"PrivacyInfo.xcprivacy",
+		},
+		filepath.Join("docs", "MACOS_INTEGRATION.md"): {
+			"scripts/macos/check-release-contents.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-release-contents.sh",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-release-contents.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
 				t.Fatalf("%s missing %q", relative, want)
 			}
 		}
@@ -724,6 +792,43 @@ func fakeAppBundle(t *testing.T) string {
 		}
 		if err := os.WriteFile(executable, []byte("#!/bin/sh\n"), 0o755); err != nil {
 			t.Fatal(err)
+		}
+	}
+	return app
+}
+
+func fakePackagedReleaseApp(t *testing.T) string {
+	t.Helper()
+	app := fakeAppBundle(t)
+	if err := os.MkdirAll(filepath.Join(app, "Contents", "Resources"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(app, "Contents", "Info.plist"), []byte("<plist/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(app, "Contents", "Resources", "PrivacyInfo.xcprivacy"), []byte("<plist/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []string{"FinderSyncExtension", "QuickLookExtension", "ThumbnailExtension", "ShareExtension"} {
+		bundle := filepath.Join(app, "Contents", "PlugIns", target+".appex")
+		resources := filepath.Join(bundle, "Contents", "Resources")
+		if err := os.MkdirAll(resources, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(bundle, "Contents", "Info.plist"), []byte("<plist/>"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(resources, "PrivacyInfo.xcprivacy"), []byte("<plist/>"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		for _, language := range []string{"en", "pt", "de", "es", "fr", "zh-Hans"} {
+			localized := filepath.Join(resources, language+".lproj")
+			if err := os.MkdirAll(localized, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(localized, "Localizable.strings"), []byte("\"OK\" = \"OK\";\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	return app

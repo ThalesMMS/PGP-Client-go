@@ -61,11 +61,11 @@ searchable recipient-picker, localized error states, non-blocking provider
 file/data fallback loading and bundled `share-encrypt` helper source contract,
 builds unsigned executable `.appex` bundles for those four surfaces, verifies
 their Mach-O executable type, packages
-`PGP Client.app`, verifies the main app privacy manifest, verifies the
-`pgp-client-cli` helper is embedded under `Contents/Helpers`, verifies those bundles
-and their localized resources are embedded under
-`Contents/PlugIns`, and verifies the generated `NSServices` entries for
-selected-text Encrypt, Decrypt and Sign.
+`PGP Client.app`, runs `scripts/macos/check-release-contents.sh` to verify the
+main app `PrivacyInfo.xcprivacy`, `pgp-client-cli` under `Contents/Helpers`,
+all four extension bundles under `Contents/PlugIns`, their executable payloads,
+Info.plists, privacy manifests and localized resources, and verifies the
+generated `NSServices` entries for selected-text Encrypt, Decrypt and Sign.
 
 `make validate-macos-release` runs the release-script dry-run tests. Those tests
 create a fake app bundle and confirm `scripts/macos/sign-release.sh` signs the
