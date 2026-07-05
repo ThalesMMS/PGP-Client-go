@@ -60,7 +60,7 @@ Status values:
 | Keyserver refresh | Refresh an existing local key from a keyserver | Parity | Go refreshes an existing local key by fingerprint from the configured keyserver, rejects mismatched key material and records `LastKeyserverSync`. |
 | Keyserver transport policy | Secure defaults, typed errors, explicit insecure search opt-in and insecure upload prohibition | Parity | Go defaults to HTTPS, returns typed insecure-transport errors for non-opted-in HTTP keyservers, permits explicit HTTP search/import/refresh, and rejects public-key upload over HTTP before sending a request. |
 | File open handoff | Open files from Finder/extensions into the correct app flow | Alternative | Go handles process arguments and drag-and-drop routing by extension/content. Finder handoff is via "Open With", CLI or Automator Quick Actions. |
-| macOS Services menu | System-wide selected-text Encrypt, Decrypt and Sign services | Gap | MacPGP registers `NSServices` and an `NSApp.servicesProvider`. Go has no packaged macOS Services provider; the closest substitutes are manual paste/copy, CLI and Automator. |
+| macOS Services menu | System-wide selected-text Encrypt, Decrypt and Sign services | Partial | Go packaged macOS builds declare `NSServices` entries and register an AppKit services provider for selected-text encrypt, decrypt and cleartext sign. The provider reuses the configured app workflow selections and cached or vault passphrases; unlike MacPGP, it does not show native recipient/key pickers from the Services callback. |
 | Finder Sync extension | Finder badges and context menu actions for supported encrypted/plain files | Gap | Fyne does not ship native Finder Sync targets. Go documents `Open With`, CLI and Automator alternatives. |
 | Quick Look extension | Metadata-only encrypted-file preview | Gap | Go has no Quick Look extension or encrypted-file metadata preview outside the app. |
 | Thumbnail extension | Custom thumbnails for encrypted files | Gap | Go has no Thumbnail Extension target. |
@@ -78,8 +78,7 @@ Status values:
 
 1. Native macOS integration: Finder Sync, Quick Look, Thumbnail and Share
    Extension require App Extension targets, entitlements, signing and App Group
-   review; macOS Services require native AppKit registration and packaging.
-   These are outside the current pure Fyne scope.
+   review. These remain outside the current Fyne app bundle.
 2. Localization and release packaging: Go does not yet have full
    localized resources, notarization/App Store
    assets, privacy manifests or extension release guardrails.
@@ -113,8 +112,12 @@ Go/Fyne app:
 - `internal/ui/paper_backup.go`
 - `internal/ui/system_lifecycle.go`
 - `internal/ui/system_lifecycle_darwin.go`
+- `internal/ui/text_services_callback_darwin.go`
+- `internal/ui/text_services.go`
+- `internal/ui/text_services_provider_darwin.go`
 - `internal/ui/workflow_state.go`
 - `internal/ui/settings.go`
+- `scripts/macos/add-services-plist.sh`
 - `scripts/hardcoded-ui-strings.allowlist`
 - `tools/check-hardcoded-ui-strings/main.go`
 

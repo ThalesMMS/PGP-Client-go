@@ -10,6 +10,21 @@ make package
 
 Move the bundle to `/Applications` and open it once so Launch Services registers the package metadata and declared type association.
 
+## Services Menu
+
+Packaged macOS builds declare Services menu actions for selected text:
+
+- **Encrypt with PGP Client**
+- **Decrypt with PGP Client**
+- **Sign with PGP Client**
+
+The app registers an AppKit services provider at runtime. Encryption uses the
+current message recipient/signer selections from the Encrypt page, decryption
+uses local private keys and cached or vault passphrases, and signing uses the
+current message signing key from the Sign page. If a required key, recipient or
+passphrase is not already available, the app reports the error and leaves the
+selected text unchanged.
+
 ## Open Files In PGP Client
 
 The graphical executable interprets paths received on the command line:

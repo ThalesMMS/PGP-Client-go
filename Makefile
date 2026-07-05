@@ -37,7 +37,7 @@ run:
 	go run ./cmd/pgp-client
 
 package:
-	$(FYNE) package --src ./cmd/pgp-client
+	scripts/package.sh
 
 clean:
 	rm -rf bin dist build coverage.out

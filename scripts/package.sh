@@ -6,6 +6,11 @@ cd "$ROOT"
 
 TARGET=${1:-}
 if [ -n "$TARGET" ]; then
-  exec go run fyne.io/tools/cmd/fyne@v1.7.2 package --target "$TARGET" --src ./cmd/pgp-client
+  go run fyne.io/tools/cmd/fyne@v1.7.2 package --target "$TARGET" --src ./cmd/pgp-client
+else
+  go run fyne.io/tools/cmd/fyne@v1.7.2 package --src ./cmd/pgp-client
 fi
-exec go run fyne.io/tools/cmd/fyne@v1.7.2 package --src ./cmd/pgp-client
+
+if [ -f "PGP Client.app/Contents/Info.plist" ]; then
+  scripts/macos/add-services-plist.sh "PGP Client.app/Contents/Info.plist"
+fi

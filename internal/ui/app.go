@@ -59,6 +59,7 @@ type Desktop struct {
 	activeCancel context.CancelFunc
 	stopSystem   func()
 	stopValidity func()
+	stopServices func()
 	reminders    backupReminderScheduler
 	speaker      fingerprintSpeaker
 
@@ -114,6 +115,7 @@ func newDesktopWithOptions(service *pgpcore.Service, options desktopOptions) (*D
 	desktop.installLifecycleLocks(options.systemLifecycle)
 	desktop.installKeyValidityRefresh(options.keyValidity)
 	desktop.buildWindow()
+	desktop.installTextServicesProvider()
 	desktop.showBackupReminder()
 	desktop.updateBackupReminderSchedule()
 	return desktop, nil
@@ -409,6 +411,7 @@ func (d *Desktop) installLifecycleLocks(systemLifecycle systemLifecycleNotifier)
 		d.lockSensitiveSession(d.tr(textStatusLockedManual))
 		d.stopSystemLifecycleLocks()
 		d.stopKeyValidityRefresh()
+		d.stopTextServicesProvider()
 	})
 	if systemLifecycle == nil {
 		return
@@ -423,6 +426,10 @@ func (d *Desktop) installKeyValidityRefresh(keyValidity keyValidityNotifier) {
 		return
 	}
 	d.stopValidity = keyValidity.Start(d.refreshKeyValidity)
+}
+
+func (d *Desktop) installTextServicesProvider() {
+	d.stopServices = startTextServicesProvider(d)
 }
 
 func (d *Desktop) lockSensitiveSession(status string) {
@@ -446,6 +453,15 @@ func (d *Desktop) stopKeyValidityRefresh() {
 	}
 	stop := d.stopValidity
 	d.stopValidity = nil
+	stop()
+}
+
+func (d *Desktop) stopTextServicesProvider() {
+	if d.stopServices == nil {
+		return
+	}
+	stop := d.stopServices
+	d.stopServices = nil
 	stop()
 }
 

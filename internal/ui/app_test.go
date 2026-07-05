@@ -248,6 +248,67 @@ func TestClipboardTextDecryptionUsesPassphrases(t *testing.T) {
 	}
 }
 
+func TestTextServicesUseWorkflowConfiguration(t *testing.T) {
+	store, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := pgpcore.NewService(store, storage.NewMemorySecretStore())
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := service.GenerateKey(model.KeyGenerationRequest{
+		Name:       "Alice",
+		Email:      "alice@example.test",
+		Bits:       2048,
+		ExpiryDays: 30,
+		Passphrase: []byte("alice-long-passphrase"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := New(service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer desktop.app.Quit()
+
+	desktop.workflow.Encrypt.TextRecipientKeys = []string{alice.Fingerprint}
+	desktop.workflow.Encrypt.TextCompress = true
+	encrypted, err := desktop.performTextService(textServiceEncrypt, "service secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(encrypted, "BEGIN PGP MESSAGE") {
+		t.Fatalf("encrypted service text missing armor: %q", encrypted)
+	}
+
+	decrypted, err := desktop.performTextService(textServiceDecrypt, encrypted)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decrypted != "service secret" {
+		t.Fatalf("decrypted service text = %q", decrypted)
+	}
+
+	desktop.workflow.Sign.TextSignerKey = alice.Fingerprint
+	signed, err := desktop.performTextService(textServiceSign, "service signature")
+	if err != nil {
+		t.Fatal(err)
+	}
+	verified, err := service.Verify(model.VerifyRequest{
+		Signature: []byte(signed),
+		Mode:      model.SignatureCleartext,
+		UTF8:      true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !verified.Valid || string(verified.Data) != "service signature" {
+		t.Fatalf("service signature verification = %+v", verified)
+	}
+}
+
 func TestKeyringPageUsesConfiguredLanguage(t *testing.T) {
 	store, err := storage.New(t.TempDir())
 	if err != nil {
