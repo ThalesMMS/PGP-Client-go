@@ -1,0 +1,95 @@
+{
+  "_comment": "Canonical expected entitlement surface per shipped macOS target. Consumed by scripts/macos/check-release-entitlements.sh. Required entries are the exact security entitlement keys allowed for each target; unexpected com.apple.security.* or keychain-access-groups entries fail until this manifest, source entitlements and signing docs are deliberately updated together.",
+  "appGroup": "group.com.thalesmms.pgpclientgo.shared",
+  "targets": [
+    {
+      "name": "PGPClient",
+      "displayName": "PGP Client",
+      "kind": "app",
+      "sourcePath": "macos/entitlements/PGPClient.entitlements",
+      "bundlePath": "PGP Client.app",
+      "required": [
+        "com.apple.security.app-sandbox",
+        "com.apple.security.application-groups",
+        "com.apple.security.files.user-selected.read-write",
+        "com.apple.security.network.client"
+      ],
+      "forbidden": [
+        "com.apple.security.get-task-allow",
+        "keychain-access-groups"
+      ]
+    },
+    {
+      "name": "FinderSyncExtension",
+      "displayName": "Finder Sync Extension",
+      "kind": "extension",
+      "sourcePath": "macos/extensions/FinderSyncExtension/FinderSyncExtension.entitlements",
+      "bundlePath": "PGP Client.app/Contents/PlugIns/FinderSyncExtension.appex",
+      "bundleRelativePath": "Contents/PlugIns/FinderSyncExtension.appex",
+      "required": [
+        "com.apple.security.app-sandbox",
+        "com.apple.security.application-groups"
+      ],
+      "forbidden": [
+        "com.apple.security.get-task-allow",
+        "com.apple.security.files.user-selected.read-write",
+        "com.apple.security.network.client",
+        "keychain-access-groups"
+      ]
+    },
+    {
+      "name": "QuickLookExtension",
+      "displayName": "Quick Look Extension",
+      "kind": "extension",
+      "sourcePath": "macos/extensions/QuickLookExtension/QuickLookExtension.entitlements",
+      "bundlePath": "PGP Client.app/Contents/PlugIns/QuickLookExtension.appex",
+      "bundleRelativePath": "Contents/PlugIns/QuickLookExtension.appex",
+      "required": [
+        "com.apple.security.app-sandbox",
+        "com.apple.security.application-groups"
+      ],
+      "forbidden": [
+        "com.apple.security.get-task-allow",
+        "com.apple.security.files.user-selected.read-write",
+        "com.apple.security.network.client",
+        "keychain-access-groups"
+      ]
+    },
+    {
+      "name": "ThumbnailExtension",
+      "displayName": "Thumbnail Extension",
+      "kind": "extension",
+      "sourcePath": "macos/extensions/ThumbnailExtension/ThumbnailExtension.entitlements",
+      "bundlePath": "PGP Client.app/Contents/PlugIns/ThumbnailExtension.appex",
+      "bundleRelativePath": "Contents/PlugIns/ThumbnailExtension.appex",
+      "required": [
+        "com.apple.security.app-sandbox"
+      ],
+      "forbidden": [
+        "com.apple.security.get-task-allow",
+        "com.apple.security.application-groups",
+        "com.apple.security.files.user-selected.read-write",
+        "com.apple.security.network.client",
+        "keychain-access-groups"
+      ]
+    },
+    {
+      "name": "ShareExtension",
+      "displayName": "Share Extension",
+      "kind": "extension",
+      "sourcePath": "macos/extensions/ShareExtension/ShareExtension.entitlements",
+      "bundlePath": "PGP Client.app/Contents/PlugIns/ShareExtension.appex",
+      "bundleRelativePath": "Contents/PlugIns/ShareExtension.appex",
+      "required": [
+        "com.apple.security.app-sandbox",
+        "com.apple.security.application-groups",
+        "com.apple.security.files.user-selected.read-write"
+      ],
+      "forbidden": [
+        "com.apple.security.get-task-allow",
+        "com.apple.security.network.client",
+        "keychain-access-groups"
+      ]
+    }
+  ]
+}

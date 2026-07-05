@@ -440,6 +440,84 @@ func TestValidatePackageRunsReleaseContentsGuard(t *testing.T) {
 	}
 }
 
+func TestCheckReleaseEntitlementsValidatesManifestSourceAndDrift(t *testing.T) {
+	root := repoRoot(t)
+	script := filepath.Join(root, "scripts", "macos", "check-release-entitlements.sh")
+	manifest := filepath.Join(root, "scripts", "macos", "entitlements-manifest.json")
+
+	runOK(t, root, "sh", script, "--source", "--manifest", manifest)
+
+	good := filepath.Join(t.TempDir(), "good")
+	writeEntitlementFixtureSet(t, good, canonicalReleaseEntitlements(), "group.com.thalesmms.pgpclientgo.shared")
+	runOK(t, root, "sh", script, "--plist-dir", good, "--manifest", manifest)
+
+	thumbnailDrift := filepath.Join(t.TempDir(), "thumbnail-drift")
+	thumbnailSpecs := canonicalReleaseEntitlements()
+	thumbnailSpecs["ThumbnailExtension"] = append(thumbnailSpecs["ThumbnailExtension"], "com.apple.security.application-groups")
+	writeEntitlementFixtureSet(t, thumbnailDrift, thumbnailSpecs, "group.com.thalesmms.pgpclientgo.shared")
+	runFails(t, root, "sh", script, "--plist-dir", thumbnailDrift, "--manifest", manifest)
+
+	wrongGroup := filepath.Join(t.TempDir(), "wrong-group")
+	writeEntitlementFixtureSet(t, wrongGroup, canonicalReleaseEntitlements(), "group.example.wrong")
+	runFails(t, root, "sh", script, "--plist-dir", wrongGroup, "--manifest", manifest)
+
+	getTaskAllow := filepath.Join(t.TempDir(), "get-task-allow")
+	getTaskSpecs := canonicalReleaseEntitlements()
+	getTaskSpecs["PGPClient"] = append(getTaskSpecs["PGPClient"], "com.apple.security.get-task-allow")
+	writeEntitlementFixtureSet(t, getTaskAllow, getTaskSpecs, "group.com.thalesmms.pgpclientgo.shared")
+	runFails(t, root, "sh", script, "--plist-dir", getTaskAllow, "--manifest", manifest)
+
+	unexpected := filepath.Join(t.TempDir(), "unexpected")
+	unexpectedSpecs := canonicalReleaseEntitlements()
+	unexpectedSpecs["RogueExtension"] = []string{"com.apple.security.app-sandbox"}
+	writeEntitlementFixtureSet(t, unexpected, unexpectedSpecs, "group.com.thalesmms.pgpclientgo.shared")
+	runFails(t, root, "sh", script, "--plist-dir", unexpected, "--manifest", manifest)
+}
+
+func TestValidationDocsAndPackageGateReferenceEntitlementManifest(t *testing.T) {
+	root := repoRoot(t)
+	validatePackage, err := os.ReadFile(filepath.Join(root, "scripts", "macos", "validate-package.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"scripts/macos/check-release-entitlements.sh",
+		"--source",
+	} {
+		if !strings.Contains(string(validatePackage), want) {
+			t.Fatalf("validate-package.sh missing entitlement guard %q", want)
+		}
+	}
+
+	referencingDocs := map[string][]string{
+		filepath.Join("docs", "SIGNING_REFERENCE.md"): {
+			"scripts/macos/entitlements-manifest.json",
+			"scripts/macos/check-release-entitlements.sh --source",
+		},
+		filepath.Join("docs", "VALIDATION.md"): {
+			"scripts/macos/check-release-entitlements.sh",
+		},
+		filepath.Join("docs", "RELEASE_TEST_MATRIX.md"): {
+			"scripts/macos/check-release-entitlements.sh --source",
+		},
+		filepath.Join("docs", "FEATURE_MATRIX.md"): {
+			"scripts/macos/check-release-entitlements.sh",
+		},
+	}
+	for relative, wants := range referencingDocs {
+		data, err := os.ReadFile(filepath.Join(root, relative))
+		if err != nil {
+			t.Fatal(err)
+		}
+		text := string(data)
+		for _, want := range wants {
+			if !strings.Contains(text, want) {
+				t.Fatalf("%s missing %q", relative, want)
+			}
+		}
+	}
+}
+
 func TestManualReleaseGuideCoversSystemIntegrationGates(t *testing.T) {
 	root := repoRoot(t)
 	matrixPath := filepath.Join(root, "docs", "RELEASE_TEST_MATRIX.md")
@@ -832,6 +910,72 @@ func fakePackagedReleaseApp(t *testing.T) string {
 		}
 	}
 	return app
+}
+
+func canonicalReleaseEntitlements() map[string][]string {
+	return map[string][]string{
+		"PGPClient": {
+			"com.apple.security.app-sandbox",
+			"com.apple.security.application-groups",
+			"com.apple.security.files.user-selected.read-write",
+			"com.apple.security.network.client",
+		},
+		"FinderSyncExtension": {
+			"com.apple.security.app-sandbox",
+			"com.apple.security.application-groups",
+		},
+		"QuickLookExtension": {
+			"com.apple.security.app-sandbox",
+			"com.apple.security.application-groups",
+		},
+		"ThumbnailExtension": {
+			"com.apple.security.app-sandbox",
+		},
+		"ShareExtension": {
+			"com.apple.security.app-sandbox",
+			"com.apple.security.application-groups",
+			"com.apple.security.files.user-selected.read-write",
+		},
+	}
+}
+
+func writeEntitlementFixtureSet(t *testing.T, dir string, specs map[string][]string, appGroup string) {
+	t.Helper()
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	names := []string{"PGPClient", "FinderSyncExtension", "QuickLookExtension", "ThumbnailExtension", "ShareExtension", "RogueExtension"}
+	for _, name := range names {
+		keys, ok := specs[name]
+		if !ok {
+			continue
+		}
+		writeEntitlementPlist(t, filepath.Join(dir, name+".plist"), keys, appGroup)
+	}
+}
+
+func writeEntitlementPlist(t *testing.T, path string, keys []string, appGroup string) {
+	t.Helper()
+	var builder strings.Builder
+	builder.WriteString(`<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+`)
+	for _, key := range keys {
+		builder.WriteString("\t<key>" + key + "</key>\n")
+		if key == "com.apple.security.application-groups" {
+			builder.WriteString("\t<array>\n\t\t<string>" + appGroup + "</string>\n\t</array>\n")
+		} else {
+			builder.WriteString("\t<true/>\n")
+		}
+	}
+	builder.WriteString(`</dict>
+</plist>
+`)
+	if err := os.WriteFile(path, []byte(builder.String()), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func writeFakeTool(t *testing.T, dir, name, script string) {

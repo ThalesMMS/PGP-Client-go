@@ -34,6 +34,7 @@ The native Linux GUI link was not run in this container because OpenGL/X11 devel
 On macOS, run the native package gate before distribution:
 
 ```bash
+scripts/macos/check-release-entitlements.sh --source
 make validate-macos
 make validate-macos-release
 make validate-macos-runtime
@@ -59,8 +60,10 @@ metadata-preview surface with bounded recipient key ID extraction, validates
 that Thumbnail renders only encrypted OpenPGP files and validates that Share uses the App Group
 searchable recipient-picker, localized error states, non-blocking provider
 file/data fallback loading and bundled `share-encrypt` helper source contract,
-builds unsigned executable `.appex` bundles for those four surfaces, verifies
-their Mach-O executable type, packages
+checks the canonical entitlement manifest with
+`scripts/macos/check-release-entitlements.sh --source`, builds unsigned
+executable `.appex` bundles for those four surfaces, verifies their Mach-O
+executable type, packages
 `PGP Client.app`, runs `scripts/macos/check-release-contents.sh` to verify the
 main app `PrivacyInfo.xcprivacy`, `pgp-client-cli` under `Contents/Helpers`,
 all four extension bundles under `Contents/PlugIns`, their executable payloads,

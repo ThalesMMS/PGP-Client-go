@@ -27,6 +27,7 @@ go test -count=1 -tags ci ./internal/ui -run 'TestNewDesktopDeliversPendingFinde
 go test -count=1 -tags ci ./internal/pgp -run TestSharedPublicKeyProjection
 go build -trimpath -o "$TMP_BIN" ./cmd/pgp-client
 go run ./tools/check-macos-extension-scaffold "$ROOT"
+scripts/macos/check-release-entitlements.sh --source
 
 for target in FinderSyncExtension QuickLookExtension ThumbnailExtension ShareExtension; do
   swiftc -typecheck macos/extensions/Shared/*.swift "macos/extensions/$target"/*.swift

@@ -36,6 +36,14 @@ Finder Sync, Quick Look and Share Extension include the shared App Group.
 Thumbnail Extension is sandbox-only. Share Extension also has user-selected
 read-write file access.
 
+The canonical entitlement surface is recorded in
+`scripts/macos/entitlements-manifest.json`. Run
+`scripts/macos/check-release-entitlements.sh --source` before signing to verify
+the checked-in app and extension entitlement files still match that manifest.
+The same checker can also inspect fixture plist directories with `--plist-dir`
+or a signed packaged app with `--app "PGP Client.app"` to catch missing,
+unexpected or value-drifted capability entitlements.
+
 The extension binaries must be Mach-O executables, not dynamic libraries.
 `scripts/macos/build-extensions.sh` generates a small `NSExtensionMain` wrapper
 for each target so `codesign` can embed the extension entitlements and the
@@ -46,6 +54,7 @@ runtime validator can assert them.
 Run these before signing:
 
 ```bash
+scripts/macos/check-release-entitlements.sh --source
 make validate-macos
 make validate-macos-release
 ```
