@@ -1,7 +1,7 @@
 # Delivery Validation
 
-Current module directive: Go 1.25.0. Latest local validation in this parity
-pass used macOS arm64 with Go 1.26.4.
+The module requires Go 1.26.12 or newer. The macOS arm64 validation
+recorded below used Go 1.26.4 before this requirement changed.
 
 Completed successfully:
 

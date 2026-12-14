@@ -17,9 +17,9 @@ enforces the recorded module versions.
 | `github.com/ProtonMail/gopenpgp/v3` | `v3.4.1` | MIT License | High-level OpenPGP operations |
 | `github.com/cloudflare/circl` | `v1.6.3` | BSD 3-Clause License | X25519/ECC support |
 | `github.com/zalando/go-keyring` | `v0.2.8` | MIT License | Platform credential vault integration |
-| `golang.org/x/crypto` | `v0.51.0` | BSD 3-Clause License | Argon2id and PBKDF2 |
-| `golang.org/x/image` | `v0.41.0` | BSD 3-Clause License | Image decoding and rendering support |
-| `golang.org/x/net` | `v0.55.0` | BSD 3-Clause License | Networking support |
+| `golang.org/x/crypto` | `v0.61.0` | BSD 3-Clause License | Argon2id and PBKDF2 |
+| `golang.org/x/image` | `v0.49.0` | BSD 3-Clause License | Image decoding and rendering support |
+| `golang.org/x/net` | `v0.65.0` | BSD 3-Clause License | Networking support |
 
 ## Redistribution
 
